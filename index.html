@@ -1,0 +1,2354 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculadora de Facturas y PVP - Bodega</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body class="bg-emerald-50 text-slate-900 min-h-screen p-3 sm:p-6">
+  <div class="max-w-4xl mx-auto space-y-4">
+    <header class="bg-emerald-800 text-white rounded-2xl p-4 shadow">
+      <h1 class="text-xl font-bold">Calculadora de Facturas y PVP - Bodega</h1>
+      <p class="text-xs text-emerald-100 mt-1">Sincronización Automática Google Drive · Deudas ($ / BCV / Red.) · IA Gemini · Historial</p>
+    </header>
+
+    <!-- Panel de Sincronización con Google Drive -->
+    <section class="bg-white rounded-2xl p-4 shadow space-y-2.5 border border-blue-200">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-xs font-bold text-blue-950 uppercase">Sincronización Automática con Google Drive</h2>
+          <p class="text-[11px] text-slate-600">Inicia sesión con tu Gmail para guardar y sincronizar tasas, lista, historial y deudas entre teléfono y tablet.</p>
+        </div>
+        <span id="driveSyncBadge" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700">
+          Sin conectar a Drive
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+        <div class="sm:col-span-6">
+          <input id="googleClientIdInput" type="text" placeholder="Pega tu Google OAuth Client ID (.apps.googleusercontent.com)" class="w-full border rounded-lg px-3 py-1.5 text-xs font-mono bg-slate-50" />
+        </div>
+        <div class="sm:col-span-6 flex flex-wrap gap-1.5">
+          <button id="btnGoogleLogin" type="button" class="px-3 py-1.5 bg-blue-700 text-white rounded-xl text-xs font-semibold">
+            Conectar con Google
+          </button>
+          <button id="btnDriveDescargar" type="button" class="hidden px-2.5 py-1.5 bg-slate-800 text-white rounded-xl text-xs font-semibold">
+            Traer de Drive
+          </button>
+          <button id="btnDriveSubirAhora" type="button" class="hidden px-2.5 py-1.5 bg-emerald-700 text-white rounded-xl text-xs font-semibold">
+            Guardar en Drive Ahora
+          </button>
+          <button id="btnGoogleLogout" type="button" class="hidden px-2.5 py-1.5 bg-rose-100 text-rose-800 rounded-xl text-xs font-semibold">
+            Salir
+          </button>
+        </div>
+      </div>
+      <p id="driveStatusMsg" class="text-[11px] text-slate-500">Nota: El inicio de sesión de Google requiere abrir la página desde una URL web (https:// o localhost), no desde archivo local file://.</p>
+    </section>
+
+    <section class="bg-white rounded-2xl p-4 shadow space-y-3 border border-emerald-100">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Tasa BCV Actual (Bs/$)</label>
+          <input id="tasaBcv" type="number" step="0.01" value="926.36" class="w-full border rounded-lg px-3 py-2 font-mono" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Tasa Redondeada Actual (Bs/$)</label>
+          <div class="flex gap-1.5">
+            <input id="tasaRedondeada" type="number" step="0.01" value="930.00" class="w-full border rounded-lg px-3 py-2 font-mono" />
+            <button id="btnSubirTasa" type="button" class="px-2.5 py-2 bg-emerald-100 text-emerald-900 rounded-lg text-xs font-semibold">+5</button>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Clave API Gemini</label>
+          <input id="apiKeyInput" type="password" placeholder="Pega tu clave aquí" class="w-full border rounded-lg px-3 py-2 text-sm font-mono" />
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 pt-1">
+        <button id="btnCamara" type="button" class="px-3 py-2 bg-emerald-800 text-white rounded-xl text-sm font-semibold">
+          Tomar Foto
+        </button>
+        <input id="camaraNativaInput" type="file" accept="image/*" capture="environment" class="hidden" />
+        <label class="px-3 py-2 bg-emerald-700 text-white rounded-xl text-sm font-semibold cursor-pointer">
+          + Agregar Foto / Galería
+          <input id="fotoInput" type="file" accept="image/*" multiple class="hidden" />
+        </label>
+        <button id="btnLeerIa" type="button" class="px-3 py-2 bg-slate-800 text-white rounded-xl text-sm font-semibold">
+          Leer Factura(s) con IA
+        </button>
+        <button id="btnCancelarIa" type="button" class="hidden px-3 py-2 bg-rose-600 text-white rounded-xl text-sm font-semibold">
+          Cancelar Lectura
+        </button>
+        <button id="btnQuitarFotos" type="button" class="hidden px-3 py-2 bg-rose-100 text-rose-800 rounded-xl text-sm font-semibold">
+          Quitar Fotos
+        </button>
+        <button id="btnAgregar" type="button" class="px-3 py-2 bg-emerald-100 text-emerald-900 rounded-xl text-sm font-semibold">
+          + Agregar Producto
+        </button>
+        <button id="btnDictar" type="button" class="px-3 py-2 bg-indigo-700 text-white rounded-xl text-sm font-semibold">
+          Dictar Producto
+        </button>
+        <button id="btnToggleDeudas" type="button" class="px-3 py-2 bg-rose-700 text-white rounded-xl text-sm font-semibold">
+          Deudas / Fiados
+        </button>
+        <button id="btnToggleInversa" type="button" class="px-3 py-2 bg-amber-600 text-white rounded-xl text-sm font-semibold">
+          Estimar Costo Viejo
+        </button>
+        <button id="btnToggleVentasDia" type="button" class="px-3 py-2 bg-cyan-700 text-white rounded-xl text-sm font-semibold">
+          Ganancia del Día (Ventas)
+        </button>
+        <button id="btnToggleHistorial" type="button" class="px-3 py-2 bg-slate-700 text-white rounded-xl text-sm font-semibold">
+          Historial y Respaldo
+        </button>
+        <button id="btnCompartirWhatsapp" type="button" class="px-3 py-2 bg-green-600 text-white rounded-xl text-sm font-semibold">
+          Compartir WhatsApp
+        </button>
+        <button id="btnCopiarWhatsapp" type="button" class="px-3 py-2 bg-teal-700 text-white rounded-xl text-sm font-semibold">
+          Copiar Lista
+        </button>
+        <button id="btnLimpiarTodo" type="button" class="px-3 py-2 bg-amber-100 text-amber-900 rounded-xl text-sm font-semibold">
+          Limpiar Lista Actual
+        </button>
+      </div>
+
+      <!-- Módulo de Deudas / Fiados de Clientes -->
+      <div id="deudasBox" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-3.5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xs font-bold text-rose-950 uppercase">Control de Deudas y Fiados de Clientes</h2>
+            <p class="text-[11px] text-rose-900">Anota el cliente y elige un producto de tu lista; el saldo se calcula en $, Bs. BCV y Bs. Redondeada.</p>
+          </div>
+          <button id="btnCerrarDeudas" type="button" class="text-xs font-semibold text-rose-700">Cerrar</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 text-sm bg-white p-3 rounded-xl border border-rose-200">
+          <div class="sm:col-span-4">
+            <label class="block text-xs text-slate-600 mb-1">Nombre del Cliente</label>
+            <input id="deudaClienteInput" list="clientesDeudaList" type="text" placeholder="Ej. Sra. María / Carlos" class="w-full border rounded-lg px-2.5 py-1.5 text-sm" />
+            <datalist id="clientesDeudaList"></datalist>
+          </div>
+          <div class="sm:col-span-5">
+            <label class="block text-xs text-slate-600 mb-1">Seleccionar Producto de la Lista</label>
+            <select id="deudaProductoSelect" class="w-full border rounded-lg px-2.5 py-1.5 text-sm bg-white"></select>
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-xs text-slate-600 mb-1">Cantidad</label>
+            <input id="deudaCantInput" type="number" min="1" step="1" value="1" class="w-full border rounded-lg px-2.5 py-1.5 font-mono text-sm" />
+          </div>
+
+          <div class="sm:col-span-5">
+            <label class="block text-xs text-slate-600 mb-1">Producto / Detalle Manual (si no está en lista)</label>
+            <input id="deudaDetalleManual" type="text" placeholder="Opcional si elegiste arriba" class="w-full border rounded-lg px-2.5 py-1.5 text-sm" />
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-xs text-slate-600 mb-1">Precio Unit. ($ BCV)</label>
+            <input id="deudaPrecioUsdInput" type="number" step="0.01" placeholder="0.00" class="w-full border rounded-lg px-2.5 py-1.5 font-mono text-sm" />
+          </div>
+          <div class="sm:col-span-4 flex items-end">
+            <button id="btnAgregarDeuda" type="button" class="w-full py-2 px-3 bg-rose-700 text-white rounded-xl text-xs font-bold">
+              + Sumar a Deuda del Cliente
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+          <div class="bg-white rounded-xl p-2.5 border border-rose-200">
+            <div class="text-slate-500">Total Por Cobrar ($)</div>
+            <div id="totalDeudaUsd" class="font-mono font-bold text-sm text-rose-950">$0.00</div>
+          </div>
+          <div class="bg-white rounded-xl p-2.5 border border-rose-200">
+            <div class="text-slate-500">Total Por Cobrar (Bs. BCV)</div>
+            <div id="totalDeudaBcv" class="font-mono font-bold text-sm text-slate-900">Bs. 0.00</div>
+          </div>
+          <div class="bg-rose-100/80 rounded-xl p-2.5 border border-rose-300">
+            <div class="text-rose-900 font-semibold">Total Por Cobrar (Bs. Redondeada)</div>
+            <div id="totalDeudaRed" class="font-mono font-bold text-sm text-rose-950">Bs. 0.00</div>
+          </div>
+        </div>
+
+        <div id="listaDeudasClientes" class="space-y-2.5 max-h-96 overflow-y-auto pr-1"></div>
+      </div>
+
+      <!-- Cierre Diario por Cantidades Vendidas -->
+      <div id="ventasDiaBox" class="hidden bg-cyan-50 border border-cyan-200 rounded-2xl p-3.5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xs font-bold text-cyan-950 uppercase">Ganancia del Día por Cantidades Vendidas</h2>
+            <p class="text-[11px] text-cyan-900">Coloca cuánto vendiste hoy de cada producto para ver la venta, costo y ganancia del día.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="fechaVentaDia" type="date" class="border rounded-lg px-2 py-1 text-xs bg-white font-mono" />
+            <button id="btnCerrarVentasDia" type="button" class="text-xs font-semibold text-rose-700">Cerrar</button>
+          </div>
+        </div>
+
+        <div id="listaVentasDia" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1 text-xs">
+          <div class="bg-white rounded-xl p-2.5 border border-cyan-200">
+            <div class="text-slate-500">Venta Total del Día</div>
+            <div id="diaVentaBs" class="font-mono font-bold text-sm text-slate-900">Bs. 0.00 ($0.00)</div>
+          </div>
+          <div class="bg-white rounded-xl p-2.5 border border-cyan-200">
+            <div class="text-slate-500">Costo de lo Vendido</div>
+            <div id="diaCostoBs" class="font-mono font-bold text-sm text-slate-900">Bs. 0.00 ($0.00)</div>
+          </div>
+          <div class="bg-emerald-50 rounded-xl p-2.5 border border-emerald-300">
+            <div class="text-emerald-800 font-semibold">Ganancia del Día</div>
+            <div id="diaGananciaBs" class="font-mono font-bold text-sm text-emerald-950">Bs. 0.00 ($0.00)</div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <button id="btnLimpiarCantVendidas" type="button" class="px-3 py-1.5 bg-white border border-cyan-300 text-cyan-900 rounded-xl text-xs font-semibold">
+            Poner Cantidades en 0
+          </button>
+          <button id="btnGuardarCierreDia" type="button" class="px-4 py-2 bg-cyan-700 text-white rounded-xl text-xs font-semibold">
+            Respaldar Cierre del Día en Historial
+          </button>
+        </div>
+      </div>
+
+      <!-- Historial y Respaldo -->
+      <div id="historialBox" class="hidden bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xs font-bold text-slate-900 uppercase">Historial Respaldado de Facturas y Movimientos</h2>
+            <p class="text-[11px] text-slate-600">Se guarda localmente y en Google Drive si iniciaste sesión arriba.</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button id="btnGuardarListaEnHistorial" type="button" class="px-2.5 py-1.5 bg-emerald-700 text-white rounded-lg text-xs font-semibold">
+              + Respaldar Lista Actual
+            </button>
+            <button id="btnExportarRespaldo" type="button" class="px-2.5 py-1.5 bg-slate-800 text-white rounded-lg text-xs font-semibold">
+              Descargar Respaldo JSON
+            </button>
+            <label class="px-2.5 py-1.5 bg-indigo-700 text-white rounded-lg text-xs font-semibold cursor-pointer">
+              Importar Respaldo JSON
+              <input id="importarRespaldoInput" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+            <button id="btnCerrarHistorial" type="button" class="text-xs font-semibold text-rose-700 px-1">Cerrar</button>
+          </div>
+        </div>
+        <div id="listaHistorial" class="space-y-2 max-h-72 overflow-y-auto text-xs"></div>
+      </div>
+
+      <!-- Estimador de Costo Viejo -->
+      <div id="inversaBox" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-3.5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xs font-bold text-amber-950 uppercase">Estimador de Costo Sin Fecha ni Tasa Vieja</h2>
+            <p class="text-[11px] text-amber-900">Indica si el precio anotado ya incluía IVA o si va aparte. Deja "Tasa de Referencia" vacía si no la sabes.</p>
+          </div>
+          <button id="btnCerrarInversa" type="button" class="text-xs font-semibold text-rose-700">Cerrar</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-sm">
+          <div class="sm:col-span-2">
+            <label class="block text-xs text-slate-600 mb-1">Nombre del producto</label>
+            <input id="invNombre" type="text" placeholder="Ej. Aceite vegetal 1L" class="w-full border rounded-lg px-2.5 py-1.5 bg-white text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-600 mb-1">Cantidad</label>
+            <input id="invCant" type="number" min="1" value="1" class="w-full border rounded-lg px-2.5 py-1.5 bg-white font-mono text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-600 mb-1">Precio Venta Anotado ($)</label>
+            <input id="invUsd" type="number" step="0.01" placeholder="0.00" class="w-full border rounded-lg px-2.5 py-1.5 bg-white font-mono text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-600 mb-1">Precio Venta Anotado (Bs.)</label>
+            <input id="invBsRed" type="number" step="0.01" placeholder="0.00" class="w-full border rounded-lg px-2.5 py-1.5 bg-white font-mono text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-600 mb-1">Tasa de Referencia (opcional)</label>
+            <input id="invTasaRef" type="number" step="0.01" placeholder="Vacío = tasa red. actual" class="w-full border rounded-lg px-2.5 py-1.5 bg-white font-mono text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-600 mb-1">Empaque (unidades)</label>
+            <input id="invEmpaque" list="empList" type="number" min="1" value="1" class="w-full border rounded-lg px-2.5 py-1.5 bg-white font-mono text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-600 mb-1">Margen %</label>
+            <select id="invMargen" class="w-full border rounded-lg px-2.5 py-1.5 bg-white text-sm">
+              <option value="25">25%</option>
+              <option value="30" selected>30%</option>
+              <option value="40">40%</option>
+              <option value="50">50%</option>
+              <option value="100">100%</option>
+              <option value="150">150%</option>
+              <option value="200">200%</option>
+            </select>
+          </div>
+          <div class="flex flex-col justify-end gap-1 pb-1">
+            <label class="flex items-center gap-1.5 text-xs font-medium">
+              <input id="invIva" type="checkbox" checked />
+              Aplica IVA 16%
+            </label>
+            <label class="flex items-center gap-1.5 text-xs font-medium text-amber-950">
+              <input id="invIvaIncluido" type="checkbox" />
+              Precio anotado YA incluye IVA
+            </label>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1 text-xs">
+          <div class="bg-white rounded-xl p-2.5 border border-amber-200">
+            <div class="text-slate-500">Costo Unitario Estimado</div>
+            <div id="invResUnit" class="font-mono font-bold text-sm text-slate-900">Bs. 0.00 ($0.00)</div>
+          </div>
+          <div class="bg-white rounded-xl p-2.5 border border-amber-200">
+            <div class="text-slate-500">Costo Empaque Estimado</div>
+            <div id="invResEmp" class="font-mono font-bold text-sm text-slate-900">Bs. 0.00 ($0.00)</div>
+          </div>
+          <div class="bg-emerald-50 rounded-xl p-2.5 border border-emerald-300">
+            <div class="text-emerald-800 font-semibold">PVP Actualizado (Hoy)</div>
+            <div id="invResPvp" class="font-mono font-bold text-sm text-emerald-950">Bs. 0.00 ($0.00)</div>
+          </div>
+        </div>
+
+        <div class="flex justify-end">
+          <button id="btnPasarInversa" type="button" class="px-4 py-2 bg-emerald-700 text-white rounded-xl text-xs font-semibold">
+            + Pasar con su PVP Actual a la Lista
+          </button>
+        </div>
+      </div>
+
+      <div id="vozBox" class="hidden bg-indigo-50 border border-indigo-200 rounded-2xl p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold text-indigo-950">Dictado por Voz de Producto</span>
+          <button id="btnCerrarVoz" type="button" class="text-xs font-semibold text-rose-700">Cerrar</button>
+        </div>
+        <p class="text-xs text-indigo-900">
+          Ejemplo: <em>"20 harina pan, costo 920 bolívares, paquete en 1, margen 25"</em> o <em>"12 refresco cola, costo 4800, empaque 24, margen 40, exento"</em>.
+        </p>
+        <div class="flex gap-2">
+          <input id="textoDictado" type="text" placeholder="Aquí aparece lo que dices o escribe un dictado..." class="flex-1 border rounded-lg px-3 py-1.5 text-sm bg-white" />
+          <button id="btnAplicarDictado" type="button" class="px-3 py-1.5 bg-indigo-700 text-white rounded-lg text-xs font-semibold">
+            Agregar Texto
+          </button>
+        </div>
+      </div>
+
+      <div id="camaraBox" class="hidden bg-slate-900 text-white rounded-2xl p-3 space-y-2">
+        <video id="videoCamara" autoplay playsinline muted class="w-full max-h-72 rounded-xl bg-black object-contain"></video>
+        <div class="flex flex-wrap gap-2">
+          <button id="btnCapturar" type="button" class="px-3 py-2 bg-emerald-500 text-slate-950 rounded-xl text-sm font-bold">
+            Capturar y Sumar Factura
+          </button>
+          <button id="btnCambiarCamara" type="button" class="px-3 py-2 bg-slate-700 text-white rounded-xl text-sm font-semibold">
+            Cambiar Cámara
+          </button>
+          <button id="btnCerrarCamara" type="button" class="px-3 py-2 bg-rose-600 text-white rounded-xl text-sm font-semibold">
+            Cerrar Cámara
+          </button>
+        </div>
+      </div>
+
+      <p id="estadoMsg" class="text-xs text-slate-600">Listo para calcular, gestionar deudas y sincronizar con Google Drive.</p>
+      <div id="previewBox" class="hidden pt-1"></div>
+      <textarea id="respaldoWhatsapp" rows="6" class="hidden w-full border rounded-xl p-2.5 text-xs font-mono bg-slate-50" readonly></textarea>
+    </section>
+
+    <!-- Resumen General + Resumen Mensual -->
+    <section id="resumenTotales" class="bg-white rounded-2xl p-4 shadow border border-emerald-200 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+        <h2 class="text-sm font-bold text-emerald-950">Resumen de Lista Activa</h2>
+        <span id="resumenConteo" class="text-xs text-slate-500">0 productos</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 space-y-1">
+          <div class="text-xs font-semibold text-slate-500 uppercase">Costo Lista Actual</div>
+          <div id="totalCostoBs" class="font-mono font-bold text-base text-slate-900">Bs. 0.00</div>
+          <div id="totalCostoUsd" class="font-mono text-xs text-slate-600">$0.00 (BCV)</div>
+        </div>
+        <div class="bg-emerald-50 rounded-xl p-3 border border-emerald-200 space-y-1">
+          <div class="text-xs font-semibold text-emerald-800 uppercase">Ganancia Estimada Lista</div>
+          <div id="totalGananciaBs" class="font-mono font-bold text-base text-emerald-950">Bs. 0.00</div>
+          <div id="totalGananciaUsd" class="font-mono text-xs text-emerald-800">$0.00 (BCV)</div>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-xs font-bold text-emerald-950 uppercase">Resumen Mensual Respaldado</h3>
+          <input id="mesResumenInput" type="month" class="border rounded-lg px-2 py-1 text-xs font-mono bg-slate-50" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+          <div class="bg-amber-50/70 rounded-xl p-3 border border-amber-200 space-y-1">
+            <div class="text-xs font-semibold text-amber-900 uppercase">Costo Mensual Total</div>
+            <div id="mesCostoBs" class="font-mono font-bold text-base text-slate-900">Bs. 0.00</div>
+            <div id="mesCostoUsd" class="font-mono text-xs text-slate-600">$0.00 (BCV)</div>
+          </div>
+          <div class="bg-teal-50 rounded-xl p-3 border border-teal-200 space-y-1">
+            <div class="text-xs font-semibold text-teal-900 uppercase">Margen de Ganancia Mensual</div>
+            <div id="mesGananciaBs" class="font-mono font-bold text-base text-teal-950">Bs. 0.00</div>
+            <div id="mesGananciaUsd" class="font-mono text-xs text-teal-800">$0.00 (BCV)</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-2 border-t flex items-center gap-2">
+        <input id="buscadorInput" type="search" placeholder="Buscar producto por nombre..." class="flex-1 border rounded-xl px-3 py-2 text-sm bg-slate-50 focus:bg-white" />
+        <button id="btnLimpiarBusqueda" type="button" class="px-3 py-2 bg-slate-200 text-slate-800 rounded-xl text-xs font-semibold">
+          Limpiar
+        </button>
+      </div>
+    </section>
+
+    <section id="listaProductos" class="space-y-3"></section>
+  </div>
+
+  <!-- Visor ampliado de factura -->
+  <div id="visorFotoModal" class="hidden fixed inset-0 z-50 bg-black/80 p-4 flex flex-col items-center justify-center gap-3">
+    <div class="w-full max-w-2xl flex items-center justify-between text-white text-xs">
+      <span id="visorFotoTitulo" class="font-bold truncate">Factura ampliada</span>
+      <button id="btnCerrarVisor" type="button" class="px-3 py-1.5 bg-rose-600 rounded-lg font-semibold">Cerrar</button>
+    </div>
+    <img id="visorFotoImg" src="" alt="Factura ampliada" class="max-h-[82vh] max-w-full rounded-xl bg-white object-contain" />
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'bodega_estado_v29';
+    const DRIVE_FILE_NAME = 'bodega_sync_data.json';
+    const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
+    const MARGENES = [25, 30, 40, 50, 100, 150, 200];
+    const EMPAQUES = [1, 6, 7, 8, 24, 50, 100];
+
+    function fechaHoyIso() {
+      const d = new Date();
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function mesActualIso() {
+      return fechaHoyIso().slice(0, 7);
+    }
+
+    let productos = [];
+    let facturas = [];
+    let historial = [];
+    let deudas = [];
+    let filtroBusqueda = '';
+    let streamCamara = null;
+    let usarCamaraTrasera = true;
+    let reconocimientoVoz = null;
+    let escuchandoVoz = false;
+    let abortControllerIa = null;
+    let canceladoPorUsuario = false;
+
+    /* Variables de Google Drive Sync */
+    let googleAccessToken = '';
+    let googleTokenClient = null;
+    let driveFileId = null;
+    let timerAutoSyncDrive = null;
+    let sincronizandoDrive = false;
+
+    const googleClientIdInput = document.getElementById('googleClientIdInput');
+    const driveSyncBadge = document.getElementById('driveSyncBadge');
+    const driveStatusMsg = document.getElementById('driveStatusMsg');
+    const btnGoogleLogin = document.getElementById('btnGoogleLogin');
+    const btnDriveDescargar = document.getElementById('btnDriveDescargar');
+    const btnDriveSubirAhora = document.getElementById('btnDriveSubirAhora');
+    const btnGoogleLogout = document.getElementById('btnGoogleLogout');
+
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    const tasaBcvInput = document.getElementById('tasaBcv');
+    const tasaRedInput = document.getElementById('tasaRedondeada');
+    const estadoMsg = document.getElementById('estadoMsg');
+    const listaEl = document.getElementById('listaProductos');
+    const previewBox = document.getElementById('previewBox');
+    const btnQuitarFotos = document.getElementById('btnQuitarFotos');
+    const btnCancelarIa = document.getElementById('btnCancelarIa');
+    const camaraBox = document.getElementById('camaraBox');
+    const videoCamara = document.getElementById('videoCamara');
+    const camaraNativaInput = document.getElementById('camaraNativaInput');
+    const respaldoWhatsapp = document.getElementById('respaldoWhatsapp');
+    const vozBox = document.getElementById('vozBox');
+    const textoDictado = document.getElementById('textoDictado');
+    const btnDictar = document.getElementById('btnDictar');
+    const buscadorInput = document.getElementById('buscadorInput');
+    const mesResumenInput = document.getElementById('mesResumenInput');
+    const fechaVentaDia = document.getElementById('fechaVentaDia');
+    const ventasDiaBox = document.getElementById('ventasDiaBox');
+    const historialBox = document.getElementById('historialBox');
+    const deudasBox = document.getElementById('deudasBox');
+    const deudaClienteInput = document.getElementById('deudaClienteInput');
+    const deudaProductoSelect = document.getElementById('deudaProductoSelect');
+    const deudaCantInput = document.getElementById('deudaCantInput');
+    const deudaDetalleManual = document.getElementById('deudaDetalleManual');
+    const deudaPrecioUsdInput = document.getElementById('deudaPrecioUsdInput');
+    const visorFotoModal = document.getElementById('visorFotoModal');
+    const visorFotoImg = document.getElementById('visorFotoImg');
+    const visorFotoTitulo = document.getElementById('visorFotoTitulo');
+
+    mesResumenInput.value = mesActualIso();
+    fechaVentaDia.value = fechaHoyIso();
+
+    /* ---------- SINCRONIZACIÓN AUTOMÁTICA CON GOOGLE DRIVE ---------- */
+    function actualizarUiDrive(conectado, textoBadge = '', textoDetalle = '') {
+      if (conectado) {
+        driveSyncBadge.textContent = textoBadge || 'Conectado a Google Drive';
+        driveSyncBadge.className = 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-900';
+        btnGoogleLogin.textContent = 'Cambiar Cuenta';
+        btnDriveDescargar.classList.remove('hidden');
+        btnDriveSubirAhora.classList.remove('hidden');
+        btnGoogleLogout.classList.remove('hidden');
+      } else {
+        driveSyncBadge.textContent = textoBadge || 'Sin conectar a Drive';
+        driveSyncBadge.className = 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700';
+        btnGoogleLogin.textContent = 'Conectar con Google';
+        btnDriveDescargar.classList.add('hidden');
+        btnDriveSubirAhora.classList.add('hidden');
+        btnGoogleLogout.classList.add('hidden');
+      }
+      if (textoDetalle) {
+        driveStatusMsg.textContent = textoDetalle;
+      }
+    }
+
+    function iniciarSesionGoogle() {
+      const clientId = (googleClientIdInput.value || '').trim();
+      if (!clientId) {
+        driveStatusMsg.textContent = 'Pega primero tu Google OAuth Client ID arriba para iniciar sesión.';
+        googleClientIdInput.focus();
+        return;
+      }
+      localStorage.setItem('bodega_google_client_id', clientId);
+
+      if (window.location.protocol === 'file:') {
+        driveStatusMsg.textContent = 'Aviso: Estás abriendo el archivo como file://. Súbelo a una URL https:// o localhost para que Google autorice el inicio de sesión.';
+        return;
+      }
+
+      if (!window.google || !google.accounts || !google.accounts.oauth2) {
+        driveStatusMsg.textContent = 'No se cargó el servicio de Google Identity. Revisa tu conexión a internet y recarga.';
+        return;
+      }
+
+      googleTokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: clientId,
+        scope: DRIVE_SCOPE,
+        callback: async (tokenResponse) => {
+          if (tokenResponse.error) {
+            actualizarUiDrive(false, 'Error de sesión', `No se pudo iniciar sesión: ${tokenResponse.error}`);
+            return;
+          }
+          googleAccessToken = tokenResponse.access_token;
+          actualizarUiDrive(true, 'Conectado a Drive', 'Sesión iniciada. Sincronizando datos con tu Google Drive...');
+          await sincronizarAlConectarDrive();
+        }
+      });
+
+      googleTokenClient.requestAccessToken({ prompt: '' });
+    }
+
+    async function buscarArchivoEnDrive() {
+      const q = encodeURIComponent(`name='${DRIVE_FILE_NAME}' and 'appDataFolder' in parents and trashed=false`);
+      const resp = await fetch(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,name,modifiedTime)`, {
+        headers: { Authorization: `Bearer ${googleAccessToken}` }
+      });
+      if (!resp.ok) throw new Error(`Error al buscar en Drive (${resp.status})`);
+      const data = await resp.json();
+      return (data.files && data.files[0]) || null;
+    }
+
+    async function descargarDesdeDrive(mostrarAviso = true) {
+      if (!googleAccessToken) return;
+      try {
+        actualizarUiDrive(true, 'Descargando de Drive...', 'Buscando último respaldo en Google Drive...');
+        const fileMeta = await buscarArchivoEnDrive();
+        if (!fileMeta) {
+          actualizarUiDrive(true, 'Conectado a Drive', 'Aún no había archivo en Drive. Se creará automáticamente al guardar.');
+          await subirADrive(false);
+          return;
+        }
+        driveFileId = fileMeta.id;
+        const resp = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(driveFileId)}?alt=media`, {
+          headers: { Authorization: `Bearer ${googleAccessToken}` }
+        });
+        if (!resp.ok) throw new Error(`Error al leer Drive (${resp.status})`);
+        const nube = await resp.json();
+
+        if (nube.tasaBcv) tasaBcvInput.value = nube.tasaBcv;
+        if (nube.tasaRedondeada) tasaRedInput.value = nube.tasaRedondeada;
+        if (Array.isArray(nube.productos)) productos = nube.productos;
+        if (Array.isArray(nube.historial)) historial = nube.historial;
+        if (Array.isArray(nube.deudas)) deudas = nube.deudas;
+
+        guardarEstadoLocalSolo();
+        render();
+        renderHistorial();
+        renderDeudas();
+
+        const hora = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        actualizarUiDrive(true, `Sincronizado (${hora})`, `Datos actualizados desde Google Drive a las ${hora}.`);
+        if (mostrarAviso) estadoMsg.textContent = 'Datos traídos desde tu Google Drive.';
+      } catch (err) {
+        actualizarUiDrive(true, 'Error al leer Drive', `No se pudo leer de Drive: ${err.message}`);
+      }
+    }
+
+    async function subirADrive(mostrarAviso = false) {
+      if (!googleAccessToken || sincronizandoDrive) return;
+      sincronizandoDrive = true;
+      try {
+        actualizarUiDrive(true, 'Guardando en Drive...', 'Subiendo cambios automáticos a tu Google Drive...');
+        if (!driveFileId) {
+          const existente = await buscarArchivoEnDrive();
+          if (existente) driveFileId = existente.id;
+        }
+
+        const payload = JSON.stringify({
+          actualizadoEn: new Date().toISOString(),
+          tasaBcv: tasaBcvInput.value,
+          tasaRedondeada: tasaRedInput.value,
+          productos,
+          historial,
+          deudas
+        });
+
+        const metadata = driveFileId
+          ? { name: DRIVE_FILE_NAME, mimeType: 'application/json' }
+          : { name: DRIVE_FILE_NAME, parents: ['appDataFolder'], mimeType: 'application/json' };
+
+        const boundary = '-------bodega_sync_boundary_2026';
+        const bodyMultipart =
+          `--${boundary}\r\n` +
+          `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
+          `${JSON.stringify(metadata)}\r\n` +
+          `--${boundary}\r\n` +
+          `Content-Type: application/json\r\n\r\n` +
+          `${payload}\r\n` +
+          `--${boundary}--`;
+
+        const url = driveFileId
+          ? `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(driveFileId)}?uploadType=multipart`
+          : `https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart`;
+
+        const resp = await fetch(url, {
+          method: driveFileId ? 'PATCH' : 'POST',
+          headers: {
+            Authorization: `Bearer ${googleAccessToken}`,
+            'Content-Type': `multipart/related; boundary=${boundary}`
+          },
+          body: bodyMultipart
+        });
+
+        if (!resp.ok) {
+          if (resp.status === 401) {
+            googleAccessToken = '';
+            actualizarUiDrive(false, 'Sesión expirada', 'Tu sesión de Google expiró. Toca "Conectar con Google" de nuevo.');
+            return;
+          }
+          throw new Error(`HTTP ${resp.status}`);
+        }
+
+        const resJson = await resp.json();
+        if (resJson.id) driveFileId = resJson.id;
+
+        const hora = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        actualizarUiDrive(true, `Guardado en Drive (${hora})`, `Guardado automático completado en Google Drive a las ${hora}.`);
+        if (mostrarAviso) estadoMsg.textContent = 'Respaldo subido a Google Drive.';
+      } catch (err) {
+        actualizarUiDrive(true, 'Error al guardar', `Falló el guardado automático en Drive: ${err.message}`);
+      } finally {
+        sincronizandoDrive = false;
+      }
+    }
+
+    async function sincronizarAlConectarDrive() {
+      const fileMeta = await buscarArchivoEnDrive().catch(() => null);
+      if (fileMeta) {
+        await descargarDesdeDrive(false);
+      } else {
+        await subirADrive(false);
+      }
+    }
+
+    function programarAutoSyncDrive() {
+      if (!googleAccessToken) return;
+      clearTimeout(timerAutoSyncDrive);
+      actualizarUiDrive(true, 'Cambios pendientes...', 'Guardando automáticamente en Google Drive en 2 segundos...');
+      timerAutoSyncDrive = setTimeout(() => {
+        subirADrive(false);
+      }, 2500);
+    }
+
+    btnGoogleLogin.addEventListener('click', iniciarSesionGoogle);
+    btnDriveDescargar.addEventListener('click', () => descargarDesdeDrive(true));
+    btnDriveSubirAhora.addEventListener('click', () => {
+      clearTimeout(timerAutoSyncDrive);
+      subirADrive(true);
+    });
+    btnGoogleLogout.addEventListener('click', () => {
+      clearTimeout(timerAutoSyncDrive);
+      if (googleAccessToken && window.google?.accounts?.oauth2) {
+        try { google.accounts.oauth2.revoke(googleAccessToken, () => {}); } catch (_) {}
+      }
+      googleAccessToken = '';
+      driveFileId = null;
+      actualizarUiDrive(false, 'Desconectado', 'Sesión cerrada en este equipo. Tus datos siguen seguros en Drive.');
+    });
+    googleClientIdInput.addEventListener('input', () => {
+      localStorage.setItem('bodega_google_client_id', googleClientIdInput.value.trim());
+    });
+    /* ---------- FIN SINCRONIZACIÓN GOOGLE DRIVE ---------- */
+
+    /* ---------- MÓDULO DE DEUDAS / FIADOS DE CLIENTES ---------- */
+    function actualizarSelectorProductosDeuda() {
+      const tasaRed = parseFloat(tasaRedInput.value) || 0;
+      const prevVal = deudaProductoSelect.value;
+      const opciones = ['<option value="">-- Selecciona un producto de tu lista --</option>'];
+      productos.forEach((p, idx) => {
+        const c = calcularFila(p, tasaRed);
+        const nombreSafe = String(p.nombre || `Producto #${idx + 1}`).replace(/</g, '&lt;');
+        opciones.push(
+          `<option value="${idx}">${nombreSafe} — $${c.pvpUsd.toFixed(2)} | Bs. ${c.pvpNeto.toFixed(2)} (Red.)</option>`
+        );
+      });
+      deudaProductoSelect.innerHTML = opciones.join('');
+      if (prevVal !== '' && productos[Number(prevVal)]) {
+        deudaProductoSelect.value = prevVal;
+      }
+
+      const clientesUnicos = [...new Set(deudas.map(d => d.cliente.trim()).filter(Boolean))];
+      document.getElementById('clientesDeudaList').innerHTML = clientesUnicos
+        .map(c => `<option value="${c.replace(/"/g, '&quot;')}">`)
+        .join('');
+    }
+
+    deudaProductoSelect.addEventListener('change', () => {
+      const idx = deudaProductoSelect.value;
+      if (idx === '') return;
+      const p = productos[Number(idx)];
+      if (!p) return;
+      const tasaRed = parseFloat(tasaRedInput.value) || 0;
+      const c = calcularFila(p, tasaRed);
+      deudaPrecioUsdInput.value = c.pvpUsd.toFixed(2);
+    });
+
+    document.getElementById('btnToggleDeudas').addEventListener('click', () => {
+      deudasBox.classList.toggle('hidden');
+      actualizarSelectorProductosDeuda();
+      renderDeudas();
+    });
+    document.getElementById('btnCerrarDeudas').addEventListener('click', () => {
+      deudasBox.classList.add('hidden');
+    });
+
+    document.getElementById('btnAgregarDeuda').addEventListener('click', () => {
+      const cliente = (deudaClienteInput.value || '').trim();
+      if (!cliente) {
+        estadoMsg.textContent = 'Escribe el nombre del cliente para anotar la deuda.';
+        deudaClienteInput.focus();
+        return;
+      }
+
+      const idxStr = deudaProductoSelect.value;
+      const prodObj = idxStr !== '' ? productos[Number(idxStr)] : null;
+      const cant = Math.max(1, parseFloat(deudaCantInput.value) || 1);
+      const tasaRed = parseFloat(tasaRedInput.value) || 0;
+
+      let nombreProd = (deudaDetalleManual.value || '').trim();
+      let precioUnitUsd = parseFloat(deudaPrecioUsdInput.value) || 0;
+
+      if (prodObj) {
+        const c = calcularFila(prodObj, tasaRed);
+        if (!nombreProd) nombreProd = prodObj.nombre || 'Producto';
+        if (precioUnitUsd <= 0) precioUnitUsd = c.pvpUsd;
+      }
+
+      if (!nombreProd) {
+        estadoMsg.textContent = 'Selecciona un producto de la lista o escribe el detalle.';
+        return;
+      }
+      if (precioUnitUsd <= 0) {
+        estadoMsg.textContent = 'Ingresa un precio válido en $ para calcular la deuda.';
+        deudaPrecioUsdInput.focus();
+        return;
+      }
+
+      const totalItemUsd = Number((precioUnitUsd * cant).toFixed(4));
+      let regCliente = deudas.find(d => d.cliente.toLowerCase() === cliente.toLowerCase());
+      if (!regCliente) {
+        regCliente = {
+          id: Date.now() + Math.random(),
+          cliente,
+          items: [],
+          abonosUsd: 0
+        };
+        deudas.unshift(regCliente);
+      }
+
+      regCliente.items.push({
+        id: Date.now() + Math.random(),
+        fecha: fechaHoyIso(),
+        producto: nombreProd,
+        cant,
+        precioUnitUsd: Number(precioUnitUsd.toFixed(4)),
+        subtotalUsd: totalItemUsd
+      });
+
+      deudaDetalleManual.value = '';
+      deudaCantInput.value = '1';
+      if (deudaProductoSelect.value === '') deudaPrecioUsdInput.value = '';
+
+      guardarEstado(false);
+      actualizarSelectorProductosDeuda();
+      renderDeudas();
+
+      const tasaBcv = Math.max(0.01, parseFloat(tasaBcvInput.value) || 1);
+      estadoMsg.textContent = `Anotado a ${regCliente.cliente}: ${cant}x ${nombreProd} (+$${totalItemUsd.toFixed(2)} | Bs. ${(totalItemUsd * tasaBcv).toFixed(2)} BCV | Bs. ${(totalItemUsd * tasaRed).toFixed(2)} Red.).`;
+    });
+
+    window.abonarDeudaCliente = (clienteId, moneda) => {
+      const reg = deudas.find(d => String(d.id) === String(clienteId));
+      if (!reg) return;
+      const inputEl = document.getElementById(`abono-input-${clienteId}`);
+      const monto = parseFloat(inputEl?.value || '0') || 0;
+      if (monto <= 0) {
+        estadoMsg.textContent = 'Escribe un monto de abono mayor a 0.';
+        return;
+      }
+
+      const tasaBcv = Math.max(0.01, parseFloat(tasaBcvInput.value) || 1);
+      const tasaRed = Math.max(0.01, parseFloat(tasaRedInput.value) || 1);
+
+      let abonoEnUsd = monto;
+      if (moneda === 'bcv') {
+        abonoEnUsd = monto / tasaBcv;
+      } else if (moneda === 'red') {
+        abonoEnUsd = monto / tasaRed;
+      }
+
+      reg.abonosUsd = Number(((Number(reg.abonosUsd) || 0) + abonoEnUsd).toFixed(4));
+      if (inputEl) inputEl.value = '';
+      guardarEstado(false);
+      renderDeudas();
+      estadoMsg.textContent = `Abono registrado a ${reg.cliente}: -$${abonoEnUsd.toFixed(2)} USD.`;
+    };
+
+    window.quitarItemDeuda = (clienteId, itemId) => {
+      const reg = deudas.find(d => String(d.id) === String(clienteId));
+      if (!reg) return;
+      reg.items = reg.items.filter(it => String(it.id) !== String(itemId));
+      if (!reg.items.length) {
+        deudas = deudas.filter(d => String(d.id) !== String(clienteId));
+      }
+      guardarEstado(false);
+      actualizarSelectorProductosDeuda();
+      renderDeudas();
+    };
+
+    window.saldarDeudaCliente = (clienteId) => {
+      const reg = deudas.find(d => String(d.id) === String(clienteId));
+      if (!reg) return;
+      deudas = deudas.filter(d => String(d.id) !== String(clienteId));
+      guardarEstado(false);
+      actualizarSelectorProductosDeuda();
+      renderDeudas();
+      estadoMsg.textContent = `Cuenta de ${reg.cliente} marcada como pagada y cerrada.`;
+    };
+
+    window.enviarDeudaWhatsapp = (clienteId) => {
+      const reg = deudas.find(d => String(d.id) === String(clienteId));
+      if (!reg) return;
+      const tasaBcv = Math.max(0.01, parseFloat(tasaBcvInput.value) || 1);
+      const tasaRed = parseFloat(tasaRedInput.value) || 0;
+      const brutoUsd = reg.items.reduce((acc, it) => acc + (Number(it.subtotalUsd) || 0), 0);
+      const abonosUsd = Number(reg.abonosUsd) || 0;
+      const saldoUsd = Math.max(0, brutoUsd - abonosUsd);
+
+      const lineas = reg.items.map(it => {
+        const subUsd = Number(it.subtotalUsd) || 0;
+        return `• ${it.cant}x ${it.producto} (${it.fecha}): $${subUsd.toFixed(2)} | Bs. ${(subUsd * tasaRed).toFixed(2)}`;
+      });
+
+      const msg = [
+        `*ESTADO DE CUENTA - ${reg.cliente.toUpperCase()}*`,
+        `Tasas del día: BCV ${tasaBcv.toFixed(2)} | Red. ${tasaRed.toFixed(2)}`,
+        ...lineas,
+        abonosUsd > 0 ? `Abonado: -$${abonosUsd.toFixed(2)}` : '',
+        `*SALDO PENDIENTE:*`,
+        `• Divisas: *$${saldoUsd.toFixed(2)}*`,
+        `• Tasa BCV: *Bs. ${(saldoUsd * tasaBcv).toFixed(2)}*`,
+        `• Tasa Redondeada: *Bs. ${(saldoUsd * tasaRed).toFixed(2)}*`
+      ].filter(Boolean).join('\n');
+
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+    };
+
+    function renderDeudas() {
+      const cont = document.getElementById('listaDeudasClientes');
+      const tasaBcv = Math.max(0.01, parseFloat(tasaBcvInput.value) || 1);
+      const tasaRed = parseFloat(tasaRedInput.value) || 0;
+
+      let granTotalUsd = 0;
+      deudas.forEach(reg => {
+        const bruto = reg.items.reduce((s, it) => s + (Number(it.subtotalUsd) || 0), 0);
+        const saldo = Math.max(0, bruto - (Number(reg.abonosUsd) || 0));
+        granTotalUsd += saldo;
+      });
+
+      document.getElementById('totalDeudaUsd').textContent = `$${granTotalUsd.toFixed(2)}`;
+      document.getElementById('totalDeudaBcv').textContent = `Bs. ${(granTotalUsd * tasaBcv).toFixed(2)}`;
+      document.getElementById('totalDeudaRed').textContent = `Bs. ${(granTotalUsd * tasaRed).toFixed(2)}`;
+
+      if (!deudas.length) {
+        cont.innerHTML = `<div class="bg-white rounded-xl p-3 border border-rose-200 text-xs text-slate-500">No hay clientes con deudas pendientes registradas.</div>`;
+        return;
+      }
+
+      cont.innerHTML = deudas.map(reg => {
+        const brutoUsd = reg.items.reduce((s, it) => s + (Number(it.subtotalUsd) || 0), 0);
+        const abonosUsd = Number(reg.abonosUsd) || 0;
+        const saldoUsd = Math.max(0, brutoUsd - abonosUsd);
+        const saldoBcv = saldoUsd * tasaBcv;
+        const saldoRed = saldoUsd * tasaRed;
+
+        const itemsHtml = reg.items.map(it => {
+          const subUsd = Number(it.subtotalUsd) || 0;
+          return `
+            <div class="flex items-center justify-between gap-2 py-1 border-b border-slate-100 last:border-b-0 text-[11px]">
+              <div class="min-w-0 flex-1">
+                <span class="font-semibold text-slate-800">${it.cant}x ${String(it.producto).replace(/</g, '&lt;')}</span>
+                <span class="text-slate-400 font-mono ml-1">(${it.fecha})</span>
+              </div>
+              <div class="font-mono text-right shrink-0 text-slate-700">
+                $${subUsd.toFixed(2)} · Bs.${(subUsd * tasaBcv).toFixed(2)} BCV · Bs.${(subUsd * tasaRed).toFixed(2)} Red.
+              </div>
+              <button type="button" onclick="quitarItemDeuda('${reg.id}', '${it.id}')" class="text-rose-600 font-bold px-1">×</button>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="bg-white rounded-xl p-3 border border-rose-200 space-y-2 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="font-bold text-sm text-slate-900">${String(reg.cliente).replace(/</g, '&lt;')}</div>
+                <div class="text-[11px] text-slate-500">${reg.items.length} ítem(s) fiados ${abonosUsd > 0 ? `· Abonado: $${abonosUsd.toFixed(2)}` : ''}</div>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" onclick="enviarDeudaWhatsapp('${reg.id}')" class="px-2.5 py-1 bg-green-600 text-white rounded-lg text-[11px] font-semibold">WhatsApp</button>
+                <button type="button" onclick="saldarDeudaCliente('${reg.id}')" class="px-2.5 py-1 bg-emerald-700 text-white rounded-lg text-[11px] font-semibold">Marcar Pagado</button>
+              </div>
+            </div>
+
+            <div class="bg-slate-50 rounded-lg px-2.5 py-1.5">
+              ${itemsHtml}
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 text-xs">
+              <div class="bg-rose-50 p-2 rounded-lg border border-rose-200">
+                <div class="text-[10px] text-rose-800 font-semibold">Debe en $</div>
+                <div class="font-mono font-bold text-rose-950">$${saldoUsd.toFixed(2)}</div>
+              </div>
+              <div class="bg-slate-50 p-2 rounded-lg border border-slate-200">
+                <div class="text-[10px] text-slate-600">Debe Bs. (BCV)</div>
+                <div class="font-mono font-bold text-slate-900">Bs. ${saldoBcv.toFixed(2)}</div>
+              </div>
+              <div class="bg-amber-50 p-2 rounded-lg border border-amber-200">
+                <div class="text-[10px] text-amber-900 font-semibold">Debe Bs. (Red.)</div>
+                <div class="font-mono font-bold text-amber-950">Bs. ${saldoRed.toFixed(2)}</div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5 pt-1">
+              <input id="abono-input-${reg.id}" type="number" step="0.01" placeholder="Monto abono..." class="w-28 border rounded-lg px-2 py-1 text-xs font-mono" />
+              <button type="button" onclick="abonarDeudaCliente('${reg.id}', 'usd')" class="px-2 py-1 bg-slate-800 text-white rounded-lg text-[11px] font-semibold">Abonar $</button>
+              <button type="button" onclick="abonarDeudaCliente('${reg.id}', 'bcv')" class="px-2 py-1 bg-slate-600 text-white rounded-lg text-[11px] font-semibold">Abonar Bs. BCV</button>
+              <button type="button" onclick="abonarDeudaCliente('${reg.id}', 'red')" class="px-2 py-1 bg-amber-700 text-white rounded-lg text-[11px] font-semibold">Abonar Bs. Red.</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+    /* ---------- FIN MÓDULO DE DEUDAS ---------- */
+
+    window.ampliarFactura = (idx) => {
+      const f = facturas[idx];
+      if (!f || !f.dataUrl) return;
+      visorFotoTitulo.textContent = `Factura #${idx + 1}: ${f.etiqueta || 'Factura'} (${f.fecha || fechaHoyIso()})`;
+      visorFotoImg.src = f.dataUrl;
+      visorFotoModal.classList.remove('hidden');
+    };
+
+    document.getElementById('btnCerrarVisor').addEventListener('click', () => {
+      visorFotoModal.classList.add('hidden');
+      visorFotoImg.src = '';
+    });
+    visorFotoModal.addEventListener('click', (e) => {
+      if (e.target === visorFotoModal) {
+        visorFotoModal.classList.add('hidden');
+        visorFotoImg.src = '';
+      }
+    });
+
+    const inversaBox = document.getElementById('inversaBox');
+    const invNombre = document.getElementById('invNombre');
+    const invCant = document.getElementById('invCant');
+    const invUsd = document.getElementById('invUsd');
+    const invBsRed = document.getElementById('invBsRed');
+    const invTasaRef = document.getElementById('invTasaRef');
+    const invEmpaque = document.getElementById('invEmpaque');
+    const invMargen = document.getElementById('invMargen');
+    const invIva = document.getElementById('invIva');
+    const invIvaIncluido = document.getElementById('invIvaIncluido');
+
+    function calcularInversa(origen = 'usd') {
+      const tasaRedActual = Math.max(0.01, parseFloat(tasaRedInput.value) || 1);
+      const tasaBcvActual = Math.max(0.01, parseFloat(tasaBcvInput.value) || 1);
+      const tasaRef = Math.max(0.01, parseFloat(invTasaRef.value) || tasaRedActual);
+
+      let pvpUsd = parseFloat(invUsd.value) || 0;
+      let pvpBs = parseFloat(invBsRed.value) || 0;
+
+      if (origen === 'usd') {
+        pvpBs = pvpUsd * tasaRef;
+        if (document.activeElement !== invBsRed) {
+          invBsRed.value = pvpUsd ? pvpBs.toFixed(2) : '';
+        }
+      } else {
+        pvpUsd = pvpBs / tasaRef;
+        if (document.activeElement !== invUsd) {
+          invUsd.value = pvpBs ? pvpUsd.toFixed(2) : '';
+        }
+      }
+
+      const margen = parseFloat(invMargen.value) || 0;
+      const margenFactor = 1 + margen / 100;
+      const aplicaIva = invIva.checked;
+      const yaTraeIva = invIvaIncluido.checked;
+      const empaque = Math.max(1, parseFloat(invEmpaque.value) || 1);
+      const cant = Math.max(1, parseFloat(invCant.value) || 1);
+
+      const divisorIva = (aplicaIva && yaTraeIva) ? 1.16 : 1;
+      const costoUnitUsd = pvpUsd / margenFactor / divisorIva;
+      const costoUnitBsHoy = costoUnitUsd * tasaBcvActual;
+      const costoEmpUsd = costoUnitUsd * empaque;
+      const costoEmpBsHoy = costoEmpUsd * tasaBcvActual;
+
+      const prodSimuladoHoy = {
+        nombre: invNombre.value || 'Producto',
+        cant,
+        costo: costoEmpBsHoy,
+        iva: aplicaIva && !yaTraeIva,
+        ivaIncluido: yaTraeIva,
+        empaque,
+        margen
+      };
+      const pvpActualCalc = calcularFila(prodSimuladoHoy, tasaRedActual);
+
+      document.getElementById('invResUnit').textContent =
+        `Bs. ${costoUnitBsHoy.toFixed(2)} ($${costoUnitUsd.toFixed(2)})`;
+      document.getElementById('invResEmp').textContent =
+        `Bs. ${costoEmpBsHoy.toFixed(2)} ($${costoEmpUsd.toFixed(2)})`;
+      document.getElementById('invResPvp').textContent =
+        `Bs. ${pvpActualCalc.pvpNeto.toFixed(2)} ($${pvpActualCalc.pvpUsd.toFixed(2)})`;
+
+      return {
+        costoUnitUsd,
+        costoEmpUsd,
+        costoEmpBsHoy,
+        empaque,
+        cant,
+        margen,
+        aplicaIva,
+        yaTraeIva,
+        pvpNetoActual: pvpActualCalc.pvpNeto,
+        pvpUsdActual: pvpActualCalc.pvpUsd
+      };
+    }
+
+    document.getElementById('btnToggleInversa').addEventListener('click', () => {
+      inversaBox.classList.toggle('hidden');
+      calcularInversa('usd');
+    });
+    document.getElementById('btnCerrarInversa').addEventListener('click', () => {
+      inversaBox.classList.add('hidden');
+    });
+    invUsd.addEventListener('input', () => calcularInversa('usd'));
+    invBsRed.addEventListener('input', () => calcularInversa('bs'));
+    [invTasaRef, invEmpaque, invMargen, invIva, invIvaIncluido, invCant].forEach(el => {
+      el.addEventListener('input', () => calcularInversa('usd'));
+      el.addEventListener('change', () => calcularInversa('usd'));
+    });
+
+    document.getElementById('btnPasarInversa').addEventListener('click', () => {
+      const calc = calcularInversa('usd');
+      const nombre = (invNombre.value || '').trim() || 'Producto recuperado';
+
+      productos.push({
+        id: Date.now() + Math.random(),
+        nombre,
+        cant: calc.cant,
+        costo: Number(calc.costoEmpBsHoy.toFixed(2)),
+        iva: calc.aplicaIva && !calc.yaTraeIva,
+        ivaIncluido: calc.yaTraeIva,
+        empaque: calc.empaque,
+        margen: calc.margen,
+        vendidoHoy: 0,
+        fecha: fechaHoyIso()
+      });
+      guardarEstado(false);
+      render();
+      estadoMsg.textContent = `Agregado "${nombre}": Costo est. Bs. ${calc.costoEmpBsHoy.toFixed(2)} ($${calc.costoEmpUsd.toFixed(2)}) → PVP Bs. ${calc.pvpNetoActual.toFixed(2)} ($${calc.pvpUsdActual.toFixed(2)}).`;
+    });
+
+    document.getElementById('btnToggleVentasDia').addEventListener('click', () => {
+      ventasDiaBox.classList.toggle('hidden');
+      renderVentasDia();
+    });
+    document.getElementById('btnCerrarVentasDia').addEventListener('click', () => {
+      ventasDiaBox.classList.add('hidden');
+    });
+
+    function calcularTotalesDia() {
+      const tasaRed = parseFloat(tasaRedInput.value) || 0;
+      const tasaBcv = Math.max(0.01, parseFloat(tasaBcvInput.value) || 1);
+      let ventaBs = 0;
+      let costoBs = 0;
+
+      productos.forEach(p => {
+        const cantVendida = Math.max(0, Number(p.vendidoHoy) || 0);
+        if (cantVendida <= 0) return;
+        const c = calcularFila(p, tasaRed);
+        const empaque = Math.max(1, Number(p.empaque) || 1);
+        const costoUnitarioReal = (Number(p.costo) || 0) / empaque;
+        ventaBs += c.pvpNeto * cantVendida;
+        costoBs += costoUnitarioReal * cantVendida;
+      });
+
+      const gananciaBs = ventaBs - costoBs;
+      return {
+        ventaBs,
+        ventaUsd: ventaBs / tasaBcv,
+        costoBs,
+        costoUsd: costoBs / tasaBcv,
+        gananciaBs,
+        gananciaUsd: gananciaBs / tasaBcv
+      };
+    }
+
+    function actualizarTotalesDia() {
+      const d = calcularTotalesDia();
+      document.getElementById('diaVentaBs').textContent = `Bs. ${d.ventaBs.toFixed(2)} ($${d.ventaUsd.toFixed(2)})`;
+      document.getElementById('diaCostoBs').textContent = `Bs. ${d.costoBs.toFixed(2)} ($${d.costoUsd.toFixed(2)})`;
+      document.getElementById('diaGananciaBs').textContent = `Bs. ${d.gananciaBs.toFixed(2)} ($${d.gananciaUsd.toFixed(2)})`;
+    }
+
+    function renderVentasDia() {
+      const listaVentasEl = document.getElementById('listaVentasDia');
+      if (!productos.length) {
+        listaVentasEl.innerHTML = `<div class="text-xs text-slate-500 bg-white rounded-xl p-3 border">Primero agrega o lee productos en tu lista para registrar cantidades vendidas hoy.</div>`;
+        actualizarTotalesDia();
+        return;
+      }
+
+      const tasaRed = parseFloat(tasaRedInput.value) || 0;
+      listaVentasEl.innerHTML = productos.map((p, i) => {
+        const c = calcularFila(p, tasaRed);
+        const cantVendida = Math.max(0, Number(p.vendidoHoy) || 0);
+        const empaque = Math.max(1, Number(p.empaque) || 1);
+        const costoUnit = (Number(p.costo) || 0) / empaque;
+        const ganUnit = c.pvpNeto - costoUnit;
+        const ganLinea = ganUnit * cantVendida;
+
+        return `
+          <div class="bg-white rounded-xl p-2.5 border border-cyan-200 flex items-center justify-between gap-2 text-xs">
+            <div class="min-w-0 flex-1">
+              <div class="font-semibold text-slate-900 truncate">${String(p.nombre || 'Producto').replace(/</g, '&lt;')}</div>
+              <div class="text-[11px] text-slate-500 font-mono">PVP: Bs. ${c.pvpNeto.toFixed(2)} · Gan/ud: Bs. ${ganUnit.toFixed(2)}</div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <div class="text-right">
+                <span class="block text-[10px] text-slate-500">Vendidos</span>
+                <input type="number" min="0" step="1" value="${cantVendida}" oninput="updVentaDia(${i}, this.value)" class="w-20 border rounded-lg px-2 py-1 font-mono text-xs text-right" />
+              </div>
+              <div class="w-24 text-right font-mono font-bold text-emerald-900">
+                +Bs. ${ganLinea.toFixed(2)}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      actualizarTotalesDia();
+    }
+
+    window.updVentaDia = (idx, val) => {
+      productos[idx].vendidoHoy = Math.max(0, parseFloat(val) || 0);
+      guardarEstado(false);
+      renderVentasDia();
+    };
+
+    document.getElementById('btnLimpiarCantVendidas').addEventListener('click', () => {
+      productos.forEach(p => { p.vendidoHoy = 0; });
+      guardarEstado(false);
+      renderVentasDia();
+      estadoMsg.textContent = 'Cantidades vendidas puestas en 0.';
+    });
+
+    document.getElementById('btnGuardarCierreDia').addEventListener('click', () => {
+      const d = calcularTotalesDia();
+      const fecha = fechaVentaDia.value || fechaHoyIso();
+      const itemsVendidos = productos.filter(p => (Number(p.vendidoHoy) || 0) > 0).length;
+      if (d.ventaBs <= 0 && itemsVendidos === 0) {
+        estadoMsg.textContent = 'Coloca al menos una cantidad vendida antes de respaldar el cierre del día.';
+        return;
+      }
+
+      historial.unshift({
+        id: Date.now() + Math.random(),
+        tipo: 'cierre_venta',
+        fecha,
+        titulo: `Cierre de ventas (${itemsVendidos} prod.)`,
+        items: itemsVendidos,
+        costoBs: Number(d.costoBs.toFixed(2)),
+        gananciaBs: Number(d.gananciaBs.toFixed(2)),
+        ventaBs: Number(d.ventaBs.toFixed(2))
+      });
+      guardarEstado(false);
+      renderHistorial();
+      actualizarResumenMensual();
+      estadoMsg.textContent = `Cierre del ${fecha} respaldado: Venta Bs. ${d.ventaBs.toFixed(2)} · Ganancia Bs. ${d.gananciaBs.toFixed(2)}.`;
+    });
+
+    document.getElementById('btnToggleHistorial').addEventListener('click', () => {
+      historialBox.classList.toggle('hidden');
+      renderHistorial();
+    });
+    document.getElementById('btnCerrarHistorial').addEventListener('click', () => {
+      historialBox.classList.add('hidden');
+    });
+
+    function registrarFacturaEnHistorial(fac, nuevosProductos) {
+      const tasaRed = parseFloat(tasaRedInput.value) || 0;
+      const t = calcularTotalesGenerales(tasaRed, Math.max(0.01, parseFloat(tasaBcvInput.value) || 1), nuevosProductos);
+      historial.unshift({
+        id: Date.now() + Math.random(),
+        tipo: 'factura',
+        fecha: fac.fecha || fechaHoyIso(),
+        titulo: fac.etiqueta || 'Factura',
+        items: nuevosProductos.length,
+        costoBs: Number(t.costoBs.toFixed(2)),
+        gananciaBs: Number(t.gananciaBs.toFixed(2))
+      });
+    }
+
+    document.getElementById('btnGuardarListaEnHistorial').addEventListener('click', () => {
+      if (!productos.length) {
+        estadoMsg.textContent = 'No hay productos en la lista actual para respaldar.';
+        return;
+      }
+      const tasaRed = parseFloat(tasaRedInput.value) || 0;
+      const t = calcularTotalesGenerales(tasaRed, Math.max(0.01, parseFloat(tasaBcvInput.value) || 1), productos);
+      const fechaRef = productos[0]?.fecha || fechaHoyIso();
+      historial.unshift({
+        id: Date.now() + Math.random(),
+        tipo: 'factura',
+        fecha: fechaRef,
+        titulo: `Carga de productos (${productos.length} ítems)`,
+        items: productos.length,
+        costoBs: Number(t.costoBs.toFixed(2)),
+        gananciaBs: Number(t.gananciaBs.toFixed(2))
+      });
+      guardarEstado(false);
+      renderHistorial();
+      actualizarResumenMensual();
+      estadoMsg.textContent = `Lista respaldada en el historial con fecha ${fechaRef}.`;
+    });
+
+    document.getElementById('btnExportarRespaldo').addEventListener('click', () => {
+      const payload = {
+        exportadoEn: new Date().toISOString(),
+        tasaBcv: tasaBcvInput.value,
+        tasaRedondeada: tasaRedInput.value,
+        productos,
+        historial,
+        deudas
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `respaldo-bodega-${fechaHoyIso()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      estadoMsg.textContent = 'Archivo de respaldo JSON descargado.';
+    });
+
+    document.getElementById('importarRespaldoInput').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(String(reader.result || '{}'));
+          if (data.tasaBcv) tasaBcvInput.value = data.tasaBcv;
+          if (data.tasaRedondeada) tasaRedInput.value = data.tasaRedondeada;
+          if (Array.isArray(data.productos)) productos = data.productos;
+          if (Array.isArray(data.historial)) historial = data.historial;
+          if (Array.isArray(data.deudas)) deudas = data.deudas;
+          guardarEstado(false);
+          render();
+          renderHistorial();
+          renderDeudas();
+          estadoMsg.textContent = 'Respaldo JSON importado correctamente.';
+        } catch (_) {
+          estadoMsg.textContent = 'El archivo seleccionado no es un respaldo JSON válido.';
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    function renderHistorial() {
+      const histEl = document.getElementById('listaHistorial');
+      if (!historial.length) {
+        histEl.innerHTML = `<div class="text-slate-500 bg-white rounded-xl p-3 border">Aún no hay registros respaldados en el historial.</div>`;
+        return;
+      }
+      const tasaBcv = Math.max(0.01, parseFloat(tasaBcvInput.value) || 1);
+      histEl.innerHTML = historial.map((h, idx) => {
+        const esVenta = h.tipo === 'cierre_venta';
+        const badge = esVenta
+          ? `<span class="px-2 py-0.5 rounded-full bg-cyan-100 text-cyan-900 font-semibold">Venta Día</span>`
+          : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-semibold">Factura / Carga</span>`;
+        const ganUsd = (Number(h.gananciaBs) || 0) / tasaBcv;
+        const costoUsd = (Number(h.costoBs) || 0) / tasaBcv;
+        return `
+          <div class="bg-white rounded-xl p-2.5 border border-slate-200 flex items-center justify-between gap-2">
+            <div class="space-y-0.5">
+              <div class="flex items-center gap-2">
+                <span class="font-mono font-bold text-slate-800">${String(h.fecha || '').replace(/</g, '&lt;')}</span>
+                ${badge}
+                <span class="font-semibold text-slate-900">${String(h.titulo || '').replace(/</g, '&lt;')}</span>
+              </div>
+              <div class="font-mono text-[11px] text-slate-600">
+                Costo: Bs. ${(Number(h.costoBs) || 0).toFixed(2)} ($${costoUsd.toFixed(2)}) · Ganancia: Bs. ${(Number(h.gananciaBs) || 0).toFixed(2)} ($${ganUsd.toFixed(2)})
+                ${esVenta ? ` · Venta: Bs. ${(Number(h.ventaBs) || 0).toFixed(2)}` : ''}
+              </div>
+            </div>
+            <button type="button" onclick="borrarHistorial(${idx})" class="text-[11px] text-rose-600 font-semibold shrink-0">Borrar</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.borrarHistorial = (idx) => {
+      historial.splice(idx, 1);
+      guardarEstado(false);
+      renderHistorial();
+      actualizarResumenMensual();
+    };
+
+    function actualizarResumenMensual() {
+      const mesSel = mesResumenInput.value || mesActualIso();
+      const tasaBcv = Math.max(0.01, parseFloat(tasaBcvInput.value) || 1);
+      const tasaRed = parseFloat(tasaRedInput.value) || 0;
+
+      let costoMesBs = 0;
+      let gananciaMesBs = 0;
+
+      historial.forEach(h => {
+        if (String(h.fecha || '').startsWith(mesSel)) {
+          costoMesBs += Number(h.costoBs) || 0;
+          gananciaMesBs += Number(h.gananciaBs) || 0;
+        }
+      });
+
+      const productosMesActivo = productos.filter(p => (p.fecha || fechaHoyIso()).startsWith(mesSel));
+      if (!historial.some(h => h.tipo === 'factura' && String(h.fecha || '').startsWith(mesSel)) && productosMesActivo.length) {
+        const tAct = calcularTotalesGenerales(tasaRed, tasaBcv, productosMesActivo);
+        costoMesBs += tAct.costoBs;
+        gananciaMesBs += tAct.gananciaBs;
+      }
+
+      document.getElementById('mesCostoBs').textContent = `Bs. ${costoMesBs.toFixed(2)}`;
+      document.getElementById('mesCostoUsd').textContent = `$${(costoMesBs / tasaBcv).toFixed(2)} (BCV)`;
+      document.getElementById('mesGananciaBs').textContent = `Bs. ${gananciaMesBs.toFixed(2)}`;
+      document.getElementById('mesGananciaUsd').textContent = `$${(gananciaMesBs / tasaBcv).toFixed(2)} (BCV)`;
+    }
+
+    mesResumenInput.addEventListener('change', actualizarResumenMensual);
+
+    function guardarEstadoLocalSolo(incluirFotos = false) {
+      try {
+        let fotosGuardables = [];
+        if (incluirFotos) {
+          let bytesAcumulados = 0;
+          for (const f of facturas) {
+            if (!f.dataUrl) continue;
+            if (bytesAcumulados + f.dataUrl.length <= 900000) {
+              fotosGuardables.push({
+                id: f.id,
+                etiqueta: f.etiqueta,
+                fecha: f.fecha || fechaHoyIso(),
+                mime: f.mime,
+                dataUrl: f.dataUrl,
+                leida: Boolean(f.leida)
+              });
+              bytesAcumulados += f.dataUrl.length;
+            }
+          }
+        }
+        const estado = {
+          apiKey: apiKeyInput.value.trim(),
+          tasaBcv: tasaBcvInput.value,
+          tasaRedondeada: tasaRedInput.value,
+          productos,
+          historial,
+          deudas,
+          facturas: incluirFotos ? fotosGuardables : undefined
+        };
+        const prevRaw = localStorage.getItem(STORAGE_KEY);
+        let prevObj = {};
+        try { prevObj = prevRaw ? JSON.parse(prevRaw) : {}; } catch (_) {}
+        if (!incluirFotos && Array.isArray(prevObj.facturas)) {
+          estado.facturas = prevObj.facturas;
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(estado));
+        localStorage.setItem('bodega_gemini_key', estado.apiKey);
+      } catch (_) {}
+    }
+
+    function guardarEstado(incluirFotos = false) {
+      guardarEstadoLocalSolo(incluirFotos);
+      programarAutoSyncDrive();
+    }
+
+    function cargarEstado() {
+      try {
+        googleClientIdInput.value = localStorage.getItem('bodega_google_client_id') || '';
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('bodega_estado_v28') || localStorage.getItem('bodega_estado_v27') || localStorage.getItem('bodega_estado_v26') || localStorage.getItem('bodega_estado_v25') || localStorage.getItem('bodega_estado_v24') || localStorage.getItem('bodega_estado_v23') || localStorage.getItem('bodega_estado_v22') || localStorage.getItem('bodega_estado_v21') || localStorage.getItem('bodega_estado_v20');
+        const keyRespaldo = localStorage.getItem('bodega_gemini_key') || '';
+        if (!raw) {
+          apiKeyInput.value = keyRespaldo;
+          return;
+        }
+        const st = JSON.parse(raw);
+        apiKeyInput.value = st.apiKey || keyRespaldo;
+        if (st.tasaBcv) tasaBcvInput.value = st.tasaBcv;
+        if (st.tasaRedondeada) tasaRedInput.value = st.tasaRedondeada;
+        if (Array.isArray(st.productos)) productos = st.productos;
+        if (Array.isArray(st.historial)) historial = st.historial;
+        if (Array.isArray(st.deudas)) deudas = st.deudas;
+        if (Array.isArray(st.facturas)) {
+          facturas = st.facturas
+            .filter(f => f && typeof f.dataUrl === 'string' && f.dataUrl.startsWith('data:image/'))
+            .map(f => ({
+              id: f.id || Date.now() + Math.random(),
+              etiqueta: f.etiqueta || 'Factura',
+              fecha: f.fecha || fechaHoyIso(),
+              mime: f.mime || 'image/jpeg',
+              dataUrl: f.dataUrl,
+              base64: f.dataUrl.includes(',') ? f.dataUrl.split(',')[1] : '',
+              leida: Boolean(f.leida)
+            }));
+        }
+      } catch (_) {}
+    }
+
+    buscadorInput.addEventListener('input', () => {
+      filtroBusqueda = buscadorInput.value.trim().toLowerCase();
+      render();
+    });
+
+    document.getElementById('btnLimpiarBusqueda').addEventListener('click', () => {
+      buscadorInput.value = '';
+      filtroBusqueda = '';
+      render();
+    });
+
+    function normalizarTextoVoz(texto) {
+      let t = String(texto || '').toLowerCase().trim();
+      t = t.replace(/\b(bol[ií]vares?|bs\.?|d[oó]lares?|u\$d|usd|\$)\b/g, ' ');
+      t = t.replace(/(\d+)\s*(?:coma|punto)\s*(\d+)/g, '$1.$2');
+      t = t.replace(/\s+/g, ' ').trim();
+      return t;
+    }
+
+    function interpretarProductoDesdeVoz(rawTexto) {
+      const limpio = normalizarTextoVoz(rawTexto);
+      if (!limpio) return null;
+
+      const ivaIncluido = /\b(iva\s*incluido|ya\s*tiene\s*iva|con\s*el\s*iva\s*incluido)\b/.test(limpio);
+
+      let iva = true;
+      if (ivaIncluido) {
+        iva = false;
+      } else if (/\b(sin\s*iva|exento|exenta|no\s*lleva\s*iva)\b/.test(limpio)) {
+        iva = false;
+      } else if (/\b(con\s*iva|iva\s*16|iva)\b/.test(limpio)) {
+        iva = true;
+      }
+
+      let margen = 30;
+      const matchMargen = limpio.match(/\b(?:margen|ganancia)\s*(?:de\s*)?(\d{2,3})\b/);
+      if (matchMargen) {
+        const mNum = Number(matchMargen[1]);
+        if (MARGENES.includes(mNum)) {
+          margen = mNum;
+        } else {
+          margen = MARGENES.reduce((prev, curr) =>
+            Math.abs(curr - mNum) < Math.abs(prev - mNum) ? curr : prev
+          );
+        }
+      } else if (/\b(harina|arroz|az[uú]car|huevo|huevos|aceite|pasta|caf[eé]|leche|sal)\b/.test(limpio)) {
+        margen = 25;
+      } else if (/\b(chucher[ií]a|chucher[ií]as|galleta|galletas|refresco|caramelo|pepito|dorito|snack)\b/.test(limpio)) {
+        margen = 40;
+      }
+
+      let empaque = 1;
+      const matchEmp = limpio.match(/\b(?:paquete|empaque|bulto|caja|dividido\s*en|divide\s*en|entre)\s*(?:de\s*|en\s*)?(\d+(?:\.\d+)?)\b/);
+      if (matchEmp) {
+        empaque = Math.max(1, Number(matchEmp[1]) || 1);
+      }
+
+      let costo = 0;
+      const matchCosto = limpio.match(/\b(?:costo|cuesta|precio|a)\s*(?:de\s*)?(\d+(?:\.\d+)?)\b/);
+      if (matchCosto) {
+        costo = Math.max(0, Number(matchCosto[1]) || 0);
+      }
+
+      let cant = 1;
+      const matchCantInicio = limpio.match(/^(\d+(?:\.\d+)?)\s+/);
+      if (matchCantInicio) {
+        cant = Math.max(1, Number(matchCantInicio[1]) || 1);
+      } else {
+        const matchCantPalabra = limpio.match(/\b(?:cantidad|cant|llevo|son)\s*(?:de\s*)?(\d+(?:\.\d+)?)\b/);
+        if (matchCantPalabra) {
+          cant = Math.max(1, Number(matchCantPalabra[1]) || 1);
+        }
+      }
+
+      const numeros = limpio.match(/\d+(?:\.\d+)?/g) || [];
+      if (!matchCosto && numeros.length >= 2) {
+        costo = Math.max(0, Number(numeros[1]) || 0);
+      } else if (!matchCosto && numeros.length === 1 && !matchCantInicio) {
+        costo = Math.max(0, Number(numeros[0]) || 0);
+      }
+
+      let nombre = rawTexto
+        .replace(/\b(costo|cuesta|precio|paquete|empaque|bulto|caja|dividido\s*en|divide\s*en|entre|margen|ganancia|con\s*iva|sin\s*iva|iva\s*incluido|ya\s*tiene\s*iva|exento|exenta|iva|16%|bol[ií]vares?|bs\.?)\b/gi, ' ')
+        .replace(/^\s*\d+(?:[.,]\d+)?\s*/, '')
+        .replace(/\s*\d+(?:[.,]\d+)?\s*/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      if (!nombre) {
+        nombre = 'Producto dictado';
+      } else {
+        nombre = nombre.charAt(0).toUpperCase() + nombre.slice(1);
+      }
+
+      return {
+        id: Date.now() + Math.random(),
+        nombre,
+        cant,
+        costo,
+        iva,
+        ivaIncluido,
+        empaque,
+        margen,
+        vendidoHoy: 0,
+        fecha: fechaHoyIso()
+      };
+    }
+
+    function agregarProductoDesdeDictado(rawTexto) {
+      const prod = interpretarProductoDesdeVoz(rawTexto);
+      if (!prod) {
+        estadoMsg.textContent = 'No se detectó ningún texto para crear el producto.';
+        return;
+      }
+      productos.push(prod);
+      guardarEstado(false);
+      render();
+      const tasaRed = parseFloat(tasaRedInput.value) || 0;
+      const c = calcularFila(prod, tasaRed);
+      estadoMsg.textContent = `Agregado por voz: "${prod.nombre}" (Cant: ${prod.cant}, Costo: ${prod.costo}, Emp: ${prod.empaque}, Marg: ${prod.margen}%) → PVP Neto Bs. ${c.pvpNeto.toFixed(2)} | $${c.pvpUsd.toFixed(2)}.`;
+    }
+
+    function detenerVoz() {
+      escuchandoVoz = false;
+      btnDictar.textContent = 'Dictar Producto';
+      btnDictar.classList.remove('bg-rose-600');
+      btnDictar.classList.add('bg-indigo-700');
+      if (reconocimientoVoz) {
+        try { reconocimientoVoz.stop(); } catch (_) {}
+      }
+    }
+
+    function iniciarDictadoVoz() {
+      vozBox.classList.remove('hidden');
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        estadoMsg.textContent = 'Tu navegador no tiene micrófono de voz directo aquí; escribe o pega el dictado y pulsa "Agregar Texto".';
+        textoDictado.focus();
+        return;
+      }
+      if (escuchandoVoz) {
+        detenerVoz();
+        estadoMsg.textContent = 'Dictado detenido.';
+        return;
+      }
+
+      reconocimientoVoz = new SpeechRec();
+      reconocimientoVoz.lang = 'es-VE';
+      reconocimientoVoz.interimResults = true;
+      reconocimientoVoz.maxAlternatives = 1;
+
+      escuchandoVoz = true;
+      btnDictar.textContent = 'Escuchando... (Toca para parar)';
+      btnDictar.classList.remove('bg-indigo-700');
+      btnDictar.classList.add('bg-rose-600');
+      estadoMsg.textContent = 'Habla ahora: di cantidad, producto, costo, empaque y margen...';
+
+      reconocimientoVoz.onresult = (event) => {
+        let finalTxt = '';
+        let interimTxt = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            finalTxt += transcript;
+          } else {
+            interimTxt += transcript;
+          }
+        }
+        textoDictado.value = (finalTxt || interimTxt).trim();
+        if (finalTxt.trim()) {
+          agregarProductoDesdeDictado(finalTxt.trim());
+        }
+      };
+
+      reconocimientoVoz.onerror = (err) => {
+        detenerVoz();
+        estadoMsg.textContent = `No se pudo capturar el audio (${err.error || 'error'}). Puedes escribir el dictado arriba y tocar "Agregar Texto".`;
+      };
+
+      reconocimientoVoz.onend = () => {
+        if (escuchandoVoz) {
+          detenerVoz();
+        }
+      };
+
+      try {
+        reconocimientoVoz.start();
+      } catch (err) {
+        detenerVoz();
+        estadoMsg.textContent = `Error al iniciar el micrófono: ${err.message}`;
+      }
+    }
+
+    btnDictar.addEventListener('click', iniciarDictadoVoz);
+    document.getElementById('btnCerrarVoz').addEventListener('click', () => {
+      detenerVoz();
+      vozBox.classList.add('hidden');
+    });
+    document.getElementById('btnAplicarDictado').addEventListener('click', () => {
+      agregarProductoDesdeDictado(textoDictado.value);
+    });
+
+    apiKeyInput.addEventListener('input', () => guardarEstadoLocalSolo(false));
+
+    document.getElementById('btnSubirTasa').addEventListener('click', () => {
+      const actual = parseFloat(tasaRedInput.value) || 0;
+      tasaRedInput.value = (actual + 5).toFixed(2);
+      guardarEstado(false);
+      actualizarPreciosEnPantalla();
+    });
+
+    [tasaBcvInput, tasaRedInput].forEach(el => {
+      el.addEventListener('input', () => {
+        guardarEstado(false);
+        actualizarPreciosEnPantalla();
+      });
+    });
+
+    document.getElementById('btnAgregar').addEventListener('click', () => {
+      productos.push({ id: Date.now() + Math.random(), nombre: '', cant: 1, costo: 0, iva: true, ivaIncluido: false, empaque: 1, margen: 30, vendidoHoy: 0, fecha: fechaHoyIso() });
+      guardarEstado(false);
+      render();
+    });
+
+    document.getElementById('btnLimpiarTodo').addEventListener('click', () => {
+      detenerVoz();
+      productos = [];
+      facturas = [];
+      textoDictado.value = '';
+      buscadorInput.value = '';
+      filtroBusqueda = '';
+      respaldoWhatsapp.classList.add('hidden');
+      respaldoWhatsapp.value = '';
+      renderPreview();
+      guardarEstado(true);
+      render();
+      estadoMsg.textContent = 'Lista actual y fotos limpiadas. El historial respaldado, deudas, tasas y clave se conservan.';
+    });
+
+    function renderPreview() {
+      if (!facturas.length) {
+        previewBox.innerHTML = '';
+        previewBox.classList.add('hidden');
+        btnQuitarFotos.classList.add('hidden');
+        return;
+      }
+      previewBox.classList.remove('hidden');
+      btnQuitarFotos.classList.remove('hidden');
+      previewBox.innerHTML = `
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+          ${facturas.map((f, idx) => `
+            <div class="border border-slate-200 rounded-xl p-2 bg-slate-50 flex flex-col justify-between gap-2">
+              <div>
+                <div class="flex items-center justify-between gap-1 mb-1">
+                  <span class="text-[11px] font-bold text-slate-700 truncate">Factura #${idx + 1}: ${String(f.etiqueta || '').replace(/</g, '&lt;')}</span>
+                  <button type="button" onclick="quitarFactura(${idx})" class="text-[11px] text-rose-600 font-semibold shrink-0">Quitar</button>
+                </div>
+                <input type="date" value="${f.fecha || fechaHoyIso()}" onchange="updFechaFactura(${idx}, this.value)" class="w-full border rounded px-1.5 py-0.5 text-[11px] font-mono bg-white mb-1.5" />
+                <img src="${f.dataUrl}" alt="Factura ${idx + 1}" onclick="ampliarFactura(${idx})" class="h-32 w-full rounded-lg border object-contain bg-white cursor-zoom-in" />
+                <button type="button" onclick="ampliarFactura(${idx})" class="mt-1 w-full py-0.5 bg-slate-200 text-slate-800 rounded text-[10px] font-semibold">Ampliar Foto</button>
+              </div>
+              <div class="text-[11px] ${f.leida ? 'text-emerald-700 font-semibold' : 'text-amber-700 font-semibold'}">
+                ${f.leida ? '✓ Extraída y respaldada' : '• Pendiente por leer'}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    window.updFechaFactura = (idx, nuevaFecha) => {
+      if (facturas[idx]) {
+        facturas[idx].fecha = nuevaFecha || fechaHoyIso();
+        guardarEstadoLocalSolo(true);
+      }
+    };
+
+    window.quitarFactura = (idx) => {
+      facturas.splice(idx, 1);
+      renderPreview();
+      guardarEstadoLocalSolo(true);
+      estadoMsg.textContent = `Factura #${idx + 1} quitada. Los productos ya cargados se mantienen.`;
+    };
+
+    function agregarImagenFactura(dataUrl, mimeType, etiqueta) {
+      if (!dataUrl || !dataUrl.startsWith('data:image/')) {
+        estadoMsg.textContent = 'No se pudo cargar una imagen válida.';
+        return;
+      }
+      const img = new Image();
+      const finalizarCarga = (finalUrl, finalMime) => {
+        const base64 = finalUrl.includes(',') ? finalUrl.split(',')[1] : '';
+        facturas.push({
+          id: Date.now() + Math.random(),
+          etiqueta: etiqueta || `Factura ${facturas.length + 1}`,
+          fecha: fechaHoyIso(),
+          mime: finalMime || 'image/jpeg',
+          dataUrl: finalUrl,
+          base64,
+          leida: false
+        });
+        renderPreview();
+        guardarEstadoLocalSolo(true);
+        const pendientes = facturas.filter(x => !x.leida).length;
+        estadoMsg.textContent = `Factura agregada con buena nitidez (${facturas.length} en total, ${pendientes} sin leer).`;
+      };
+
+      img.onload = () => {
+        const maxAncho = 1100;
+        let w = img.width || 1100;
+        let h = img.height || 825;
+        if (w > maxAncho) {
+          h = Math.round((h * maxAncho) / w);
+          w = maxAncho;
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, 0, 0, w, h);
+        const salidaMime = 'image/jpeg';
+        const comprimida = canvas.toDataURL(salidaMime, 0.75);
+        finalizarCarga(comprimida, salidaMime);
+      };
+      img.onerror = () => {
+        finalizarCarga(dataUrl, mimeType || 'image/jpeg');
+      };
+      img.src = dataUrl;
+    }
+
+    function detenerCamara() {
+      if (streamCamara) {
+        streamCamara.getTracks().forEach(t => t.stop());
+        streamCamara = null;
+      }
+      videoCamara.srcObject = null;
+      camaraBox.classList.add('hidden');
+    }
+
+    function abrirCamaraTelefonoRespaldo() {
+      detenerCamara();
+      estadoMsg.textContent = 'Abriendo cámara del teléfono...';
+      camaraNativaInput.value = '';
+      camaraNativaInput.click();
+    }
+
+    async function iniciarCamara() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        abrirCamaraTelefonoRespaldo();
+        return;
+      }
+      detenerCamara();
+      try {
+        streamCamara = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: usarCamaraTrasera ? { ideal: 'environment' } : 'user' },
+          audio: false
+        });
+        videoCamara.srcObject = streamCamara;
+        camaraBox.classList.remove('hidden');
+        estadoMsg.textContent = 'Cámara activa. Enfoca y toca "Capturar y Sumar Factura".';
+      } catch (_) {
+        abrirCamaraTelefonoRespaldo();
+      }
+    }
+
+    camaraNativaInput.addEventListener('change', (e) => {
+      const file = (e.target.files && e.target.files[0]) || null;
+      if (!file) {
+        estadoMsg.textContent = 'No se capturó ninguna foto desde la cámara.';
+        return;
+      }
+      const mime = file.type && file.type.startsWith('image/') ? file.type : 'image/jpeg';
+      const reader = new FileReader();
+      reader.onload = () => agregarImagenFactura(String(reader.result || ''), mime, file.name || `Cámara ${facturas.length + 1}`);
+      reader.onerror = () => { estadoMsg.textContent = 'No se pudo leer la foto tomada con la cámara.'; };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('btnCamara').addEventListener('click', iniciarCamara);
+    document.getElementById('btnCerrarCamara').addEventListener('click', () => {
+      detenerCamara();
+      estadoMsg.textContent = 'Cámara cerrada.';
+    });
+    document.getElementById('btnCambiarCamara').addEventListener('click', () => {
+      usarCamaraTrasera = !usarCamaraTrasera;
+      iniciarCamara();
+    });
+
+    document.getElementById('btnCapturar').addEventListener('click', () => {
+      if (!videoCamara.videoWidth || !videoCamara.videoHeight) {
+        estadoMsg.textContent = 'Espera un momento a que cargue la cámara.';
+        return;
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = videoCamara.videoWidth;
+      canvas.height = videoCamara.videoHeight;
+      canvas.getContext('2d').drawImage(videoCamara, 0, 0);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
+      detenerCamara();
+      agregarImagenFactura(dataUrl, 'image/jpeg', `Cámara ${facturas.length + 1}`);
+    });
+
+    btnQuitarFotos.addEventListener('click', () => {
+      facturas = [];
+      renderPreview();
+      guardarEstadoLocalSolo(true);
+      estadoMsg.textContent = 'Fotos quitadas. Los productos ya cargados se mantienen.';
+    });
+
+    document.getElementById('fotoInput').addEventListener('change', (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      files.forEach((file, i) => {
+        const mime = file.type && file.type.startsWith('image/') ? file.type : 'image/jpeg';
+        const reader = new FileReader();
+        reader.onload = () => agregarImagenFactura(String(reader.result || ''), mime, file.name || `Foto ${i + 1}`);
+        reader.onerror = () => { estadoMsg.textContent = 'No se pudo leer una de las imágenes.'; };
+        reader.readAsDataURL(file);
+      });
+      e.target.value = '';
+    });
+
+    btnCancelarIa.addEventListener('click', () => {
+      canceladoPorUsuario = true;
+      if (abortControllerIa) {
+        try { abortControllerIa.abort(); } catch (_) {}
+      }
+      estadoMsg.textContent = 'Lectura cancelada manualmente.';
+    });
+
+    function esperarPausa(ms) {
+      return new Promise((resolve) => {
+        if (canceladoPorUsuario) return resolve();
+        const t = setTimeout(resolve, ms);
+        const checkCancel = setInterval(() => {
+          if (canceladoPorUsuario) {
+            clearTimeout(t);
+            clearInterval(checkCancel);
+            resolve();
+          }
+        }, 100);
+        setTimeout(() => clearInterval(checkCancel), ms + 50);
+      });
+    }
+
+    async function fetchSinLimite(url, opciones) {
+      abortControllerIa = new AbortController();
+      try {
+        return await fetch(url, { ...opciones, signal: abortControllerIa.signal });
+      } catch (err) {
+        if (err.name === 'AbortError') {
+          throw new Error('Lectura cancelada manualmente.');
+        }
+        throw err;
+      } finally {
+        abortControllerIa = null;
+      }
+    }
+
+    async function extraerProductosDeFactura(key, factura) {
+      const modelos = [
+        'gemini-2.5-flash',
+        'gemini-3.5-flash-lite',
+        'gemini-3.5-flash',
+        'gemini-3.8-flash'
+      ];
+      let ultimoError = null;
+
+      for (const modelo of modelos) {
+        if (canceladoPorUsuario) throw new Error('Lectura cancelada manualmente.');
+
+        estadoMsg.textContent = `Analizando ${factura.etiqueta} con ${modelo} (sin límite de tiempo)...`;
+
+        try {
+          const resp = await fetchSinLimite(
+            `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${encodeURIComponent(key)}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                generationConfig: {
+                  temperature: 0,
+                  responseMimeType: 'application/json',
+                  thinkingConfig: { thinkingBudget: 0 }
+                },
+                contents: [{
+                  parts: [
+                    {
+                      text: 'Extrae todos los productos de la factura en array JSON con claves cortas: [{"n":"nombre completo y detalles","q":1,"c":0,"i":true,"ii":false,"e":1,"m":30}]. q=cantidad, c=costo numérico, i=true si lleva IVA / false si exento, ii=true si el costo ya incluye IVA, e=unidades por empaque (1 si no aplica), m=margen (25 básicos, 30 varios, 40 chucherías).'
+                    },
+                    { inlineData: { mimeType: factura.mime || 'image/jpeg', data: factura.base64 } }
+                  ]
+                }]
+              })
+            }
+          );
+
+          if (!resp.ok) {
+            let detalle = '';
+            try {
+              const errJson = await resp.json();
+              detalle = errJson?.error?.message ? ` - ${errJson.error.message}` : '';
+            } catch (_) {}
+            ultimoError = new Error(`[${modelo}] Error HTTP ${resp.status}${detalle}`);
+
+            if (resp.status === 503) {
+              estadoMsg.textContent = `${modelo} ocupado (503). Esperando 1.5s y pasando al siguiente modelo...`;
+              await esperarPausa(1500);
+            }
+            continue;
+          }
+
+          const data = await resp.json();
+          const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const match = txt.match(/\[[\s\S]*\]/);
+          if (!match) {
+            ultimoError = new Error(`[${modelo}] No devolvió un listado legible.`);
+            continue;
+          }
+
+          const parsed = JSON.parse(match[0]);
+          if (!Array.isArray(parsed)) {
+            ultimoError = new Error(`[${modelo}] Formato inesperado.`);
+            continue;
+          }
+
+          const fechaFac = factura.fecha || fechaHoyIso();
+          const items = parsed.map((item, idx) => {
+            const rawNombre = item.n ?? item.nombre ?? 'Producto';
+            const rawCant = item.q ?? item.cant ?? 1;
+            const rawCosto = item.c ?? item.costo ?? 0;
+            const rawIvaIncluido = typeof (item.ii ?? item.ivaIncluido) === 'boolean' ? (item.ii ?? item.ivaIncluido) : false;
+            const rawIva = rawIvaIncluido ? false : (typeof (item.i ?? item.iva) === 'boolean' ? (item.i ?? item.iva) : true);
+            const rawEmp = item.e ?? item.empaque ?? 1;
+            const rawMargen = item.m ?? item.margen ?? 30;
+            return {
+              id: Date.now() + Math.random() + idx,
+              nombre: String(rawNombre),
+              cant: Math.max(1, Number(rawCant) || 1),
+              costo: Math.max(0, Number(rawCosto) || 0),
+              iva: rawIva,
+              ivaIncluido: rawIvaIncluido,
+              empaque: Math.max(1, Number(rawEmp) || 1),
+              margen: MARGENES.includes(Number(rawMargen)) ? Number(rawMargen) : 30,
+              vendidoHoy: 0,
+              fecha: fechaFac
+            };
+          });
+
+          return { items, modeloUsado: modelo };
+        } catch (err) {
+          ultimoError = err;
+          if (canceladoPorUsuario) throw err;
+        }
+      }
+
+      throw ultimoError || new Error('Ninguno de los modelos configurados respondió.');
+    }
+
+    document.getElementById('btnLeerIa').addEventListener('click', async () => {
+      const key = apiKeyInput.value.trim();
+      guardarEstadoLocalSolo(false);
+      if (!facturas.length) {
+        estadoMsg.textContent = 'Primero toma o agrega una o más fotos de facturas.';
+        return;
+      }
+      if (!key) {
+        estadoMsg.textContent = 'Error: Falta ingresar la clave API de Gemini arriba.';
+        return;
+      }
+
+      const pendientes = facturas.filter(f => !f.leida && f.base64);
+      const aProcesar = pendientes.length ? pendientes : facturas.filter(f => f.base64);
+
+      const btnLeer = document.getElementById('btnLeerIa');
+      btnLeer.disabled = true;
+      btnLeer.textContent = 'Leyendo...';
+      btnCancelarIa.classList.remove('hidden');
+      canceladoPorUsuario = false;
+
+      let agregadosTotal = 0;
+      let facturasProcesadasOk = 0;
+      let ultimoModeloOk = '';
+
+      try {
+        for (let i = 0; i < aProcesar.length; i++) {
+          if (canceladoPorUsuario) break;
+          const fac = aProcesar[i];
+          const res = await extraerProductosDeFactura(key, fac);
+          const nuevos = res.items || [];
+          ultimoModeloOk = res.modeloUsado || ultimoModeloOk;
+          if (nuevos.length) {
+            productos = productos.concat(nuevos);
+            agregadosTotal += nuevos.length;
+            registrarFacturaEnHistorial(fac, nuevos);
+          }
+          fac.leida = true;
+          facturasProcesadasOk += 1;
+          guardarEstado(true);
+          renderPreview();
+          render();
+          renderHistorial();
+        }
+
+        if (!canceladoPorUsuario) {
+          estadoMsg.textContent = `Listo con ${ultimoModeloOk || 'Gemini'}: se sumaron ${agregadosTotal} productos de ${facturasProcesadasOk} factura(s).`;
+        }
+      } catch (err) {
+        guardarEstado(true);
+        renderPreview();
+        render();
+        renderHistorial();
+        estadoMsg.textContent = `Se sumaron ${agregadosTotal} productos antes de detenerse: ${err.message}`;
+      } finally {
+        btnLeer.disabled = false;
+        btnLeer.textContent = 'Leer Factura(s) con IA';
+        btnCancelarIa.classList.add('hidden');
+      }
+    });
+
+    function obtenerProductosFiltrados() {
+      if (!filtroBusqueda) {
+        return productos.map((p, i) => ({ p, i }));
+      }
+      return productos
+        .map((p, i) => ({ p, i }))
+        .filter(({ p }) => String(p.nombre || '').toLowerCase().includes(filtroBusqueda));
+    }
+
+    function generarTextoWhatsapp() {
+      const tasaRed = parseFloat(tasaRedInput.value) || 1;
+      const tasaBcv = Math.max(0.01, parseFloat(tasaBcvInput.value) || 1);
+      const listaParaEnviar = obtenerProductosFiltrados().map(x => x.p);
+      const totales = calcularTotalesGenerales(tasaRed, tasaBcv, listaParaEnviar);
+      const encabezado = `*PRECIOS BODEGA* (BCV: ${tasaBcv.toFixed(2)} | Red: ${tasaRed.toFixed(2)})`;
+      const lineas = listaParaEnviar.map(p => {
+        const calc = calcularFila(p, tasaRed);
+        const empTxt = p.empaque > 1 ? ` (emp. ${p.empaque})` : '';
+        const ivaTxt = p.ivaIncluido ? 'IVA Incl.' : (p.iva ? 'IVA' : 'Exento');
+        return `• *${p.nombre || 'Producto'}*${empTxt} [Cant: ${p.cant || 1}, ${ivaTxt}, Marg. ${p.margen}%]: Bs. ${calc.pvpNeto.toFixed(2)} ($${calc.pvpUsd.toFixed(2)})`;
+      });
+      const pie = `\n*RESUMEN*\nCosto Total: Bs. ${totales.costoBs.toFixed(2)} ($${totales.costoUsd.toFixed(2)})\nGanancia Total: Bs. ${totales.gananciaBs.toFixed(2)} ($${totales.gananciaUsd.toFixed(2)})`;
+      return `${encabezado}\n${lineas.join('\n')}${pie}`;
+    }
+
+    function copiarTextoSeguro(texto) {
+      if (navigator.clipboard && window.isSecureContext) {
+        return navigator.clipboard.writeText(texto).then(() => true).catch(() => copiarPorTextarea(texto));
+      }
+      return Promise.resolve(copiarPorTextarea(texto));
+    }
+
+    function copiarPorTextarea(texto) {
+      try {
+        const aux = document.createElement('textarea');
+        aux.value = texto;
+        aux.setAttribute('readonly', '');
+        aux.style.position = 'fixed';
+        aux.style.left = '-9999px';
+        document.body.appendChild(aux);
+        aux.select();
+        aux.setSelectionRange(0, texto.length);
+        const ok = document.execCommand('copy');
+        document.body.removeChild(aux);
+        return Boolean(ok);
+      } catch (_) {
+        return false;
+      }
+    }
+
+    document.getElementById('btnCompartirWhatsapp').addEventListener('click', () => {
+      const listaParaEnviar = obtenerProductosFiltrados();
+      if (!listaParaEnviar.length) {
+        estadoMsg.textContent = 'No hay productos para compartir por WhatsApp.';
+        return;
+      }
+      const textoFinal = generarTextoWhatsapp();
+      respaldoWhatsapp.value = textoFinal;
+      respaldoWhatsapp.classList.remove('hidden');
+      const url = `https://wa.me/?text=${encodeURIComponent(textoFinal)}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+      estadoMsg.textContent = 'Abriendo WhatsApp con la lista completa...';
+    });
+
+    document.getElementById('btnCopiarWhatsapp').addEventListener('click', async () => {
+      const listaParaEnviar = obtenerProductosFiltrados();
+      if (!listaParaEnviar.length) {
+        estadoMsg.textContent = 'No hay productos para copiar.';
+        return;
+      }
+      const textoFinal = generarTextoWhatsapp();
+      respaldoWhatsapp.value = textoFinal;
+      respaldoWhatsapp.classList.remove('hidden');
+
+      const copiado = await copiarTextoSeguro(textoFinal);
+      if (copiado) {
+        estadoMsg.textContent = 'Lista completa copiada al portapapeles para WhatsApp.';
+      } else {
+        respaldoWhatsapp.focus();
+        respaldoWhatsapp.select();
+        estadoMsg.textContent = 'Texto completo listo abajo para copiar manualmente.';
+      }
+    });
+
+    function calcularFila(p, tasaRed) {
+      const cant = Math.max(1, Number(p.cant) || 1);
+      const costoTotalRenglon = (Number(p.costo) || 0) * cant;
+      const empaque = Math.max(1, Number(p.empaque) || 1);
+      const baseUnit = (Number(p.costo) || 0) / empaque;
+      const conIva = (!p.ivaIncluido && p.iva) ? baseUnit * 1.16 : baseUnit;
+      const pvpBs = conIva * (1 + (Number(p.margen) || 0) / 100);
+      const tasaBcv = Math.max(0.01, parseFloat(tasaBcvInput.value) || 1);
+      const pvpUsd = pvpBs / tasaBcv;
+      const pvpNeto = pvpUsd * (parseFloat(tasaRed) || 0);
+      const ventaTotalRenglon = pvpNeto * empaque * cant;
+      const gananciaRenglon = ventaTotalRenglon - costoTotalRenglon;
+      return {
+        baseUnit,
+        conIva,
+        pvpBs,
+        pvpUsd,
+        pvpNeto,
+        costoTotalRenglon,
+        ventaTotalRenglon,
+        gananciaRenglon
+      };
+    }
+
+    function calcularTotalesGenerales(tasaRed, tasaBcv, arr = productos) {
+      let costoBs = 0;
+      let ventaBs = 0;
+      arr.forEach(p => {
+        const c = calcularFila(p, tasaRed);
+        costoBs += c.costoTotalRenglon;
+        ventaBs += c.ventaTotalRenglon;
+      });
+      const gananciaBs = ventaBs - costoBs;
+      return {
+        costoBs,
+        costoUsd: costoBs / tasaBcv,
+        ventaBs,
+        ventaUsd: ventaBs / tasaBcv,
+        gananciaBs,
+        gananciaUsd: gananciaBs / tasaBcv
+      };
+    }
+
+    function actualizarResumenGeneral() {
+      const tasaRed = parseFloat(tasaRedInput.value) || 0;
+      const tasaBcv = Math.max(0.01, parseFloat(tasaBcvInput.value) || 1);
+      const filtrados = obtenerProductosFiltrados().map(x => x.p);
+      const t = calcularTotalesGenerales(tasaRed, tasaBcv, filtrados);
+
+      document.getElementById('resumenConteo').textContent = filtroBusqueda
+        ? `${filtrados.length} de ${productos.length} productos`
+        : `${productos.length} ${productos.length === 1 ? 'producto' : 'productos'}`;
+      document.getElementById('totalCostoBs').textContent = `Bs. ${t.costoBs.toFixed(2)}`;
+      document.getElementById('totalCostoUsd').textContent = `$${t.costoUsd.toFixed(2)} (BCV)`;
+      document.getElementById('totalGananciaBs').textContent = `Bs. ${t.gananciaBs.toFixed(2)}`;
+      document.getElementById('totalGananciaUsd').textContent = `$${t.gananciaUsd.toFixed(2)} (BCV)`;
+
+      actualizarResumenMensual();
+    }
+
+    function actualizarPreciosEnPantalla() {
+      const tasaRed = parseFloat(tasaRedInput.value) || 0;
+      productos.forEach((p, i) => {
+        const c = calcularFila(p, tasaRed);
+        const bsEl = document.getElementById(`pvp-bs-${i}`);
+        const usdEl = document.getElementById(`pvp-usd-${i}`);
+        const netoEl = document.getElementById(`pvp-neto-${i}`);
+        if (bsEl) bsEl.textContent = `Bs. ${c.pvpBs.toFixed(2)}`;
+        if (usdEl) usdEl.textContent = `$${c.pvpUsd.toFixed(2)}`;
+        if (netoEl) netoEl.textContent = `Bs. ${c.pvpNeto.toFixed(2)}`;
+      });
+      actualizarResumenGeneral();
+      actualizarSelectorProductosDeuda();
+      if (!deudasBox.classList.contains('hidden')) {
+        renderDeudas();
+      }
+      if (!inversaBox.classList.contains('hidden')) {
+        calcularInversa('usd');
+      }
+      if (!ventasDiaBox.classList.contains('hidden')) {
+        renderVentasDia();
+      }
+      if (!historialBox.classList.contains('hidden')) {
+        renderHistorial();
+      }
+    }
+
+    function render() {
+      const tasaRed = parseFloat(tasaRedInput.value) || 0;
+      actualizarResumenGeneral();
+      actualizarSelectorProductosDeuda();
+
+      if (!productos.length) {
+        listaEl.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-sm text-slate-500 border border-emerald-100">Lista vacía. Dicta un producto por voz, suma fotos de facturas o pulsa "+ Agregar Producto".</div>`;
+        return;
+      }
+
+      const visibles = obtenerProductosFiltrados();
+      if (!visibles.length) {
+        listaEl.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-sm text-slate-500 border border-emerald-100">No se encontraron productos con "${filtroBusqueda.replace(/</g, '&lt;')}".</div>`;
+        return;
+      }
+
+      listaEl.innerHTML = visibles.map(({ p, i }) => {
+        const c = calcularFila(p, tasaRed);
+        return `
+          <div class="bg-white rounded-2xl p-4 shadow border border-emerald-100 space-y-2">
+            <div class="flex flex-wrap justify-between items-center gap-2">
+              <input placeholder="Nombre y detalles del producto" value="${String(p.nombre || '').replace(/"/g, '&quot;')}" onchange="upd(${i}, 'nombre', this.value, false)" class="font-semibold border-b flex-1 min-w-[180px] py-1" />
+              <div class="flex items-center gap-2">
+                <input type="date" value="${p.fecha || fechaHoyIso()}" onchange="upd(${i}, 'fecha', this.value || fechaHoyIso(), true)" class="border rounded px-2 py-0.5 text-xs font-mono text-slate-600" />
+                <button onclick="delProd(${i})" class="text-xs text-red-600 font-semibold">Quitar</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 text-sm">
+              <div>
+                <span class="text-xs text-slate-500">Cantidad</span>
+                <input type="number" min="1" value="${p.cant || 1}" oninput="upd(${i}, 'cant', Math.max(1, parseFloat(this.value)||1), true)" class="w-full border rounded px-2 py-1 font-mono" />
+              </div>
+              <div>
+                <span class="text-xs text-slate-500">Costo Factura</span>
+                <input type="number" step="0.01" value="${p.costo}" oninput="upd(${i}, 'costo', parseFloat(this.value)||0, true)" class="w-full border rounded px-2 py-1 font-mono" />
+              </div>
+              <div>
+                <span class="text-xs text-slate-500">Dividir Empaque</span>
+                <input list="empList" type="number" min="1" value="${p.empaque}" oninput="upd(${i}, 'empaque', Math.max(1, parseFloat(this.value)||1), true)" class="w-full border rounded px-2 py-1 font-mono" />
+              </div>
+              <div>
+                <span class="text-xs text-slate-500">Margen %</span>
+                <select onchange="upd(${i}, 'margen', parseFloat(this.value), true)" class="w-full border rounded px-2 py-1">
+                  ${MARGENES.map(m => `<option value="${m}" ${Number(p.margen) === m ? 'selected' : ''}>${m}%</option>`).join('')}
+                </select>
+              </div>
+              <div class="flex items-end pb-1">
+                <label class="flex items-center gap-1.5 text-xs font-medium">
+                  <input type="checkbox" ${p.iva ? 'checked' : ''} onchange="upd(${i}, 'iva', this.checked, true)" />
+                  IVA 16%
+                </label>
+              </div>
+              <div class="flex items-end pb-1">
+                <label class="flex items-center gap-1.5 text-xs font-medium text-amber-900">
+                  <input type="checkbox" ${p.ivaIncluido ? 'checked' : ''} onchange="upd(${i}, 'ivaIncluido', this.checked, true)" />
+                  IVA ya incluido
+                </label>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 pt-2 border-t text-xs">
+              <div class="bg-slate-50 p-2 rounded-lg">
+                <div class="text-slate-500">PVP Bs.</div>
+                <div id="pvp-bs-${i}" class="font-mono font-bold text-sm">Bs. ${c.pvpBs.toFixed(2)}</div>
+              </div>
+              <div class="bg-slate-50 p-2 rounded-lg">
+                <div class="text-slate-500">PVP $ BCV</div>
+                <div id="pvp-usd-${i}" class="font-mono font-bold text-sm">$${c.pvpUsd.toFixed(2)}</div>
+              </div>
+              <div class="bg-emerald-50 p-2 rounded-lg border border-emerald-200">
+                <div class="text-emerald-800 font-semibold">PVP Neto (Red.)</div>
+                <div id="pvp-neto-${i}" class="font-mono font-bold text-sm text-emerald-950">Bs. ${c.pvpNeto.toFixed(2)}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('') + `<datalist id="empList">${EMPAQUES.map(e => `<option value="${e}">`).join('')}</datalist>`;
+    }
+
+    window.upd = (idx, key, val, soloPrecios = false) => {
+      productos[idx][key] = val;
+      guardarEstado(false);
+      if (soloPrecios) {
+        actualizarPreciosEnPantalla();
+      } else {
+        render();
+      }
+    };
+
+    window.delProd = (idx) => {
+      productos.splice(idx, 1);
+      guardarEstado(false);
+      render();
+    };
+
+    cargarEstado();
+    renderPreview();
+    render();
+    renderDeudas();
+  </script>
+</body>
+</html>
