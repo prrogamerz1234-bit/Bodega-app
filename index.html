@@ -11,7 +11,7 @@
   <div class="max-w-4xl mx-auto space-y-4">
     <header class="bg-emerald-800 text-white rounded-2xl p-4 shadow">
       <h1 class="text-xl font-bold">Calculadora de Facturas y PVP - Bodega</h1>
-      <p class="text-xs text-emerald-100 mt-1">Sincronización Automática Google Drive · Deudas ($ / BCV / Red.) · IA Gemini · Historial</p>
+      <p class="text-xs text-emerald-100 mt-1">Sincronización Automática Google Drive · Cuaderno Diario (W / Y / A) · Deudas · IA Gemini</p>
     </header>
 
     <!-- Panel de Sincronización con Google Drive -->
@@ -19,7 +19,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-xs font-bold text-blue-950 uppercase">Sincronización Automática con Google Drive</h2>
-          <p class="text-[11px] text-slate-600">Inicia sesión con tu Gmail para guardar y sincronizar tasas, lista, historial y deudas entre teléfono y tablet.</p>
+          <p class="text-[11px] text-slate-600">Inicia sesión con tu Gmail para guardar y sincronizar tasas, lista, cuaderno, historial y deudas entre teléfono y tablet.</p>
         </div>
         <span id="driveSyncBadge" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700">
           Sin conectar a Drive
@@ -68,6 +68,9 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2 pt-1">
+        <button id="btnToggleCuaderno" type="button" class="px-3 py-2 bg-emerald-900 text-white rounded-xl text-sm font-semibold">
+          Cuaderno Diario (W / Y / A)
+        </button>
         <button id="btnCamara" type="button" class="px-3 py-2 bg-emerald-800 text-white rounded-xl text-sm font-semibold">
           Tomar Foto
         </button>
@@ -112,6 +115,142 @@
         <button id="btnLimpiarTodo" type="button" class="px-3 py-2 bg-amber-100 text-amber-900 rounded-xl text-sm font-semibold">
           Limpiar Lista Actual
         </button>
+      </div>
+
+      <!-- CUADERNO DIARIO: CLIENTES, PAGOS, PUNTO EN CÍRCULO Y DESGLOSE W / Y / A -->
+      <div id="cuadernoBox" class="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-3.5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xs font-bold text-emerald-950 uppercase">Cuaderno Diario de Ventas y Fiados</h2>
+            <p class="text-[11px] text-emerald-900">Anota cliente, busca productos con la lupa, elige pago y revisa totales y desglose de <strong>W</strong>aldo, <strong>Y</strong>nes y <strong>A</strong>ndrés.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="cuadernoFechaInput" type="date" class="border rounded-lg px-2 py-1 text-xs bg-white font-mono" />
+            <button id="btnCerrarCuaderno" type="button" class="text-xs font-semibold text-rose-700">Ocultar</button>
+          </div>
+        </div>
+
+        <!-- Formulario rápido de anotación -->
+        <div class="bg-white rounded-xl p-3 border border-emerald-200 space-y-2.5 text-sm">
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <div class="sm:col-span-4">
+              <label class="block text-xs text-slate-600 mb-1">Nombre del Cliente</label>
+              <input id="cuadernoClienteInput" type="text" placeholder="Ej. Cliente / Sra. Ana" class="w-full border rounded-lg px-2.5 py-1.5 text-sm" />
+            </div>
+            <div class="sm:col-span-4">
+              <label class="block text-xs text-slate-600 mb-1">Tipo de Pago</label>
+              <select id="cuadernoPagoSelect" class="w-full border rounded-lg px-2.5 py-1.5 text-sm bg-white font-medium">
+                <option value="efectivo">Efectivo</option>
+                <option value="punto">Punto (con número en círculo)</option>
+                <option value="pago_movil">Pago Móvil</option>
+                <option value="fiado">Fiado</option>
+              </select>
+            </div>
+            <div class="sm:col-span-4">
+              <label class="block text-xs text-slate-600 mb-1">Cantidad de este producto</label>
+              <input id="cuadernoCantInput" type="number" min="1" step="1" value="1" class="w-full border rounded-lg px-2.5 py-1.5 font-mono text-sm" />
+            </div>
+          </div>
+
+          <!-- Lupa para buscar y seleccionar producto(s) -->
+          <div class="space-y-1.5">
+            <label class="block text-xs text-slate-600">Buscar y seleccionar producto(s) con la lupa</label>
+            <div class="flex items-center gap-2 bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5">
+              <span class="text-sm select-none" aria-hidden="true">🔍</span>
+              <input id="cuadernoBuscarProdInput" type="search" placeholder="Escribe para buscar (ej. helado, refresco, aceite, pan, harina, gatarina)..." class="flex-1 bg-transparent text-sm focus:outline-none" />
+              <button id="btnLimpiarLupaCuaderno" type="button" class="text-xs font-semibold text-slate-600 px-2 py-0.5 rounded hover:bg-slate-200">
+                Limpiar
+              </button>
+            </div>
+            <div id="cuadernoResultadosLupa" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-40 overflow-y-auto pt-1"></div>
+          </div>
+
+          <!-- Carrito / productos seleccionados para esta anotación -->
+          <div class="bg-emerald-50/60 border border-emerald-200 rounded-xl p-2.5 space-y-2">
+            <div class="flex items-center justify-between text-xs font-semibold text-emerald-950">
+              <span>Productos en esta anotación:</span>
+              <span id="cuadernoDraftTotalLbl" class="font-mono">Bs. 0.00 ($0.00)</span>
+            </div>
+            <div id="cuadernoDraftItems" class="space-y-1 text-xs">
+              <div class="text-slate-500">Selecciona uno o más productos con la lupa o agrega un ítem manual abajo.</div>
+            </div>
+
+            <!-- Entrada manual rápida si no está en la lista -->
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-1.5 pt-1 border-t border-emerald-200/80">
+              <div class="sm:col-span-5">
+                <input id="cuadernoManualNombre" type="text" placeholder="Ítem manual (si no está en la lista)" class="w-full border rounded-lg px-2 py-1 text-xs bg-white" />
+              </div>
+              <div class="sm:col-span-3">
+                <input id="cuadernoManualPrecioBs" type="number" step="0.01" placeholder="Precio Bs." class="w-full border rounded-lg px-2 py-1 text-xs font-mono bg-white" />
+              </div>
+              <div class="sm:col-span-2">
+                <select id="cuadernoManualPersona" class="w-full border rounded-lg px-2 py-1 text-xs bg-white font-bold">
+                  <option value="auto">Auto (W/Y/A)</option>
+                  <option value="W">W - Waldo</option>
+                  <option value="Y">Y - Ynes</option>
+                  <option value="A">A - Andrés</option>
+                </select>
+              </div>
+              <div class="sm:col-span-2">
+                <button id="btnSumarManualCuaderno" type="button" class="w-full py-1 px-2 bg-emerald-700 text-white rounded-lg text-xs font-semibold">
+                  + Sumar
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex justify-end">
+            <button id="btnGuardarAnotacionCuaderno" type="button" class="px-4 py-2 bg-emerald-800 text-white rounded-xl text-xs font-bold">
+              Anotar en el Cuaderno del Día
+            </button>
+          </div>
+        </div>
+
+        <!-- Totales por Método de Pago en Bs. y $ -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+          <div class="bg-white rounded-xl p-2.5 border border-emerald-200">
+            <div class="text-slate-500 font-semibold">Efectivo</div>
+            <div id="diaPagoEfectivoBs" class="font-mono font-bold text-sm text-slate-900">Bs. 0.00</div>
+            <div id="diaPagoEfectivoUsd" class="font-mono text-[11px] text-slate-600">$0.00</div>
+          </div>
+          <div class="bg-white rounded-xl p-2.5 border border-blue-200">
+            <div class="text-blue-800 font-semibold">Punto</div>
+            <div id="diaPagoPuntoBs" class="font-mono font-bold text-sm text-blue-950">Bs. 0.00</div>
+            <div id="diaPagoPuntoUsd" class="font-mono text-[11px] text-blue-800">$0.00</div>
+          </div>
+          <div class="bg-white rounded-xl p-2.5 border border-indigo-200">
+            <div class="text-indigo-800 font-semibold">Pago Móvil</div>
+            <div id="diaPagoMovilBs" class="font-mono font-bold text-sm text-indigo-950">Bs. 0.00</div>
+            <div id="diaPagoMovilUsd" class="font-mono text-[11px] text-indigo-800">$0.00</div>
+          </div>
+          <div class="bg-white rounded-xl p-2.5 border border-rose-200">
+            <div class="text-rose-800 font-semibold">Fiados</div>
+            <div id="diaPagoFiadoBs" class="font-mono font-bold text-sm text-rose-950">Bs. 0.00</div>
+            <div id="diaPagoFiadoUsd" class="font-mono text-[11px] text-rose-800">$0.00</div>
+          </div>
+        </div>
+
+        <!-- Desglose por persona: Waldo (W), Ynes (Y) y Andrés (A) -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+          <div class="bg-amber-50 rounded-xl p-2.5 border border-amber-300">
+            <div class="font-bold text-amber-950">Waldo (W) — Helados</div>
+            <div id="desgloseWaldoBs" class="font-mono font-bold text-sm text-amber-950 mt-0.5">Bs. 0.00</div>
+            <div id="desgloseWaldoUsd" class="font-mono text-[11px] text-amber-900">$0.00</div>
+          </div>
+          <div class="bg-sky-50 rounded-xl p-2.5 border border-sky-300">
+            <div class="font-bold text-sky-950">Ynes (Y) — Refrescos, Aceites, Limp. Líq., Pan</div>
+            <div id="desgloseYnesBs" class="font-mono font-bold text-sm text-sky-950 mt-0.5">Bs. 0.00</div>
+            <div id="desgloseYnesUsd" class="font-mono text-[11px] text-sky-900">$0.00</div>
+          </div>
+          <div class="bg-purple-50 rounded-xl p-2.5 border border-purple-300">
+            <div class="font-bold text-purple-950">Andrés (A) — Víveres, Chuch., Aseo, Gatarina</div>
+            <div id="desgloseAndresBs" class="font-mono font-bold text-sm text-purple-950 mt-0.5">Bs. 0.00</div>
+            <div id="desgloseAndresUsd" class="font-mono text-[11px] text-purple-900">$0.00</div>
+          </div>
+        </div>
+
+        <!-- Filas anotadas del día -->
+        <div id="cuadernoListaDia" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div>
       </div>
 
       <!-- Módulo de Deudas / Fiados de Clientes -->
@@ -356,7 +495,7 @@
         </div>
       </div>
 
-      <p id="estadoMsg" class="text-xs text-slate-600">Listo para calcular, gestionar deudas y sincronizar con Google Drive.</p>
+      <p id="estadoMsg" class="text-xs text-slate-600">Listo para calcular, llevar el cuaderno diario, gestionar deudas y sincronizar con Google Drive.</p>
       <div id="previewBox" class="hidden pt-1"></div>
       <textarea id="respaldoWhatsapp" rows="6" class="hidden w-full border rounded-xl p-2.5 text-xs font-mono bg-slate-50" readonly></textarea>
     </section>
@@ -420,12 +559,13 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'bodega_estado_v31';
+    const STORAGE_KEY = 'bodega_estado_v32';
     const DRIVE_SESSION_KEY = 'bodega_google_session_v1';
     const DRIVE_FILE_NAME = 'bodega_sync_data.json';
     const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
     const MARGENES = [25, 30, 40, 50, 100, 150, 200];
     const EMPAQUES = [1, 6, 7, 8, 24, 50, 100];
+    const CIRCULOS_PUNTO = ['①','②','③','④','⑤','⑥','⑦','⑧','⑨','⑩','⑪','⑫','⑬','⑭','⑮','⑯','⑰','⑱','⑲','⑳'];
 
     function fechaHoyIso() {
       const d = new Date();
@@ -443,6 +583,8 @@
     let facturas = [];
     let historial = [];
     let deudas = [];
+    let cuadernoEntradas = [];
+    let cuadernoDraft = [];
     let filtroBusqueda = '';
     let filtroVentaDia = '';
     let streamCamara = null;
@@ -500,8 +642,393 @@
     const visorFotoImg = document.getElementById('visorFotoImg');
     const visorFotoTitulo = document.getElementById('visorFotoTitulo');
 
+    const cuadernoBox = document.getElementById('cuadernoBox');
+    const cuadernoFechaInput = document.getElementById('cuadernoFechaInput');
+    const cuadernoClienteInput = document.getElementById('cuadernoClienteInput');
+    const cuadernoPagoSelect = document.getElementById('cuadernoPagoSelect');
+    const cuadernoCantInput = document.getElementById('cuadernoCantInput');
+    const cuadernoBuscarProdInput = document.getElementById('cuadernoBuscarProdInput');
+    const cuadernoResultadosLupa = document.getElementById('cuadernoResultadosLupa');
+    const cuadernoDraftItems = document.getElementById('cuadernoDraftItems');
+    const cuadernoDraftTotalLbl = document.getElementById('cuadernoDraftTotalLbl');
+    const cuadernoManualNombre = document.getElementById('cuadernoManualNombre');
+    const cuadernoManualPrecioBs = document.getElementById('cuadernoManualPrecioBs');
+    const cuadernoManualPersona = document.getElementById('cuadernoManualPersona');
+    const cuadernoListaDia = document.getElementById('cuadernoListaDia');
+
     mesResumenInput.value = mesActualIso();
     fechaVentaDia.value = fechaHoyIso();
+    cuadernoFechaInput.value = fechaHoyIso();
+
+    function formatoCirculoNumero(num) {
+      const n = Math.max(1, Number(num) || 1);
+      if (n <= CIRCULOS_PUNTO.length) return CIRCULOS_PUNTO[n - 1];
+      return `(${n})`;
+    }
+
+    /* ---------- ASIGNACIÓN AUTOMÁTICA DE INICIALES W / Y / A ---------- */
+    function detectarPersonaPorProducto(nombreProd) {
+      const t = String(nombreProd || '').toLowerCase();
+
+      // W = Waldo: helados
+      if (/\b(helado|helados|paleta|paletas|tina\s*de\s*helado|barquilla|chupi)\b/.test(t)) {
+        return 'W';
+      }
+
+      // Y = Ynes: refrescos, aceites de carro (caja y motor), ligas de freno, grasa,
+      // productos de limpieza líquidos (jabón líquido, lavaplatos, etc.) y pan/catalinas/pudín
+      if (
+        /\b(refresco|refrescos|cola|pepsi|frescolita|chinotto|malta|jugo|agua|té|te\b|aceite\s*(de\s*)?(motor|caja|carro|20w50|15w40|hidráulico|hidraulico)|liga\s*(de\s*)?freno|ligas\s*(de\s*)?freno|grasa|lavaplatos|lava\s*platos|jab[oó]n\s*l[ií]quido|cloro|desinfectante|suavizante|limpiador|pan|panes|canilla|catalinas|catalina|pudin|pud[ií]n|ponqu[eé])\b/.test(t)
+      ) {
+        return 'Y';
+      }
+
+      // A = Andrés: víveres, chucherías, otros productos de limpieza (papel, jabones, etc.), aseo personal, gatarina, etc.
+      return 'A';
+    }
+
+    function etiquetaPersona(codigo) {
+      if (codigo === 'W') return 'W (Waldo)';
+      if (codigo === 'Y') return 'Y (Ynes)';
+      return 'A (Andrés)';
+    }
+
+    function renderResultadosLupaCuaderno() {
+      const q = (cuadernoBuscarProdInput.value || '').trim().toLowerCase();
+      const tasaRed = parseFloat(tasaRedInput.value) || 0;
+      const coincidencias = productos
+        .map((p, idx) => ({ p, idx }))
+        .filter(({ p }) => !q || String(p.nombre || '').toLowerCase().includes(q))
+        .slice(0, 8);
+
+      if (!coincidencias.length) {
+        cuadernoResultadosLupa.innerHTML = `<div class="col-span-full text-[11px] text-slate-500 py-1">No hay productos coincidentes en tu lista. Puedes usar el campo manual abajo.</div>`;
+        return;
+      }
+
+      cuadernoResultadosLupa.innerHTML = coincidencias.map(({ p, idx }) => {
+        const c = calcularFila(p, tasaRed);
+        const personaAuto = detectarPersonaPorProducto(p.nombre);
+        const nombreSafe = String(p.nombre || `Producto #${idx + 1}`).replace(/</g, '&lt;');
+        return `
+          <button type="button" onclick="seleccionarProductoLupa(${idx})" class="text-left bg-slate-50 hover:bg-emerald-100/70 border border-slate-200 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs transition">
+            <div class="min-w-0 flex-1">
+              <div class="font-semibold text-slate-900 truncate">${nombreSafe}</div>
+              <div class="font-mono text-[11px] text-emerald-900">Bs. ${c.pvpNeto.toFixed(2)} · $${c.pvpUsd.toFixed(2)}</div>
+            </div>
+            <span class="px-1.5 py-0.5 rounded bg-white border font-mono font-bold text-[11px] shrink-0">${personaAuto}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    window.seleccionarProductoLupa = (idx) => {
+      const p = productos[idx];
+      if (!p) return;
+      const tasaRed = parseFloat(tasaRedInput.value) || 0;
+      const c = calcularFila(p, tasaRed);
+      const cant = Math.max(1, parseFloat(cuadernoCantInput.value) || 1);
+      const persona = detectarPersonaPorProducto(p.nombre);
+
+      cuadernoDraft.push({
+        id: Date.now() + Math.random(),
+        nombre: p.nombre || 'Producto',
+        cant,
+        precioUnitBs: Number(c.pvpNeto.toFixed(2)),
+        persona
+      });
+      cuadernoCantInput.value = '1';
+      renderCuadernoDraft();
+    };
+
+    document.getElementById('btnSumarManualCuaderno').addEventListener('click', () => {
+      const nombre = (cuadernoManualNombre.value || '').trim();
+      const precioBs = parseFloat(cuadernoManualPrecioBs.value) || 0;
+      const cant = Math.max(1, parseFloat(cuadernoCantInput.value) || 1);
+      if (!nombre) {
+        estadoMsg.textContent = 'Escribe el nombre del producto manual para sumarlo.';
+        cuadernoManualNombre.focus();
+        return;
+      }
+      if (precioBs <= 0) {
+        estadoMsg.textContent = 'Indica el precio en Bs. del producto manual.';
+        cuadernoManualPrecioBs.focus();
+        return;
+      }
+      const selPersona = cuadernoManualPersona.value;
+      const persona = selPersona === 'auto' ? detectarPersonaPorProducto(nombre) : selPersona;
+
+      cuadernoDraft.push({
+        id: Date.now() + Math.random(),
+        nombre,
+        cant,
+        precioUnitBs: Number(precioBs.toFixed(2)),
+        persona
+      });
+      cuadernoManualNombre.value = '';
+      cuadernoManualPrecioBs.value = '';
+      cuadernoCantInput.value = '1';
+      renderCuadernoDraft();
+    });
+
+    window.cambiarPersonaDraft = (draftId, nuevaPersona) => {
+      const item = cuadernoDraft.find(x => String(x.id) === String(draftId));
+      if (item) {
+        item.persona = nuevaPersona;
+        renderCuadernoDraft();
+      }
+    };
+
+    window.quitarItemDraft = (draftId) => {
+      cuadernoDraft = cuadernoDraft.filter(x => String(x.id) !== String(draftId));
+      renderCuadernoDraft();
+    };
+
+    function renderCuadernoDraft() {
+      const tasaBcv = Math.max(0.01, parseFloat(tasaBcvInput.value) || 1);
+      if (!cuadernoDraft.length) {
+        cuadernoDraftItems.innerHTML = `<div class="text-slate-500">Selecciona uno o más productos con la lupa o agrega un ítem manual abajo.</div>`;
+        cuadernoDraftTotalLbl.textContent = `Bs. 0.00 ($0.00)`;
+        return;
+      }
+
+      let totalBs = 0;
+      cuadernoDraftItems.innerHTML = cuadernoDraft.map(it => {
+        const subBs = (Number(it.precioUnitBs) || 0) * (Number(it.cant) || 1);
+        totalBs += subBs;
+        return `
+          <div class="flex items-center justify-between gap-2 bg-white rounded-lg px-2 py-1 border border-emerald-200">
+            <div class="min-w-0 flex-1 truncate">
+              <span class="font-semibold">${it.cant}x ${String(it.nombre).replace(/</g, '&lt;')}</span>
+              <span class="font-mono text-[11px] text-slate-600 ml-1">(Bs. ${subBs.toFixed(2)})</span>
+            </div>
+            <select onchange="cambiarPersonaDraft('${it.id}', this.value)" class="border rounded px-1.5 py-0.5 text-[11px] font-bold bg-slate-50">
+              <option value="W" ${it.persona === 'W' ? 'selected' : ''}>W</option>
+              <option value="Y" ${it.persona === 'Y' ? 'selected' : ''}>Y</option>
+              <option value="A" ${it.persona === 'A' ? 'selected' : ''}>A</option>
+            </select>
+            <button type="button" onclick="quitarItemDraft('${it.id}')" class="text-rose-600 font-bold px-1">×</button>
+          </div>
+        `;
+      }).join('');
+
+      cuadernoDraftTotalLbl.textContent = `Bs. ${totalBs.toFixed(2)} ($${(totalBs / tasaBcv).toFixed(2)})`;
+    }
+
+    function obtenerSiguienteNumeroPuntoDia(fechaStr) {
+      const puntosHoy = cuadernoEntradas.filter(e => e.fecha === fechaStr && e.metodoPago === 'punto');
+      let maxNum = 0;
+      puntosHoy.forEach(e => {
+        const n = Number(e.numeroPunto) || 0;
+        if (n > maxNum) maxNum = n;
+      });
+      return maxNum + 1;
+    }
+
+    document.getElementById('btnGuardarAnotacionCuaderno').addEventListener('click', () => {
+      if (!cuadernoDraft.length) {
+        estadoMsg.textContent = 'Primero selecciona o suma al menos un producto para anotar en el cuaderno.';
+        return;
+      }
+
+      const fecha = cuadernoFechaInput.value || fechaHoyIso();
+      const cliente = (cuadernoClienteInput.value || '').trim() || 'Cliente general';
+      const metodoPago = cuadernoPagoSelect.value || 'efectivo';
+      const numeroPunto = metodoPago === 'punto' ? obtenerSiguienteNumeroPuntoDia(fecha) : null;
+
+      const itemsCopia = cuadernoDraft.map(it => ({
+        id: it.id,
+        nombre: it.nombre,
+        cant: Number(it.cant) || 1,
+        precioUnitBs: Number(it.precioUnitBs) || 0,
+        subtotalBs: Number(((Number(it.precioUnitBs) || 0) * (Number(it.cant) || 1)).toFixed(2)),
+        persona: ['W', 'Y', 'A'].includes(it.persona) ? it.persona : detectarPersonaPorProducto(it.nombre)
+      }));
+
+      const totalBs = Number(itemsCopia.reduce((s, x) => s + x.subtotalBs, 0).toFixed(2));
+
+      cuadernoEntradas.unshift({
+        id: Date.now() + Math.random(),
+        fecha,
+        cliente,
+        metodoPago,
+        numeroPunto,
+        items: itemsCopia,
+        totalBs
+      });
+
+      if (metodoPago === 'fiado') {
+        const tasaBcv = Math.max(0.01, parseFloat(tasaBcvInput.value) || 1);
+        let regCliente = deudas.find(d => d.cliente.toLowerCase() === cliente.toLowerCase());
+        if (!regCliente) {
+          regCliente = { id: Date.now() + Math.random(), cliente, items: [], abonosUsd: 0 };
+          deudas.unshift(regCliente);
+        }
+        itemsCopia.forEach(it => {
+          const subUsd = Number((it.subtotalBs / tasaBcv).toFixed(4));
+          regCliente.items.push({
+            id: Date.now() + Math.random(),
+            fecha,
+            producto: `${it.nombre} [${it.persona}]`,
+            cant: it.cant,
+            precioUnitUsd: Number((subUsd / Math.max(1, it.cant)).toFixed(4)),
+            subtotalUsd: subUsd
+          });
+        });
+      }
+
+      cuadernoDraft = [];
+      cuadernoClienteInput.value = '';
+      renderCuadernoDraft();
+      guardarEstado(false);
+      renderCuadernoDia();
+      renderDeudas();
+      actualizarSelectorProductosDeuda();
+
+      const extraPunto = numeroPunto ? ` Punto ${formatoCirculoNumero(numeroPunto)}` : '';
+      estadoMsg.textContent = `Anotado en cuaderno (${fecha}): ${cliente} · ${metodoPago.replace('_', ' ')}${extraPunto} · Bs. ${totalBs.toFixed(2)}.`;
+    });
+
+    window.cambiarPersonaItemCuaderno = (entradaId, itemId, nuevaPersona) => {
+      const ent = cuadernoEntradas.find(e => String(e.id) === String(entradaId));
+      if (!ent) return;
+      const it = ent.items.find(x => String(x.id) === String(itemId));
+      if (!it) return;
+      it.persona = nuevaPersona;
+      guardarEstado(false);
+      renderCuadernoDia();
+    };
+
+    window.borrarEntradaCuaderno = (entradaId) => {
+      cuadernoEntradas = cuadernoEntradas.filter(e => String(e.id) !== String(entradaId));
+      guardarEstado(false);
+      renderCuadernoDia();
+    };
+
+    function renderCuadernoDia() {
+      const fechaSel = cuadernoFechaInput.value || fechaHoyIso();
+      const tasaBcv = Math.max(0.01, parseFloat(tasaBcvInput.value) || 1);
+      const delDia = cuadernoEntradas.filter(e => e.fecha === fechaSel);
+
+      const totalesPago = {
+        efectivo: 0,
+        punto: 0,
+        pago_movil: 0,
+        fiado: 0
+      };
+
+      const desglosePersona = {
+        W: 0,
+        Y: 0,
+        A: 0
+      };
+
+      delDia.forEach(ent => {
+        const totalEnt = Number(ent.totalBs) || 0;
+        if (totalesPago[ent.metodoPago] !== undefined) {
+          totalesPago[ent.metodoPago] += totalEnt;
+        }
+        (ent.items || []).forEach(it => {
+          const pCod = ['W', 'Y', 'A'].includes(it.persona) ? it.persona : detectarPersonaPorProducto(it.nombre);
+          const sub = Number(it.subtotalBs) || ((Number(it.precioUnitBs) || 0) * (Number(it.cant) || 1));
+          desglosePersona[pCod] += sub;
+        });
+      });
+
+      document.getElementById('diaPagoEfectivoBs').textContent = `Bs. ${totalesPago.efectivo.toFixed(2)}`;
+      document.getElementById('diaPagoEfectivoUsd').textContent = `$${(totalesPago.efectivo / tasaBcv).toFixed(2)}`;
+
+      document.getElementById('diaPagoPuntoBs').textContent = `Bs. ${totalesPago.punto.toFixed(2)}`;
+      document.getElementById('diaPagoPuntoUsd').textContent = `$${(totalesPago.punto / tasaBcv).toFixed(2)}`;
+
+      document.getElementById('diaPagoMovilBs').textContent = `Bs. ${totalesPago.pago_movil.toFixed(2)}`;
+      document.getElementById('diaPagoMovilUsd').textContent = `$${(totalesPago.pago_movil / tasaBcv).toFixed(2)}`;
+
+      document.getElementById('diaPagoFiadoBs').textContent = `Bs. ${totalesPago.fiado.toFixed(2)}`;
+      document.getElementById('diaPagoFiadoUsd').textContent = `$${(totalesPago.fiado / tasaBcv).toFixed(2)}`;
+
+      document.getElementById('desgloseWaldoBs').textContent = `Bs. ${desglosePersona.W.toFixed(2)}`;
+      document.getElementById('desgloseWaldoUsd').textContent = `$${(desglosePersona.W / tasaBcv).toFixed(2)}`;
+
+      document.getElementById('desgloseYnesBs').textContent = `Bs. ${desglosePersona.Y.toFixed(2)}`;
+      document.getElementById('desgloseYnesUsd').textContent = `$${(desglosePersona.Y / tasaBcv).toFixed(2)}`;
+
+      document.getElementById('desgloseAndresBs').textContent = `Bs. ${desglosePersona.A.toFixed(2)}`;
+      document.getElementById('desgloseAndresUsd').textContent = `$${(desglosePersona.A / tasaBcv).toFixed(2)}`;
+
+      if (!delDia.length) {
+        cuadernoListaDia.innerHTML = `<div class="bg-white rounded-xl p-3 border border-emerald-200 text-xs text-slate-500">No hay anotaciones en el cuaderno para la fecha ${fechaSel}.</div>`;
+        return;
+      }
+
+      cuadernoListaDia.innerHTML = delDia.map(ent => {
+        const esPunto = ent.metodoPago === 'punto';
+        const badgePago = esPunto
+          ? `<span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-900 font-bold text-[11px]">Punto ${formatoCirculoNumero(ent.numeroPunto || 1)}</span>`
+          : ent.metodoPago === 'pago_movil'
+            ? `<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-900 font-semibold text-[11px]">Pago Móvil</span>`
+            : ent.metodoPago === 'fiado'
+              ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-900 font-semibold text-[11px]">Fiado</span>`
+              : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-semibold text-[11px]">Efectivo</span>`;
+
+        const totalBs = Number(ent.totalBs) || 0;
+        const totalUsd = totalBs / tasaBcv;
+
+        const filasProd = (ent.items || []).map(it => {
+          const sub = Number(it.subtotalBs) || ((Number(it.precioUnitBs) || 0) * (Number(it.cant) || 1));
+          const pCod = ['W', 'Y', 'A'].includes(it.persona) ? it.persona : detectarPersonaPorProducto(it.nombre);
+          return `
+            <div class="flex items-center justify-between gap-2 py-1 border-b border-slate-100 last:border-b-0 text-xs">
+              <div class="min-w-0 flex-1">
+                <span class="font-semibold text-slate-900">${it.cant}x ${String(it.nombre).replace(/</g, '&lt;')}</span>
+                <span class="font-mono text-[11px] text-slate-600 ml-1">· Bs. ${sub.toFixed(2)} ($${(sub / tasaBcv).toFixed(2)})</span>
+              </div>
+              <select onchange="cambiarPersonaItemCuaderno('${ent.id}', '${it.id}', this.value)" title="Cambiar responsable W / Y / A" class="border rounded px-1.5 py-0.5 text-[11px] font-bold bg-slate-50 shrink-0">
+                <option value="W" ${pCod === 'W' ? 'selected' : ''}>W - Waldo</option>
+                <option value="Y" ${pCod === 'Y' ? 'selected' : ''}>Y - Ynes</option>
+                <option value="A" ${pCod === 'A' ? 'selected' : ''}>A - Andrés</option>
+              </select>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="bg-white rounded-xl p-3 border border-emerald-200 space-y-2 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-sm text-slate-900">${String(ent.cliente || 'Cliente').replace(/</g, '&lt;')}</span>
+                ${badgePago}
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="font-mono font-bold text-xs text-slate-900">Bs. ${totalBs.toFixed(2)} ($${totalUsd.toFixed(2)})</span>
+                <button type="button" onclick="borrarEntradaCuaderno('${ent.id}')" class="text-xs text-rose-600 font-semibold">Borrar</button>
+              </div>
+            </div>
+            <div class="bg-slate-50 rounded-lg px-2.5 py-1">
+              ${filasProd}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('btnToggleCuaderno').addEventListener('click', () => {
+      cuadernoBox.classList.toggle('hidden');
+      renderResultadosLupaCuaderno();
+      renderCuadernoDraft();
+      renderCuadernoDia();
+    });
+    document.getElementById('btnCerrarCuaderno').addEventListener('click', () => {
+      cuadernoBox.classList.add('hidden');
+    });
+    cuadernoFechaInput.addEventListener('change', renderCuadernoDia);
+    cuadernoBuscarProdInput.addEventListener('input', renderResultadosLupaCuaderno);
+    document.getElementById('btnLimpiarLupaCuaderno').addEventListener('click', () => {
+      cuadernoBuscarProdInput.value = '';
+      renderResultadosLupaCuaderno();
+      cuadernoBuscarProdInput.focus();
+    });
+    /* ---------- FIN CUADERNO DIARIO ---------- */
 
     function parsearClavesGemini(raw) {
       const partes = String(raw || '').split(/[\s,;\n]+/);
@@ -680,11 +1207,13 @@
         if (Array.isArray(nube.productos)) productos = nube.productos;
         if (Array.isArray(nube.historial)) historial = nube.historial;
         if (Array.isArray(nube.deudas)) deudas = nube.deudas;
+        if (Array.isArray(nube.cuadernoEntradas)) cuadernoEntradas = nube.cuadernoEntradas;
 
         guardarEstadoLocalSolo();
         render();
         renderHistorial();
         renderDeudas();
+        renderCuadernoDia();
 
         const hora = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
         actualizarUiDrive(true, `Sincronizado (${hora})`, `Sesión fija activa · Datos actualizados desde Google Drive a las ${hora}.`);
@@ -715,7 +1244,8 @@
           tasaRedondeada: tasaRedInput.value,
           productos,
           historial,
-          deudas
+          deudas,
+          cuadernoEntradas
         });
 
         const metadata = driveFileId
@@ -1430,7 +1960,8 @@
         tasaRedondeada: tasaRedInput.value,
         productos,
         historial,
-        deudas
+        deudas,
+        cuadernoEntradas
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -1454,10 +1985,12 @@
           if (Array.isArray(data.productos)) productos = data.productos;
           if (Array.isArray(data.historial)) historial = data.historial;
           if (Array.isArray(data.deudas)) deudas = data.deudas;
+          if (Array.isArray(data.cuadernoEntradas)) cuadernoEntradas = data.cuadernoEntradas;
           guardarEstado(false);
           render();
           renderHistorial();
           renderDeudas();
+          renderCuadernoDia();
           estadoMsg.textContent = 'Respaldo JSON importado correctamente.';
         } catch (_) {
           estadoMsg.textContent = 'El archivo seleccionado no es un respaldo JSON válido.';
@@ -1565,6 +2098,7 @@
           productos,
           historial,
           deudas,
+          cuadernoEntradas,
           facturas: incluirFotos ? fotosGuardables : undefined
         };
         const prevRaw = localStorage.getItem(STORAGE_KEY);
@@ -1588,7 +2122,7 @@
     function cargarEstado() {
       try {
         googleClientIdInput.value = localStorage.getItem('bodega_google_client_id') || '';
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('bodega_estado_v30') || localStorage.getItem('bodega_estado_v29') || localStorage.getItem('bodega_estado_v28') || localStorage.getItem('bodega_estado_v27') || localStorage.getItem('bodega_estado_v26') || localStorage.getItem('bodega_estado_v25') || localStorage.getItem('bodega_estado_v24') || localStorage.getItem('bodega_estado_v23') || localStorage.getItem('bodega_estado_v22') || localStorage.getItem('bodega_estado_v21') || localStorage.getItem('bodega_estado_v20');
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('bodega_estado_v31') || localStorage.getItem('bodega_estado_v30') || localStorage.getItem('bodega_estado_v29') || localStorage.getItem('bodega_estado_v28') || localStorage.getItem('bodega_estado_v27') || localStorage.getItem('bodega_estado_v26') || localStorage.getItem('bodega_estado_v25') || localStorage.getItem('bodega_estado_v24') || localStorage.getItem('bodega_estado_v23') || localStorage.getItem('bodega_estado_v22') || localStorage.getItem('bodega_estado_v21') || localStorage.getItem('bodega_estado_v20');
         const keyRespaldo = localStorage.getItem('bodega_gemini_key') || '';
         if (!raw) {
           apiKeyInput.value = keyRespaldo;
@@ -1601,6 +2135,7 @@
         if (Array.isArray(st.productos)) productos = st.productos;
         if (Array.isArray(st.historial)) historial = st.historial;
         if (Array.isArray(st.deudas)) deudas = st.deudas;
+        if (Array.isArray(st.cuadernoEntradas)) cuadernoEntradas = st.cuadernoEntradas;
         if (Array.isArray(st.facturas)) {
           facturas = st.facturas
             .filter(f => f && typeof f.dataUrl === 'string' && f.dataUrl.startsWith('data:image/'))
@@ -1855,7 +2390,7 @@
       renderPreview();
       guardarEstado(true);
       render();
-      estadoMsg.textContent = 'Lista actual y fotos limpiadas. El historial respaldado, deudas, tasas y clave se conservan.';
+      estadoMsg.textContent = 'Lista actual y fotos limpiadas. El cuaderno diario, historial respaldado, deudas, tasas y clave se conservan.';
     });
 
     function renderPreview() {
@@ -2408,6 +2943,8 @@
       });
       actualizarResumenGeneral();
       actualizarSelectorProductosDeuda();
+      renderResultadosLupaCuaderno();
+      renderCuadernoDia();
       if (!deudasBox.classList.contains('hidden')) {
         renderDeudas();
       }
@@ -2426,6 +2963,7 @@
       const tasaRed = parseFloat(tasaRedInput.value) || 0;
       actualizarResumenGeneral();
       actualizarSelectorProductosDeuda();
+      renderResultadosLupaCuaderno();
 
       if (!productos.length) {
         listaEl.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-sm text-slate-500 border border-emerald-100">Lista vacía. Dicta un producto por voz, suma fotos de facturas o pulsa "+ Agregar Producto".</div>`;
@@ -2520,6 +3058,8 @@
     renderPreview();
     render();
     renderDeudas();
+    renderCuadernoDraft();
+    renderCuadernoDia();
     intentarRestaurarSesionAlCargar();
   </script>
 </body>
