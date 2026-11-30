@@ -62,8 +62,8 @@
           </div>
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Clave API Gemini</label>
-          <input id="apiKeyInput" type="password" placeholder="Pega tu clave aquí" class="w-full border rounded-lg px-3 py-2 text-sm font-mono" />
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Claves API Gemini (1 o varias separadas por coma)</label>
+          <input id="apiKeyInput" type="text" placeholder="Pega clave(s) aquí (se guardan en el equipo)" class="w-full border rounded-lg px-3 py-2 text-sm font-mono" />
         </div>
       </div>
 
@@ -177,12 +177,20 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-xs font-bold text-cyan-950 uppercase">Ganancia del Día por Cantidades Vendidas</h2>
-            <p class="text-[11px] text-cyan-900">Coloca cuánto vendiste hoy de cada producto para ver la venta, costo y ganancia del día.</p>
+            <p class="text-[11px] text-cyan-900">Busca el producto con la lupa y coloca cuánto vendiste hoy para ver la venta, costo y ganancia.</p>
           </div>
           <div class="flex items-center gap-2">
             <input id="fechaVentaDia" type="date" class="border rounded-lg px-2 py-1 text-xs bg-white font-mono" />
             <button id="btnCerrarVentasDia" type="button" class="text-xs font-semibold text-rose-700">Cerrar</button>
           </div>
+        </div>
+
+        <div class="flex items-center gap-2 bg-white border border-cyan-200 rounded-xl px-3 py-1.5">
+          <span class="text-sm select-none" aria-hidden="true">🔍</span>
+          <input id="buscarVentaDiaInput" type="search" placeholder="Buscar producto vendido hoy..." class="flex-1 bg-transparent text-sm focus:outline-none" />
+          <button id="btnLimpiarBuscarVentaDia" type="button" class="text-xs font-semibold text-cyan-800 px-2 py-0.5 rounded hover:bg-cyan-50">
+            Limpiar
+          </button>
         </div>
 
         <div id="listaVentasDia" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
@@ -412,7 +420,8 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'bodega_estado_v29';
+    const STORAGE_KEY = 'bodega_estado_v31';
+    const DRIVE_SESSION_KEY = 'bodega_google_session_v1';
     const DRIVE_FILE_NAME = 'bodega_sync_data.json';
     const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
     const MARGENES = [25, 30, 40, 50, 100, 150, 200];
@@ -435,6 +444,7 @@
     let historial = [];
     let deudas = [];
     let filtroBusqueda = '';
+    let filtroVentaDia = '';
     let streamCamara = null;
     let usarCamaraTrasera = true;
     let reconocimientoVoz = null;
@@ -444,10 +454,12 @@
 
     /* Variables de Google Drive Sync */
     let googleAccessToken = '';
+    let googleTokenExpiresAt = 0;
     let googleTokenClient = null;
     let driveFileId = null;
     let timerAutoSyncDrive = null;
     let sincronizandoDrive = false;
+    let intentoRenovacionSilenciosaHecho = false;
 
     const googleClientIdInput = document.getElementById('googleClientIdInput');
     const driveSyncBadge = document.getElementById('driveSyncBadge');
@@ -473,6 +485,7 @@
     const textoDictado = document.getElementById('textoDictado');
     const btnDictar = document.getElementById('btnDictar');
     const buscadorInput = document.getElementById('buscadorInput');
+    const buscarVentaDiaInput = document.getElementById('buscarVentaDiaInput');
     const mesResumenInput = document.getElementById('mesResumenInput');
     const fechaVentaDia = document.getElementById('fechaVentaDia');
     const ventasDiaBox = document.getElementById('ventasDiaBox');
@@ -490,7 +503,76 @@
     mesResumenInput.value = mesActualIso();
     fechaVentaDia.value = fechaHoyIso();
 
+    function parsearClavesGemini(raw) {
+      const partes = String(raw || '').split(/[\s,;\n]+/);
+      const lista = [];
+      partes.forEach((p) => {
+        const limpia = p.trim();
+        if (limpia && !lista.includes(limpia)) {
+          lista.push(limpia);
+        }
+      });
+      return lista;
+    }
+
+    function obtenerClavesGeminiDisponibles(claveInputActual = '') {
+      const desdeInput = parsearClavesGemini(claveInputActual);
+      const guardada = parsearClavesGemini(localStorage.getItem('bodega_gemini_key') || '');
+      const lista = [];
+      [...desdeInput, ...guardada].forEach((k) => {
+        if (!lista.includes(k)) lista.push(k);
+      });
+      return lista;
+    }
+
     /* ---------- SINCRONIZACIÓN AUTOMÁTICA CON GOOGLE DRIVE ---------- */
+    function guardarSesionGoogleLocal(token, expiresInSec = 3600) {
+      const expiraEn = Date.now() + Math.max(60, Number(expiresInSec) || 3600) * 1000 - 30000;
+      googleAccessToken = token;
+      googleTokenExpiresAt = expiraEn;
+      try {
+        localStorage.setItem(DRIVE_SESSION_KEY, JSON.stringify({
+          accessToken: token,
+          expiresAt: expiraEn,
+          clientId: (googleClientIdInput.value || '').trim()
+        }));
+      } catch (_) {}
+    }
+
+    function limpiarSesionGoogleLocal() {
+      googleAccessToken = '';
+      googleTokenExpiresAt = 0;
+      driveFileId = null;
+      try {
+        localStorage.removeItem(DRIVE_SESSION_KEY);
+      } catch (_) {}
+    }
+
+    function restaurarSesionGoogleGuardada() {
+      try {
+        const raw = localStorage.getItem(DRIVE_SESSION_KEY);
+        if (!raw) return false;
+        const ses = JSON.parse(raw);
+        if (!ses || !ses.accessToken || !ses.expiresAt) return false;
+        if (Date.now() >= Number(ses.expiresAt)) {
+          localStorage.removeItem(DRIVE_SESSION_KEY);
+          return false;
+        }
+        if (ses.clientId && !googleClientIdInput.value.trim()) {
+          googleClientIdInput.value = ses.clientId;
+        }
+        googleAccessToken = ses.accessToken;
+        googleTokenExpiresAt = Number(ses.expiresAt);
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function tokenAunVigente() {
+      return Boolean(googleAccessToken) && Date.now() < googleTokenExpiresAt;
+    }
+
     function actualizarUiDrive(conectado, textoBadge = '', textoDetalle = '') {
       if (conectado) {
         driveSyncBadge.textContent = textoBadge || 'Conectado a Google Drive';
@@ -512,7 +594,33 @@
       }
     }
 
-    function iniciarSesionGoogle() {
+    function prepararClienteTokenGoogle(clientId, alSincronizarTrasLogin = true, silencioso = false) {
+      if (!window.google || !google.accounts || !google.accounts.oauth2) {
+        if (!silencioso) {
+          driveStatusMsg.textContent = 'No se cargó el servicio de Google Identity. Revisa tu conexión a internet y recarga.';
+        }
+        return null;
+      }
+      return google.accounts.oauth2.initTokenClient({
+        client_id: clientId,
+        scope: DRIVE_SCOPE,
+        callback: async (tokenResponse) => {
+          if (tokenResponse.error) {
+            if (!silencioso) {
+              actualizarUiDrive(false, 'Error de sesión', `No se pudo iniciar sesión: ${tokenResponse.error}`);
+            }
+            return;
+          }
+          guardarSesionGoogleLocal(tokenResponse.access_token, tokenResponse.expires_in || 3600);
+          actualizarUiDrive(true, 'Conectado a Drive', 'Sesión activa y guardada en este navegador.');
+          if (alSincronizarTrasLogin) {
+            await sincronizarAlConectarDrive();
+          }
+        }
+      });
+    }
+
+    function iniciarSesionGoogle(forzarSelectorCuenta = false) {
       const clientId = (googleClientIdInput.value || '').trim();
       if (!clientId) {
         driveStatusMsg.textContent = 'Pega primero tu Google OAuth Client ID arriba para iniciar sesión.';
@@ -526,26 +634,10 @@
         return;
       }
 
-      if (!window.google || !google.accounts || !google.accounts.oauth2) {
-        driveStatusMsg.textContent = 'No se cargó el servicio de Google Identity. Revisa tu conexión a internet y recarga.';
-        return;
-      }
+      googleTokenClient = prepararClienteTokenGoogle(clientId, true, false);
+      if (!googleTokenClient) return;
 
-      googleTokenClient = google.accounts.oauth2.initTokenClient({
-        client_id: clientId,
-        scope: DRIVE_SCOPE,
-        callback: async (tokenResponse) => {
-          if (tokenResponse.error) {
-            actualizarUiDrive(false, 'Error de sesión', `No se pudo iniciar sesión: ${tokenResponse.error}`);
-            return;
-          }
-          googleAccessToken = tokenResponse.access_token;
-          actualizarUiDrive(true, 'Conectado a Drive', 'Sesión iniciada. Sincronizando datos con tu Google Drive...');
-          await sincronizarAlConectarDrive();
-        }
-      });
-
-      googleTokenClient.requestAccessToken({ prompt: '' });
+      googleTokenClient.requestAccessToken({ prompt: forzarSelectorCuenta ? 'select_account' : '' });
     }
 
     async function buscarArchivoEnDrive() {
@@ -553,13 +645,17 @@
       const resp = await fetch(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,name,modifiedTime)`, {
         headers: { Authorization: `Bearer ${googleAccessToken}` }
       });
-      if (!resp.ok) throw new Error(`Error al buscar en Drive (${resp.status})`);
+      if (!resp.ok) {
+        const err = new Error(`Error al buscar en Drive (${resp.status})`);
+        err.status = resp.status;
+        throw err;
+      }
       const data = await resp.json();
       return (data.files && data.files[0]) || null;
     }
 
     async function descargarDesdeDrive(mostrarAviso = true) {
-      if (!googleAccessToken) return;
+      if (!tokenAunVigente()) return;
       try {
         actualizarUiDrive(true, 'Descargando de Drive...', 'Buscando último respaldo en Google Drive...');
         const fileMeta = await buscarArchivoEnDrive();
@@ -572,7 +668,11 @@
         const resp = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(driveFileId)}?alt=media`, {
           headers: { Authorization: `Bearer ${googleAccessToken}` }
         });
-        if (!resp.ok) throw new Error(`Error al leer Drive (${resp.status})`);
+        if (!resp.ok) {
+          const err = new Error(`Error al leer Drive (${resp.status})`);
+          err.status = resp.status;
+          throw err;
+        }
         const nube = await resp.json();
 
         if (nube.tasaBcv) tasaBcvInput.value = nube.tasaBcv;
@@ -587,15 +687,20 @@
         renderDeudas();
 
         const hora = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        actualizarUiDrive(true, `Sincronizado (${hora})`, `Datos actualizados desde Google Drive a las ${hora}.`);
+        actualizarUiDrive(true, `Sincronizado (${hora})`, `Sesión fija activa · Datos actualizados desde Google Drive a las ${hora}.`);
         if (mostrarAviso) estadoMsg.textContent = 'Datos traídos desde tu Google Drive.';
       } catch (err) {
+        if (err.status === 401) {
+          limpiarSesionGoogleLocal();
+          actualizarUiDrive(false, 'Sesión expirada', 'El token de Google venció. Toca "Conectar con Google" para renovar.');
+          return;
+        }
         actualizarUiDrive(true, 'Error al leer Drive', `No se pudo leer de Drive: ${err.message}`);
       }
     }
 
     async function subirADrive(mostrarAviso = false) {
-      if (!googleAccessToken || sincronizandoDrive) return;
+      if (!tokenAunVigente() || sincronizandoDrive) return;
       sincronizandoDrive = true;
       try {
         actualizarUiDrive(true, 'Guardando en Drive...', 'Subiendo cambios automáticos a tu Google Drive...');
@@ -642,7 +747,7 @@
 
         if (!resp.ok) {
           if (resp.status === 401) {
-            googleAccessToken = '';
+            limpiarSesionGoogleLocal();
             actualizarUiDrive(false, 'Sesión expirada', 'Tu sesión de Google expiró. Toca "Conectar con Google" de nuevo.');
             return;
           }
@@ -653,7 +758,7 @@
         if (resJson.id) driveFileId = resJson.id;
 
         const hora = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        actualizarUiDrive(true, `Guardado en Drive (${hora})`, `Guardado automático completado en Google Drive a las ${hora}.`);
+        actualizarUiDrive(true, `Guardado en Drive (${hora})`, `Sesión fija activa · Guardado automático en Drive a las ${hora}.`);
         if (mostrarAviso) estadoMsg.textContent = 'Respaldo subido a Google Drive.';
       } catch (err) {
         actualizarUiDrive(true, 'Error al guardar', `Falló el guardado automático en Drive: ${err.message}`);
@@ -672,7 +777,7 @@
     }
 
     function programarAutoSyncDrive() {
-      if (!googleAccessToken) return;
+      if (!tokenAunVigente()) return;
       clearTimeout(timerAutoSyncDrive);
       actualizarUiDrive(true, 'Cambios pendientes...', 'Guardando automáticamente en Google Drive en 2 segundos...');
       timerAutoSyncDrive = setTimeout(() => {
@@ -680,7 +785,35 @@
       }, 2500);
     }
 
-    btnGoogleLogin.addEventListener('click', iniciarSesionGoogle);
+    function intentarRestaurarSesionAlCargar() {
+      const clientId = (googleClientIdInput.value || '').trim();
+      if (restaurarSesionGoogleGuardada()) {
+        actualizarUiDrive(true, 'Sesión restaurada', 'Sesión conservada al recargar. Sincronizando con Google Drive...');
+        sincronizarAlConectarDrive();
+        return;
+      }
+
+      if (clientId && window.location.protocol !== 'file:' && !intentoRenovacionSilenciosaHecho) {
+        intentoRenovacionSilenciosaHecho = true;
+        const esperarGsi = setInterval(() => {
+          if (window.google?.accounts?.oauth2) {
+            clearInterval(esperarGsi);
+            const silentClient = prepararClienteTokenGoogle(clientId, true, true);
+            if (silentClient) {
+              try {
+                silentClient.requestAccessToken({ prompt: '' });
+              } catch (_) {}
+            }
+          }
+        }, 250);
+        setTimeout(() => clearInterval(esperarGsi), 5000);
+      }
+    }
+
+    btnGoogleLogin.addEventListener('click', () => {
+      const yaTeníaToken = Boolean(googleAccessToken);
+      iniciarSesionGoogle(yaTeníaToken);
+    });
     btnDriveDescargar.addEventListener('click', () => descargarDesdeDrive(true));
     btnDriveSubirAhora.addEventListener('click', () => {
       clearTimeout(timerAutoSyncDrive);
@@ -691,8 +824,7 @@
       if (googleAccessToken && window.google?.accounts?.oauth2) {
         try { google.accounts.oauth2.revoke(googleAccessToken, () => {}); } catch (_) {}
       }
-      googleAccessToken = '';
-      driveFileId = null;
+      limpiarSesionGoogleLocal();
       actualizarUiDrive(false, 'Desconectado', 'Sesión cerrada en este equipo. Tus datos siguen seguros en Drive.');
     });
     googleClientIdInput.addEventListener('input', () => {
@@ -1105,9 +1237,24 @@
     document.getElementById('btnToggleVentasDia').addEventListener('click', () => {
       ventasDiaBox.classList.toggle('hidden');
       renderVentasDia();
+      if (!ventasDiaBox.classList.contains('hidden')) {
+        buscarVentaDiaInput.focus();
+      }
     });
     document.getElementById('btnCerrarVentasDia').addEventListener('click', () => {
       ventasDiaBox.classList.add('hidden');
+    });
+
+    buscarVentaDiaInput.addEventListener('input', () => {
+      filtroVentaDia = buscarVentaDiaInput.value.trim().toLowerCase();
+      renderVentasDia();
+    });
+
+    document.getElementById('btnLimpiarBuscarVentaDia').addEventListener('click', () => {
+      buscarVentaDiaInput.value = '';
+      filtroVentaDia = '';
+      renderVentasDia();
+      buscarVentaDiaInput.focus();
     });
 
     function calcularTotalesDia() {
@@ -1152,8 +1299,18 @@
         return;
       }
 
+      const filtrados = productos
+        .map((p, i) => ({ p, i }))
+        .filter(({ p }) => !filtroVentaDia || String(p.nombre || '').toLowerCase().includes(filtroVentaDia));
+
+      if (!filtrados.length) {
+        listaVentasEl.innerHTML = `<div class="text-xs text-slate-500 bg-white rounded-xl p-3 border">No se encontraron productos con "${filtroVentaDia.replace(/</g, '&lt;')}".</div>`;
+        actualizarTotalesDia();
+        return;
+      }
+
       const tasaRed = parseFloat(tasaRedInput.value) || 0;
-      listaVentasEl.innerHTML = productos.map((p, i) => {
+      listaVentasEl.innerHTML = filtrados.map(({ p, i }) => {
         const c = calcularFila(p, tasaRed);
         const cantVendida = Math.max(0, Number(p.vendidoHoy) || 0);
         const empaque = Math.max(1, Number(p.empaque) || 1);
@@ -1169,7 +1326,7 @@
             </div>
             <div class="flex items-center gap-2 shrink-0">
               <div class="text-right">
-                <span class="block text-[10px] text-slate-500">Vendidos</span>
+                <span class="block text-[10px] text-slate-500">Vendidos hoy</span>
                 <input type="number" min="0" step="1" value="${cantVendida}" oninput="updVentaDia(${i}, this.value)" class="w-20 border rounded-lg px-2 py-1 font-mono text-xs text-right" />
               </div>
               <div class="w-24 text-right font-mono font-bold text-emerald-900">
@@ -1400,8 +1557,9 @@
             }
           }
         }
+        const claveActual = apiKeyInput.value.trim();
         const estado = {
-          apiKey: apiKeyInput.value.trim(),
+          apiKey: claveActual,
           tasaBcv: tasaBcvInput.value,
           tasaRedondeada: tasaRedInput.value,
           productos,
@@ -1416,7 +1574,9 @@
           estado.facturas = prevObj.facturas;
         }
         localStorage.setItem(STORAGE_KEY, JSON.stringify(estado));
-        localStorage.setItem('bodega_gemini_key', estado.apiKey);
+        if (claveActual) {
+          localStorage.setItem('bodega_gemini_key', claveActual);
+        }
       } catch (_) {}
     }
 
@@ -1428,7 +1588,7 @@
     function cargarEstado() {
       try {
         googleClientIdInput.value = localStorage.getItem('bodega_google_client_id') || '';
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('bodega_estado_v28') || localStorage.getItem('bodega_estado_v27') || localStorage.getItem('bodega_estado_v26') || localStorage.getItem('bodega_estado_v25') || localStorage.getItem('bodega_estado_v24') || localStorage.getItem('bodega_estado_v23') || localStorage.getItem('bodega_estado_v22') || localStorage.getItem('bodega_estado_v21') || localStorage.getItem('bodega_estado_v20');
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('bodega_estado_v30') || localStorage.getItem('bodega_estado_v29') || localStorage.getItem('bodega_estado_v28') || localStorage.getItem('bodega_estado_v27') || localStorage.getItem('bodega_estado_v26') || localStorage.getItem('bodega_estado_v25') || localStorage.getItem('bodega_estado_v24') || localStorage.getItem('bodega_estado_v23') || localStorage.getItem('bodega_estado_v22') || localStorage.getItem('bodega_estado_v21') || localStorage.getItem('bodega_estado_v20');
         const keyRespaldo = localStorage.getItem('bodega_gemini_key') || '';
         if (!raw) {
           apiKeyInput.value = keyRespaldo;
@@ -1688,6 +1848,8 @@
       textoDictado.value = '';
       buscadorInput.value = '';
       filtroBusqueda = '';
+      buscarVentaDiaInput.value = '';
+      filtroVentaDia = '';
       respaldoWhatsapp.classList.add('hidden');
       respaldoWhatsapp.value = '';
       renderPreview();
@@ -1919,7 +2081,7 @@
       }
     }
 
-    async function extraerProductosDeFactura(key, factura) {
+    async function extraerProductosDeFactura(clavesDisponibles, factura) {
       const modelos = [
         'gemini-2.5-flash',
         'gemini-3.5-flash-lite',
@@ -1928,106 +2090,115 @@
       ];
       let ultimoError = null;
 
-      for (const modelo of modelos) {
-        if (canceladoPorUsuario) throw new Error('Lectura cancelada manualmente.');
+      for (let kIdx = 0; kIdx < clavesDisponibles.length; kIdx++) {
+        const key = clavesDisponibles[kIdx];
+        const etiquetaClave = `API #${kIdx + 1}`;
 
-        estadoMsg.textContent = `Analizando ${factura.etiqueta} con ${modelo} (sin límite de tiempo)...`;
+        for (const modelo of modelos) {
+          if (canceladoPorUsuario) throw new Error('Lectura cancelada manualmente.');
 
-        try {
-          const resp = await fetchSinLimite(
-            `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${encodeURIComponent(key)}`,
-            {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                generationConfig: {
-                  temperature: 0,
-                  responseMimeType: 'application/json',
-                  thinkingConfig: { thinkingBudget: 0 }
-                },
-                contents: [{
-                  parts: [
-                    {
-                      text: 'Extrae todos los productos de la factura en array JSON con claves cortas: [{"n":"nombre completo y detalles","q":1,"c":0,"i":true,"ii":false,"e":1,"m":30}]. q=cantidad, c=costo numérico, i=true si lleva IVA / false si exento, ii=true si el costo ya incluye IVA, e=unidades por empaque (1 si no aplica), m=margen (25 básicos, 30 varios, 40 chucherías).'
-                    },
-                    { inlineData: { mimeType: factura.mime || 'image/jpeg', data: factura.base64 } }
-                  ]
-                }]
-              })
+          estadoMsg.textContent = `Analizando ${factura.etiqueta} con ${etiquetaClave} · ${modelo}...`;
+
+          try {
+            const resp = await fetchSinLimite(
+              `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${encodeURIComponent(key)}`,
+              {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  generationConfig: {
+                    temperature: 0,
+                    responseMimeType: 'application/json',
+                    thinkingConfig: { thinkingBudget: 0 }
+                  },
+                  contents: [{
+                    parts: [
+                      {
+                        text: 'Extrae todos los productos de la factura en array JSON con claves cortas: [{"n":"nombre completo y detalles","q":1,"c":0,"i":true,"ii":false,"e":1,"m":30}]. q=cantidad, c=costo numérico, i=true si lleva IVA / false si exento, ii=true si el costo ya incluye IVA, e=unidades por empaque (1 si no aplica), m=margen (25 básicos, 30 varios, 40 chucherías).'
+                      },
+                      { inlineData: { mimeType: factura.mime || 'image/jpeg', data: factura.base64 } }
+                    ]
+                  }]
+                })
+              }
+            );
+
+            if (!resp.ok) {
+              let detalle = '';
+              try {
+                const errJson = await resp.json();
+                detalle = errJson?.error?.message ? ` - ${errJson.error.message}` : '';
+              } catch (_) {}
+              ultimoError = new Error(`[${etiquetaClave}/${modelo}] Error HTTP ${resp.status}${detalle}`);
+
+              if (resp.status === 400 || resp.status === 401 || resp.status === 403 || resp.status === 429) {
+                estadoMsg.textContent = `${etiquetaClave} no respondió o venció (${resp.status}). Probando siguiente API key...`;
+                break;
+              }
+              if (resp.status === 503) {
+                estadoMsg.textContent = `${modelo} ocupado (503). Esperando 1.5s y pasando al siguiente modelo...`;
+                await esperarPausa(1500);
+              }
+              continue;
             }
-          );
 
-          if (!resp.ok) {
-            let detalle = '';
-            try {
-              const errJson = await resp.json();
-              detalle = errJson?.error?.message ? ` - ${errJson.error.message}` : '';
-            } catch (_) {}
-            ultimoError = new Error(`[${modelo}] Error HTTP ${resp.status}${detalle}`);
-
-            if (resp.status === 503) {
-              estadoMsg.textContent = `${modelo} ocupado (503). Esperando 1.5s y pasando al siguiente modelo...`;
-              await esperarPausa(1500);
+            const data = await resp.json();
+            const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            const match = txt.match(/\[[\s\S]*\]/);
+            if (!match) {
+              ultimoError = new Error(`[${etiquetaClave}/${modelo}] No devolvió un listado legible.`);
+              continue;
             }
-            continue;
+
+            const parsed = JSON.parse(match[0]);
+            if (!Array.isArray(parsed)) {
+              ultimoError = new Error(`[${etiquetaClave}/${modelo}] Formato inesperado.`);
+              continue;
+            }
+
+            const fechaFac = factura.fecha || fechaHoyIso();
+            const items = parsed.map((item, idx) => {
+              const rawNombre = item.n ?? item.nombre ?? 'Producto';
+              const rawCant = item.q ?? item.cant ?? 1;
+              const rawCosto = item.c ?? item.costo ?? 0;
+              const rawIvaIncluido = typeof (item.ii ?? item.ivaIncluido) === 'boolean' ? (item.ii ?? item.ivaIncluido) : false;
+              const rawIva = rawIvaIncluido ? false : (typeof (item.i ?? item.iva) === 'boolean' ? (item.i ?? item.iva) : true);
+              const rawEmp = item.e ?? item.empaque ?? 1;
+              const rawMargen = item.m ?? item.margen ?? 30;
+              return {
+                id: Date.now() + Math.random() + idx,
+                nombre: String(rawNombre),
+                cant: Math.max(1, Number(rawCant) || 1),
+                costo: Math.max(0, Number(rawCosto) || 0),
+                iva: rawIva,
+                ivaIncluido: rawIvaIncluido,
+                empaque: Math.max(1, Number(rawEmp) || 1),
+                margen: MARGENES.includes(Number(rawMargen)) ? Number(rawMargen) : 30,
+                vendidoHoy: 0,
+                fecha: fechaFac
+              };
+            });
+
+            return { items, modeloUsado: `${etiquetaClave} · ${modelo}` };
+          } catch (err) {
+            ultimoError = err;
+            if (canceladoPorUsuario) throw err;
           }
-
-          const data = await resp.json();
-          const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-          const match = txt.match(/\[[\s\S]*\]/);
-          if (!match) {
-            ultimoError = new Error(`[${modelo}] No devolvió un listado legible.`);
-            continue;
-          }
-
-          const parsed = JSON.parse(match[0]);
-          if (!Array.isArray(parsed)) {
-            ultimoError = new Error(`[${modelo}] Formato inesperado.`);
-            continue;
-          }
-
-          const fechaFac = factura.fecha || fechaHoyIso();
-          const items = parsed.map((item, idx) => {
-            const rawNombre = item.n ?? item.nombre ?? 'Producto';
-            const rawCant = item.q ?? item.cant ?? 1;
-            const rawCosto = item.c ?? item.costo ?? 0;
-            const rawIvaIncluido = typeof (item.ii ?? item.ivaIncluido) === 'boolean' ? (item.ii ?? item.ivaIncluido) : false;
-            const rawIva = rawIvaIncluido ? false : (typeof (item.i ?? item.iva) === 'boolean' ? (item.i ?? item.iva) : true);
-            const rawEmp = item.e ?? item.empaque ?? 1;
-            const rawMargen = item.m ?? item.margen ?? 30;
-            return {
-              id: Date.now() + Math.random() + idx,
-              nombre: String(rawNombre),
-              cant: Math.max(1, Number(rawCant) || 1),
-              costo: Math.max(0, Number(rawCosto) || 0),
-              iva: rawIva,
-              ivaIncluido: rawIvaIncluido,
-              empaque: Math.max(1, Number(rawEmp) || 1),
-              margen: MARGENES.includes(Number(rawMargen)) ? Number(rawMargen) : 30,
-              vendidoHoy: 0,
-              fecha: fechaFac
-            };
-          });
-
-          return { items, modeloUsado: modelo };
-        } catch (err) {
-          ultimoError = err;
-          if (canceladoPorUsuario) throw err;
         }
       }
 
-      throw ultimoError || new Error('Ninguno de los modelos configurados respondió.');
+      throw ultimoError || new Error('Ninguna de las API keys ni modelos respondió.');
     }
 
     document.getElementById('btnLeerIa').addEventListener('click', async () => {
-      const key = apiKeyInput.value.trim();
+      const clavesDisponibles = obtenerClavesGeminiDisponibles(apiKeyInput.value);
       guardarEstadoLocalSolo(false);
       if (!facturas.length) {
         estadoMsg.textContent = 'Primero toma o agrega una o más fotos de facturas.';
         return;
       }
-      if (!key) {
-        estadoMsg.textContent = 'Error: Falta ingresar la clave API de Gemini arriba.';
+      if (!clavesDisponibles.length) {
+        estadoMsg.textContent = 'Error: Falta ingresar al menos una clave API de Gemini arriba.';
         return;
       }
 
@@ -2048,7 +2219,7 @@
         for (let i = 0; i < aProcesar.length; i++) {
           if (canceladoPorUsuario) break;
           const fac = aProcesar[i];
-          const res = await extraerProductosDeFactura(key, fac);
+          const res = await extraerProductosDeFactura(clavesDisponibles, fac);
           const nuevos = res.items || [];
           ultimoModeloOk = res.modeloUsado || ultimoModeloOk;
           if (nuevos.length) {
@@ -2349,6 +2520,7 @@
     renderPreview();
     render();
     renderDeudas();
+    intentarRestaurarSesionAlCargar();
   </script>
 </body>
 </html>
