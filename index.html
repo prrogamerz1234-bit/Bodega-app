@@ -3428,6 +3428,12 @@
     }
 
     async function extraerProductosDeFactura(clavesDisponibles, factura) {
+      const base64Clean = String(factura?.base64 || '').trim();
+      if (!base64Clean) {
+        throw new Error('La imagen de la factura está vacía. Vuelve a tomar o cargar la foto.');
+      }
+
+      const mimeClean = String(factura?.mime || 'image/jpeg').trim() || 'image/jpeg';
       const modelos = [
         'gemini-2.5-flash',
         'gemini-3.5-flash-lite',
@@ -3437,7 +3443,8 @@
       let ultimoError = null;
 
       for (let kIdx = 0; kIdx < clavesDisponibles.length; kIdx++) {
-        const key = clavesDisponibles[kIdx];
+        const key = clavesDisponibles[kIdx].trim();
+        if (!key) continue;
         const etiquetaClave = `API #${kIdx + 1}`;
 
         for (const modelo of modelos) {
@@ -3447,22 +3454,21 @@
 
           try {
             const resp = await fetchSinLimite(
-              `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${encodeURIComponent(key)}`,
+              `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelo)}:generateContent?key=${encodeURIComponent(key)}`,
               {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                   generationConfig: {
                     temperature: 0,
-                    responseMimeType: 'application/json',
-                    thinkingConfig: { thinkingBudget: 0 }
+                    responseMimeType: 'application/json'
                   },
                   contents: [{
                     parts: [
                       {
                         text: 'Extrae todos los productos de la factura en array JSON con claves cortas: [{"n":"nombre completo y detalles","q":1,"c":0,"i":true,"ii":false,"e":1,"m":30}]. q=cantidad, c=costo numérico, i=true si lleva IVA / false si exento, ii=true si el costo ya incluye IVA, e=unidades por empaque (1 si no aplica), m=margen (25 básicos, 30 varios, 40 chucherías).'
                       },
-                      { inlineData: { mimeType: factura.mime || 'image/jpeg', data: factura.base64 } }
+                      { inlineData: { mimeType: mimeClean, data: base64Clean } }
                     ]
                   }]
                 })
@@ -3477,7 +3483,7 @@
               } catch (_) {}
               ultimoError = new Error(`[${etiquetaClave}/${modelo}] Error HTTP ${resp.status}${detalle}`);
 
-              if (resp.status === 400 || resp.status === 401 || resp.status === 403 || resp.status === 429) {
+              if (resp.status === 401 || resp.status === 403 || resp.status === 429) {
                 estadoMsg.textContent = `${etiquetaClave} no respondió o venció (${resp.status}). Probando siguiente API key...`;
                 break;
               }
