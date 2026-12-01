@@ -268,7 +268,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-xs font-bold text-teal-950 uppercase">Inventario Mensual — Mercancía de Andrés (A)</h2>
-            <p class="text-[11px] text-teal-900">Calcula el total en Bs. a tasa BCV, en dólares y la ganancia sobre los productos de <strong>Andrés</strong> (víveres, chucherías y su rubro). Excluye refrescos y helados.</p>
+            <p class="text-[11px] text-teal-900">Muestra el inventario y ganancia de <strong>Andrés</strong> tanto a <strong>Tasa Redondeada</strong> como a <strong>Tasa BCV</strong>. Excluye refrescos y helados.</p>
           </div>
           <div class="flex items-center gap-2">
             <button id="btnSincronizarStockDesdeLista" type="button" class="px-2.5 py-1 bg-teal-700 text-white rounded-lg text-[11px] font-semibold">
@@ -286,26 +286,26 @@
           <span class="text-[11px] text-slate-500">Solo los productos de <strong>Andrés (A)</strong> entran al total mensual de inventario.</span>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
           <div class="bg-white rounded-xl p-2.5 border border-teal-200">
             <div class="text-slate-500 font-semibold">Mercancía de Andrés</div>
-            <div id="invTotalUnidades" class="font-mono font-bold text-base text-teal-950 mt-0.5">0 uds.</div>
+            <div id="invTotalUnidades" class="font-mono font-bold text-sm text-teal-950 mt-0.5">0 uds.</div>
             <div id="invTotalProductosDistintos" class="text-[11px] text-slate-500">0 productos (A)</div>
           </div>
           <div class="bg-white rounded-xl p-2.5 border border-emerald-300">
-            <div class="text-emerald-800 font-semibold">Total Inventario (Bs. BCV)</div>
-            <div id="invTotalVentaBsRed" class="font-mono font-bold text-base text-emerald-950 mt-0.5">Bs. 0.00</div>
-            <div id="invTotalCostoBsBcv" class="font-mono text-[11px] text-emerald-700">Costo BCV: Bs. 0.00</div>
+            <div class="text-emerald-800 font-semibold">Total Inventario (Bs. Red. / BCV)</div>
+            <div id="invTotalVentaBsRed" class="font-mono font-bold text-xs text-emerald-950 mt-0.5">Red: Bs. 0.00 | BCV: Bs. 0.00</div>
+            <div id="invTotalCostoBsBcv" class="font-mono text-[11px] text-emerald-700">Costo Red: Bs. 0.00 | Costo BCV: Bs. 0.00</div>
           </div>
           <div class="bg-white rounded-xl p-2.5 border border-blue-200">
-            <div class="text-blue-800 font-semibold">Total Inventario ($ BCV)</div>
-            <div id="invTotalVentaUsdBcv" class="font-mono font-bold text-base text-blue-950 mt-0.5">$0.00</div>
-            <div id="invTotalCostoUsdBcv" class="font-mono text-[11px] text-slate-500">Costo: $0.00</div>
+            <div class="text-blue-800 font-semibold">Total Inventario ($ Red. / BCV)</div>
+            <div id="invTotalVentaUsdBcv" class="font-mono font-bold text-xs text-blue-950 mt-0.5">Red: $0.00 | BCV: $0.00</div>
+            <div id="invTotalCostoUsdBcv" class="font-mono text-[11px] text-slate-500">Costo Red: $0.00 | Costo BCV: $0.00</div>
           </div>
           <div class="bg-amber-50 rounded-xl p-2.5 border border-amber-300">
-            <div class="text-amber-900 font-semibold">Ganancia Total del Mes</div>
-            <div id="invTotalGananciaBs" class="font-mono font-bold text-base text-amber-950 mt-0.5">Bs. 0.00</div>
-            <div id="invTotalGananciaUsd" class="font-mono text-[11px] text-amber-900">$0.00 (BCV)</div>
+            <div class="text-amber-900 font-semibold">Ganancia Total del Mes (Red. / BCV)</div>
+            <div id="invTotalGananciaBs" class="font-mono font-bold text-xs text-amber-950 mt-0.5">Red: Bs. 0.00 | BCV: Bs. 0.00</div>
+            <div id="invTotalGananciaUsd" class="font-mono text-[11px] text-amber-900">Red: $0.00 | BCV: $0.00</div>
           </div>
         </div>
 
@@ -741,19 +741,19 @@
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-sm">
           <div class="bg-amber-50/70 rounded-xl p-3 border border-amber-200 space-y-1">
-            <div class="text-xs font-semibold text-amber-900 uppercase">Total Inventario (Bs. BCV)</div>
-            <div id="mesCostoBs" class="font-mono font-bold text-base text-slate-900">Bs. 0.00</div>
-            <div id="mesCostoBcvDetalle" class="font-mono text-[11px] text-slate-600">Costo: Bs. 0.00</div>
+            <div class="text-xs font-semibold text-amber-900 uppercase">Total Inventario Bs. (Red. / BCV)</div>
+            <div id="mesCostoBs" class="font-mono font-bold text-xs text-slate-900">Red: Bs. 0.00 | BCV: Bs. 0.00</div>
+            <div id="mesCostoBcvDetalle" class="font-mono text-[11px] text-slate-600">Costo Red: Bs. 0.00 | Costo BCV: Bs. 0.00</div>
           </div>
           <div class="bg-blue-50/70 rounded-xl p-3 border border-blue-200 space-y-1">
-            <div class="text-xs font-semibold text-blue-900 uppercase">Total Inventario ($)</div>
-            <div id="mesCostoUsd" class="font-mono font-bold text-base text-blue-950">$0.00</div>
-            <div id="mesCostoUsdDetalle" class="font-mono text-[11px] text-slate-600">Costo: $0.00 (BCV)</div>
+            <div class="text-xs font-semibold text-blue-900 uppercase">Total Inventario $ (Red. / BCV)</div>
+            <div id="mesCostoUsd" class="font-mono font-bold text-xs text-blue-950">Red: $0.00 | BCV: $0.00</div>
+            <div id="mesCostoUsdDetalle" class="font-mono text-[11px] text-slate-600">Costo Red: $0.00 | Costo BCV: $0.00</div>
           </div>
           <div class="bg-teal-50 rounded-xl p-3 border border-teal-200 space-y-1">
-            <div class="text-xs font-semibold text-teal-900 uppercase">Ganancia Total del Mes</div>
-            <div id="mesGananciaBs" class="font-mono font-bold text-base text-teal-950">Bs. 0.00</div>
-            <div id="mesGananciaUsd" class="font-mono text-xs text-teal-800">$0.00 (BCV)</div>
+            <div class="text-xs font-semibold text-teal-900 uppercase">Ganancia Total del Mes (Red. / BCV)</div>
+            <div id="mesGananciaBs" class="font-mono font-bold text-xs text-teal-950">Red: Bs. 0.00 | BCV: Bs. 0.00</div>
+            <div id="mesGananciaUsd" class="font-mono text-xs text-teal-800">Red: $0.00 | BCV: $0.00</div>
           </div>
         </div>
       </div>
@@ -1164,15 +1164,19 @@
     });
     /* ---------- FIN MÓDULO DE SALIDA / CONSUMO INTERNO ---------- */
 
-    /* ---------- MÓDULO DE INVENTARIO MENSUAL (EXCLUSIVO MERCANCÍA DE ANDRÉS) ---------- */
+    /* ---------- MÓDULO DE INVENTARIO MENSUAL (EXCLUSIVO MERCANCÍA DE ANDRÉS — DOBLE TASA) ---------- */
     function calcularValorInventarioAndres(listaBase = productos) {
       const tasaRed = parseFloat(tasaRedInput.value) || 0;
       const tasaBcv = Math.max(0.01, parseFloat(tasaBcvInput.value) || 1);
 
       let totalUnidades = 0;
       let totalProductosAndres = 0;
-      let totalVentaBcvBs = 0;
-      let totalCostoBs = 0;
+
+      let ventaRedBs = 0;
+      let costoRedBs = 0;
+
+      let ventaBcvBs = 0;
+      let costoBcvBs = 0;
 
       listaBase.forEach(p => {
         if (!esProductoDeAndres(p)) return;
@@ -1181,27 +1185,47 @@
         const c = calcularFila(p, tasaRed);
         const empaque = Math.max(1, Number(p.empaque) || 1);
         const costoUnitRealBs = (Number(p.costo) || 0) / empaque;
-        const pvpUnitBcvBs = c.pvpUsd * tasaBcv;
 
+        // Tasa Redondeada (cobro real en Bs. según PVP Neto)
+        const pvpUnitRedBs = c.pvpNeto;
         totalUnidades += stock;
-        totalVentaBcvBs += pvpUnitBcvBs * stock;
-        totalCostoBs += costoUnitRealBs * stock;
+        ventaRedBs += pvpUnitRedBs * stock;
+        costoRedBs += costoUnitRealBs * stock;
+
+        // Tasa BCV (referencia oficial)
+        const pvpUnitBcvBs = c.pvpUsd * tasaBcv;
+        ventaBcvBs += pvpUnitBcvBs * stock;
+        costoBcvBs += costoUnitRealBs * stock;
       });
 
-      const totalVentaUsdBcv = totalVentaBcvBs / tasaBcv;
-      const totalCostoUsdBcv = totalCostoBs / tasaBcv;
-      const totalGananciaBs = totalVentaBcvBs - totalCostoBs;
-      const totalGananciaUsd = totalGananciaBs / tasaBcv;
+      const gananciaRedBs = ventaRedBs - costoRedBs;
+      const gananciaBcvBs = ventaBcvBs - costoBcvBs;
 
       return {
         totalUnidades,
         totalProductosAndres,
-        totalVentaBcvBs,
-        totalCostoBs,
-        totalVentaUsdBcv,
-        totalCostoUsdBcv,
-        totalGananciaBs,
-        totalGananciaUsd
+        red: {
+          ventaBs: ventaRedBs,
+          costoBs: costoRedBs,
+          gananciaBs: gananciaRedBs,
+          ventaUsd: ventaRedBs / tasaBcv,
+          costoUsd: costoRedBs / tasaBcv,
+          gananciaUsd: gananciaRedBs / tasaBcv
+        },
+        bcv: {
+          ventaBs: ventaBcvBs,
+          costoBs: costoBcvBs,
+          gananciaBs: gananciaBcvBs,
+          ventaUsd: ventaBcvBs / tasaBcv,
+          costoUsd: costoBcvBs / tasaBcv,
+          gananciaUsd: gananciaBcvBs / tasaBcv
+        },
+        totalVentaBcvBs: ventaRedBs,
+        totalCostoBs: costoRedBs,
+        totalVentaUsdBcv: ventaRedBs / tasaBcv,
+        totalCostoUsdBcv: costoRedBs / tasaBcv,
+        totalGananciaBs: gananciaRedBs,
+        totalGananciaUsd: gananciaRedBs / tasaBcv
       };
     }
 
@@ -1213,17 +1237,26 @@
       const consumoMesAndresBs = obtenerConsumoDescontadoMesAndres(mesSel);
 
       const inv = calcularValorInventarioAndres(productos);
-      const gananciaAjustadaBs = Math.max(0, inv.totalGananciaBs - consumoMesAndresBs);
-      const gananciaAjustadaUsd = gananciaAjustadaBs / tasaBcv;
+      const gananciaRedAjustadaBs = Math.max(0, inv.red.gananciaBs - consumoMesAndresBs);
+      const gananciaBcvAjustadaBs = Math.max(0, inv.bcv.gananciaBs - consumoMesAndresBs);
 
       document.getElementById('invTotalUnidades').textContent = `${inv.totalUnidades} uds.`;
       document.getElementById('invTotalProductosDistintos').textContent = `${inv.totalProductosAndres} ${inv.totalProductosAndres === 1 ? 'producto (A)' : 'productos (A)'}`;
-      document.getElementById('invTotalVentaBsRed').textContent = `Bs. ${inv.totalVentaBcvBs.toFixed(2)}`;
-      document.getElementById('invTotalCostoBsBcv').textContent = `Costo BCV: Bs. ${inv.totalCostoBs.toFixed(2)}`;
-      document.getElementById('invTotalVentaUsdBcv').textContent = `$${inv.totalVentaUsdBcv.toFixed(2)}`;
-      document.getElementById('invTotalCostoUsdBcv').textContent = `Costo: $${inv.totalCostoUsdBcv.toFixed(2)}`;
-      document.getElementById('invTotalGananciaBs').textContent = `Bs. ${gananciaAjustadaBs.toFixed(2)}`;
-      document.getElementById('invTotalGananciaUsd').textContent = `$${gananciaAjustadaUsd.toFixed(2)} (BCV)`;
+
+      document.getElementById('invTotalVentaBsRed').textContent =
+        `Red: Bs. ${inv.red.ventaBs.toFixed(2)} | BCV: Bs. ${inv.bcv.ventaBs.toFixed(2)}`;
+      document.getElementById('invTotalCostoBsBcv').textContent =
+        `Costo Red: Bs. ${inv.red.costoBs.toFixed(2)} | Costo BCV: Bs. ${inv.bcv.costoBs.toFixed(2)}`;
+
+      document.getElementById('invTotalVentaUsdBcv').textContent =
+        `Red: $${inv.red.ventaUsd.toFixed(2)} | BCV: $${inv.bcv.ventaUsd.toFixed(2)}`;
+      document.getElementById('invTotalCostoUsdBcv').textContent =
+        `Costo Red: $${inv.red.costoUsd.toFixed(2)} | Costo BCV: $${inv.bcv.costoUsd.toFixed(2)}`;
+
+      document.getElementById('invTotalGananciaBs').textContent =
+        `Red: Bs. ${gananciaRedAjustadaBs.toFixed(2)} | BCV: Bs. ${gananciaBcvAjustadaBs.toFixed(2)}`;
+      document.getElementById('invTotalGananciaUsd').textContent =
+        `Red: $${(gananciaRedAjustadaBs / tasaBcv).toFixed(2)} | BCV: $${(gananciaBcvAjustadaBs / tasaBcv).toFixed(2)}`;
 
       const filtrados = productos
         .map((p, idx) => ({ p, idx }))
@@ -1240,10 +1273,14 @@
         const c = calcularFila(p, tasaRed);
         const empaque = Math.max(1, Number(p.empaque) || 1);
         const costoUnitRealBs = (Number(p.costo) || 0) / empaque;
+
+        const pvpUnitRedBs = c.pvpNeto;
+        const valorStockRedBs = pvpUnitRedBs * stock;
+        const gananciaStockRedBs = (pvpUnitRedBs - costoUnitRealBs) * stock;
+
         const pvpUnitBcvBs = c.pvpUsd * tasaBcv;
         const valorStockBcvBs = pvpUnitBcvBs * stock;
-        const valorStockUsdBcv = valorStockBcvBs / tasaBcv;
-        const gananciaStockBs = (pvpUnitBcvBs - costoUnitRealBs) * stock;
+        const gananciaStockBcvBs = (pvpUnitBcvBs - costoUnitRealBs) * stock;
 
         return `
           <div class="bg-white rounded-xl p-3 border border-teal-200 flex flex-wrap items-center justify-between gap-2 text-xs shadow-sm">
@@ -1252,11 +1289,11 @@
                 <span class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-950 border border-purple-200 font-mono font-bold text-[10px]">A</span>
                 <span class="font-bold text-slate-900 truncate">${String(p.nombre || `Producto #${idx + 1}`).replace(/</g, '&lt;')}</span>
               </div>
-              <div class="font-mono text-[11px] text-slate-600">
-                PVP BCV: Bs. ${pvpUnitBcvBs.toFixed(2)} ($${c.pvpUsd.toFixed(2)}) · Stock: <strong class="text-emerald-900">Bs. ${valorStockBcvBs.toFixed(2)}</strong> ($${valorStockUsdBcv.toFixed(2)})
+              <div class="font-mono text-[11px] text-slate-700">
+                Stock (${stock} uds.) · <strong>Red:</strong> Bs. ${valorStockRedBs.toFixed(2)} ($${(valorStockRedBs / tasaBcv).toFixed(2)}) · <strong>BCV:</strong> Bs. ${valorStockBcvBs.toFixed(2)} ($${(valorStockBcvBs / tasaBcv).toFixed(2)})
               </div>
               <div class="font-mono text-[11px] text-amber-900">
-                Ganancia (${stock} uds.): <strong>Bs. ${gananciaStockBs.toFixed(2)}</strong> ($${(gananciaStockBs / tasaBcv).toFixed(2)})
+                Ganancia (${stock} uds.) · <strong>Red:</strong> Bs. ${gananciaStockRedBs.toFixed(2)} ($${(gananciaStockRedBs / tasaBcv).toFixed(2)}) · <strong>BCV:</strong> Bs. ${gananciaStockBcvBs.toFixed(2)} ($${(gananciaStockBcvBs / tasaBcv).toFixed(2)})
               </div>
             </div>
 
@@ -1355,8 +1392,13 @@
         return 'W';
       }
 
+      // Jabón panela y jabón/detergente en polvo siempre van para Andrés (A)
+      if (/\b(jab[oó]n\s*panela|panela|jab[oó]n\s*(en\s*)?polvo|detergente\s*(en\s*)?polvo)\b/.test(t)) {
+        return 'A';
+      }
+
       if (
-        /\b(refresco|refrescos|cola|pepsi|frescolita|chinotto|malta|jugo|agua|té|te\b|aceite\s*(de\s*)?(motor|caja|carro|20w50|15w40|hidráulico|hidraulico)|liga\s*(de\s*)?freno|ligas\s*(de\s*)?freno|grasa|lavaplatos|lava\s*platos|jab[oó]n\s*l[ií]quido|cloro|desinfectante|suavizante|limpiador|pan|panes|canilla|catalinas|catalina|pudin|pud[ií]n|ponqu[eé])\b/.test(t)
+        /\b(refresco|refrescos|cola|pepsi|frescolita|chinotto|malta|jugo|agua|té|te\b|aceite\s*(de\s*)?(motor|caja|carro|20w50|15w40|hidr[aá]ulico)|liga\s*(de\s*)?freno|ligas\s*(de\s*)?freno|grasa|lavaplatos|lava\s*platos|jab[oó]n\s*l[ií]quido|cloro|desinfectante|suavizante|limpiador|pan|panes|canilla|catalinas|catalina|pudin|pud[ií]n|ponqu[eé])\b/.test(t)
       ) {
         return 'Y';
       }
@@ -2832,17 +2874,24 @@
       const invMes = calcularValorInventarioAndres(productosAndresMes);
       const consumoMesAndresBs = obtenerConsumoDescontadoMesAndres(mesSel);
 
-      const totalInventarioBcvBs = invMes.totalVentaBcvBs;
-      const totalInventarioUsd = invMes.totalVentaUsdBcv;
-      const gananciaMesAndresBs = Math.max(0, invMes.totalGananciaBs - consumoMesAndresBs);
-      const gananciaMesAndresUsd = gananciaMesAndresBs / tasaBcv;
+      const ganRedBs = Math.max(0, invMes.red.gananciaBs - consumoMesAndresBs);
+      const ganBcvBs = Math.max(0, invMes.bcv.gananciaBs - consumoMesAndresBs);
 
-      document.getElementById('mesCostoBs').textContent = `Bs. ${totalInventarioBcvBs.toFixed(2)}`;
-      document.getElementById('mesCostoBcvDetalle').textContent = `Costo BCV: Bs. ${invMes.totalCostoBs.toFixed(2)}`;
-      document.getElementById('mesCostoUsd').textContent = `$${totalInventarioUsd.toFixed(2)}`;
-      document.getElementById('mesCostoUsdDetalle').textContent = `Costo: $${invMes.totalCostoUsdBcv.toFixed(2)} (BCV)`;
-      document.getElementById('mesGananciaBs').textContent = `Bs. ${gananciaMesAndresBs.toFixed(2)}`;
-      document.getElementById('mesGananciaUsd').textContent = `$${gananciaMesAndresUsd.toFixed(2)} (BCV)`;
+      document.getElementById('mesCostoBs').textContent =
+        `Red: Bs. ${invMes.red.ventaBs.toFixed(2)} | BCV: Bs. ${invMes.bcv.ventaBs.toFixed(2)}`;
+      document.getElementById('mesCostoBcvDetalle').textContent =
+        `Costo Red: Bs. ${invMes.red.costoBs.toFixed(2)} | Costo BCV: Bs. ${invMes.bcv.costoBs.toFixed(2)}`;
+
+      document.getElementById('mesCostoUsd').textContent =
+        `Red: $${invMes.red.ventaUsd.toFixed(2)} | BCV: $${invMes.bcv.ventaUsd.toFixed(2)}`;
+      document.getElementById('mesCostoUsdDetalle').textContent =
+        `Costo Red: $${invMes.red.costoUsd.toFixed(2)} | Costo BCV: $${invMes.bcv.costoUsd.toFixed(2)}`;
+
+      document.getElementById('mesGananciaBs').textContent =
+        `Red: Bs. ${ganRedBs.toFixed(2)} | BCV: Bs. ${ganBcvBs.toFixed(2)}`;
+      document.getElementById('mesGananciaUsd').textContent =
+        `Red: $${(ganRedBs / tasaBcv).toFixed(2)} | BCV: $${(ganBcvBs / tasaBcv).toFixed(2)}`;
+
       renderConsumoDia();
     }
 
