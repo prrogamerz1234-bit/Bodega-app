@@ -317,6 +317,62 @@
           </button>
         </div>
 
+        <!-- Formulario Rápido para Agregar Faltante de Factura de Andrés -->
+        <div class="bg-white rounded-xl p-3 border border-teal-300 space-y-2 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold text-teal-950 uppercase">+ Agregar producto faltante de factura (A)</span>
+            <button id="btnToggleFaltanteAndres" type="button" class="px-2.5 py-1 bg-teal-700 text-white rounded-lg text-[11px] font-semibold">
+              Abrir formulario rápido
+            </button>
+          </div>
+
+          <div id="formFaltanteAndres" class="hidden grid-cols-1 sm:grid-cols-12 gap-2 pt-1 border-t border-teal-100">
+            <div class="sm:col-span-4">
+              <label class="block text-[11px] text-slate-600 mb-0.5">Producto faltante</label>
+              <input id="faltanteNombre" type="text" placeholder="Ej. Harina PAN 1kg" class="w-full border rounded-lg px-2 py-1.5 text-xs" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] text-slate-600 mb-0.5">Cant. fact.</label>
+              <input id="faltanteCant" type="number" min="1" step="1" value="1" class="w-full border rounded-lg px-2 py-1.5 text-xs font-mono" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] text-slate-600 mb-0.5">Costo Bs.</label>
+              <input id="faltanteCosto" type="number" step="0.01" placeholder="0.00" class="w-full border rounded-lg px-2 py-1.5 text-xs font-mono" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] text-slate-600 mb-0.5">Empaque</label>
+              <input id="faltanteEmpaque" type="number" min="1" step="1" value="1" class="w-full border rounded-lg px-2 py-1.5 text-xs font-mono" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] text-slate-600 mb-0.5">Margen %</label>
+              <select id="faltanteMargen" class="w-full border rounded-lg px-2 py-1.5 text-xs bg-white font-semibold">
+                <option value="25" selected>25% (Básico)</option>
+                <option value="30">30% (Varios)</option>
+                <option value="40">40% (Chuch.)</option>
+              </select>
+            </div>
+            <div class="sm:col-span-4">
+              <label class="block text-[11px] text-slate-600 mb-0.5">Fecha de factura</label>
+              <input id="faltanteFecha" type="date" class="w-full border rounded-lg px-2 py-1.5 text-xs font-mono bg-slate-50" />
+            </div>
+            <div class="sm:col-span-4 flex items-end gap-3 pb-1">
+              <label class="flex items-center gap-1 text-[11px] font-medium">
+                <input id="faltanteIva" type="checkbox" checked />
+                IVA 16%
+              </label>
+              <label class="flex items-center gap-1 text-[11px] font-medium text-amber-900">
+                <input id="faltanteIvaIncl" type="checkbox" />
+                Ya incluye IVA
+              </label>
+            </div>
+            <div class="sm:col-span-4 flex items-end">
+              <button id="btnGuardarFaltanteAndres" type="button" class="w-full py-1.5 px-3 bg-emerald-700 text-white rounded-xl text-xs font-bold">
+                + Agregar a Lista e Inventario (A)
+              </button>
+            </div>
+          </div>
+        </div>
+
         <div id="listaInventarioEl" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div>
       </div>
 
@@ -886,6 +942,16 @@
     const invBuscadorInput = document.getElementById('invBuscadorInput');
     const listaInventarioEl = document.getElementById('listaInventarioEl');
 
+    const formFaltanteAndres = document.getElementById('formFaltanteAndres');
+    const faltanteNombre = document.getElementById('faltanteNombre');
+    const faltanteCant = document.getElementById('faltanteCant');
+    const faltanteCosto = document.getElementById('faltanteCosto');
+    const faltanteEmpaque = document.getElementById('faltanteEmpaque');
+    const faltanteMargen = document.getElementById('faltanteMargen');
+    const faltanteFecha = document.getElementById('faltanteFecha');
+    const faltanteIva = document.getElementById('faltanteIva');
+    const faltanteIvaIncl = document.getElementById('faltanteIvaIncl');
+
     const cuadernoBox = document.getElementById('cuadernoBox');
     const cuadernoFechaInput = document.getElementById('cuadernoFechaInput');
     const cuadernoClienteInput = document.getElementById('cuadernoClienteInput');
@@ -1186,13 +1252,11 @@
         const empaque = Math.max(1, Number(p.empaque) || 1);
         const costoUnitRealBs = (Number(p.costo) || 0) / empaque;
 
-        // Tasa Redondeada (cobro real en Bs. según PVP Neto)
         const pvpUnitRedBs = c.pvpNeto;
         totalUnidades += stock;
         ventaRedBs += pvpUnitRedBs * stock;
         costoRedBs += costoUnitRealBs * stock;
 
-        // Tasa BCV (referencia oficial)
         const pvpUnitBcvBs = c.pvpUsd * tasaBcv;
         ventaBcvBs += pvpUnitBcvBs * stock;
         costoBcvBs += costoUnitRealBs * stock;
@@ -1301,6 +1365,7 @@
               <button type="button" onclick="ajustarStockInventario(${idx}, -1)" class="w-7 h-7 rounded-lg bg-rose-100 text-rose-900 font-bold text-sm">-</button>
               <input type="number" min="0" step="1" value="${stock}" onchange="fijarStockInventario(${idx}, this.value)" class="w-16 border rounded-lg px-2 py-1 font-mono text-xs text-center font-bold bg-slate-50" />
               <button type="button" onclick="ajustarStockInventario(${idx}, 1)" class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-900 font-bold text-sm">+</button>
+              <button type="button" onclick="quitarProductoDeInventario(${idx})" class="px-2 py-1 rounded-lg bg-rose-600 text-white font-semibold text-[11px]">Quitar</button>
             </div>
           </div>
         `;
@@ -1331,6 +1396,85 @@
       renderResultadosLupaConsumo();
       actualizarVistaPreviaConsumo();
     };
+
+    window.quitarProductoDeInventario = (idx) => {
+      const prod = productos[idx];
+      if (!prod) return;
+      const nombreProd = prod.nombre || `Producto #${idx + 1}`;
+      productos.splice(idx, 1);
+
+      if (consumoSeleccionadoIdx === idx) {
+        consumoSeleccionadoIdx = null;
+        consumoProdSeleccionadoLbl.value = '';
+      } else if (consumoSeleccionadoIdx !== null && consumoSeleccionadoIdx > idx) {
+        consumoSeleccionadoIdx -= 1;
+      }
+
+      guardarEstado(false);
+      render();
+      renderInventario();
+      renderResultadosLupaConsumo();
+      actualizarVistaPreviaConsumo();
+      estadoMsg.textContent = `Quitado "${nombreProd}" del inventario y de la lista activa.`;
+    };
+
+    function obtenerFechaUltimaFactura() {
+      const conFecha = facturas.find(f => f && f.fecha);
+      if (conFecha) return conFecha.fecha;
+      const mesSel = mesResumenInput.value || mesActualIso();
+      const hoy = fechaHoyIso();
+      return hoy.startsWith(mesSel) ? hoy : `${mesSel}-01`;
+    }
+
+    document.getElementById('btnToggleFaltanteAndres').addEventListener('click', () => {
+      formFaltanteAndres.classList.toggle('hidden');
+      formFaltanteAndres.classList.toggle('grid');
+      if (!formFaltanteAndres.classList.contains('hidden')) {
+        faltanteFecha.value = obtenerFechaUltimaFactura();
+        faltanteNombre.focus();
+      }
+    });
+
+    document.getElementById('btnGuardarFaltanteAndres').addEventListener('click', () => {
+      const nombre = (faltanteNombre.value || '').trim();
+      if (!nombre) {
+        estadoMsg.textContent = 'Escribe el nombre del producto faltante (por ejemplo, Harina PAN).';
+        faltanteNombre.focus();
+        return;
+      }
+
+      const cant = Math.max(1, parseFloat(faltanteCant.value) || 1);
+      const costo = Math.max(0, parseFloat(faltanteCosto.value) || 0);
+      const empaque = Math.max(1, parseFloat(faltanteEmpaque.value) || 1);
+      const margen = parseFloat(faltanteMargen.value) || 25;
+      const fecha = faltanteFecha.value || obtenerFechaUltimaFactura();
+      const ivaIncluido = faltanteIvaIncl.checked;
+      const iva = ivaIncluido ? false : faltanteIva.checked;
+
+      productos.push({
+        id: Date.now() + Math.random(),
+        nombre,
+        cant,
+        costo,
+        iva,
+        ivaIncluido,
+        empaque,
+        margen,
+        stockActual: cant * empaque,
+        vendidoHoy: 0,
+        fecha
+      });
+
+      faltanteNombre.value = '';
+      faltanteCosto.value = '';
+      faltanteCant.value = '1';
+      faltanteEmpaque.value = '1';
+
+      guardarEstado(false);
+      render();
+      renderInventario();
+      estadoMsg.textContent = `Agregado faltante de factura para Andrés: "${nombre}" (${cant * empaque} uds., fecha ${fecha}).`;
+    });
 
     document.getElementById('btnSincronizarStockDesdeLista').addEventListener('click', () => {
       productos.forEach(p => {
@@ -1392,7 +1536,6 @@
         return 'W';
       }
 
-      // Jabón panela y jabón/detergente en polvo siempre van para Andrés (A)
       if (/\b(jab[oó]n\s*panela|panela|jab[oó]n\s*(en\s*)?polvo|detergente\s*(en\s*)?polvo)\b/.test(t)) {
         return 'A';
       }
