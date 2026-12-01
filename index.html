@@ -268,7 +268,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-xs font-bold text-teal-950 uppercase">Inventario Mensual — Mercancía de Andrés (A)</h2>
-            <p class="text-[11px] text-teal-900">Muestra el inventario y ganancia de <strong>Andrés</strong> tanto a <strong>Tasa Redondeada</strong> como a <strong>Tasa BCV</strong>. Excluye refrescos y helados.</p>
+            <p class="text-[11px] text-teal-900">Muestra el inventario y ganancia de <strong>Andrés</strong> (víveres, harinas, chucherías, aseo) tanto a <strong>Tasa Redondeada</strong> como a <strong>Tasa BCV</strong>. Excluye refrescos y helados.</p>
           </div>
           <div class="flex items-center gap-2">
             <button id="btnSincronizarStockDesdeLista" type="button" class="px-2.5 py-1 bg-teal-700 text-white rounded-lg text-[11px] font-semibold">
@@ -317,63 +317,77 @@
           </button>
         </div>
 
-        <!-- Formulario Rápido para Agregar Faltante de Factura de Andrés -->
-        <div class="bg-white rounded-xl p-3 border border-teal-300 space-y-2 text-xs">
+        <!-- Formulario Rápido con Lupa para Buscar en Factura / Lista o Agregar Faltante de Andrés -->
+        <div class="bg-white rounded-xl p-3 border border-teal-300 space-y-2.5 text-xs">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="font-bold text-teal-950 uppercase">+ Agregar producto faltante de factura (A)</span>
+            <span class="font-bold text-teal-950 uppercase">+ Buscar en factura / Agregar producto de Andrés (A)</span>
             <button id="btnToggleFaltanteAndres" type="button" class="px-2.5 py-1 bg-teal-700 text-white rounded-lg text-[11px] font-semibold">
-              Abrir formulario rápido
+              Abrir formulario y lupa
             </button>
           </div>
 
-          <div id="formFaltanteAndres" class="hidden grid-cols-1 sm:grid-cols-12 gap-2 pt-1 border-t border-teal-100">
-            <div class="sm:col-span-4">
-              <label class="block text-[11px] text-slate-600 mb-0.5">Producto faltante</label>
-              <input id="faltanteNombre" type="text" placeholder="Ej. Harina PAN 1kg" class="w-full border rounded-lg px-2 py-1.5 text-xs" />
+          <div id="formFaltanteAndres" class="hidden space-y-2.5 pt-2 border-t border-teal-100">
+            <div class="space-y-1.5">
+              <label class="block text-[11px] font-semibold text-teal-900">🔍 Buscar producto ya leído en la factura / lista activa:</label>
+              <div class="flex items-center gap-2 bg-teal-50/70 border border-teal-300 rounded-xl px-3 py-1.5">
+                <span class="text-sm select-none" aria-hidden="true">🔍</span>
+                <input id="faltanteLupaFacturaInput" type="search" placeholder="Escribe ej. harina, arroz, azúcar para traerlo de la factura..." class="flex-1 bg-transparent text-xs focus:outline-none" />
+                <button id="btnLimpiarLupaFaltante" type="button" class="text-[11px] font-semibold text-teal-800 px-2 py-0.5 rounded hover:bg-teal-100">
+                  Limpiar
+                </button>
+              </div>
+              <div id="faltanteResultadosLupa" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-36 overflow-y-auto"></div>
             </div>
-            <div class="sm:col-span-2">
-              <label class="block text-[11px] text-slate-600 mb-0.5">Cant. fact.</label>
-              <input id="faltanteCant" type="number" min="1" step="1" value="1" class="w-full border rounded-lg px-2 py-1.5 text-xs font-mono" />
-            </div>
-            <div class="sm:col-span-2">
-              <label class="block text-[11px] text-slate-600 mb-0.5">Costo Bs.</label>
-              <input id="faltanteCosto" type="number" step="0.01" placeholder="0.00" class="w-full border rounded-lg px-2 py-1.5 text-xs font-mono" />
-            </div>
-            <div class="sm:col-span-2">
-              <label class="block text-[11px] text-slate-600 mb-0.5">Empaque</label>
-              <input id="faltanteEmpaque" type="number" min="1" step="1" value="1" class="w-full border rounded-lg px-2 py-1.5 text-xs font-mono" />
-            </div>
-            <div class="sm:col-span-2">
-              <label class="block text-[11px] text-slate-600 mb-0.5">Margen %</label>
-              <select id="faltanteMargen" class="w-full border rounded-lg px-2 py-1.5 text-xs bg-white font-semibold">
-                <option value="25" selected>25% (Básico)</option>
-                <option value="30">30% (Varios)</option>
-                <option value="40">40% (Chuch.)</option>
-              </select>
-            </div>
-            <div class="sm:col-span-4">
-              <label class="block text-[11px] text-slate-600 mb-0.5">Fecha de factura</label>
-              <input id="faltanteFecha" type="date" class="w-full border rounded-lg px-2 py-1.5 text-xs font-mono bg-slate-50" />
-            </div>
-            <div class="sm:col-span-4 flex items-end gap-3 pb-1">
-              <label class="flex items-center gap-1 text-[11px] font-medium">
-                <input id="faltanteIva" type="checkbox" checked />
-                IVA 16%
-              </label>
-              <label class="flex items-center gap-1 text-[11px] font-medium text-amber-900">
-                <input id="faltanteIvaIncl" type="checkbox" />
-                Ya incluye IVA
-              </label>
-            </div>
-            <div class="sm:col-span-4 flex items-end">
-              <button id="btnGuardarFaltanteAndres" type="button" class="w-full py-1.5 px-3 bg-emerald-700 text-white rounded-xl text-xs font-bold">
-                + Agregar a Lista e Inventario (A)
-              </button>
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-1 border-t border-slate-100">
+              <div class="sm:col-span-4">
+                <label class="block text-[11px] text-slate-600 mb-0.5">Nombre del producto (A)</label>
+                <input id="faltanteNombre" type="text" placeholder="Ej. Harina PAN 1kg" class="w-full border rounded-lg px-2 py-1.5 text-xs font-medium" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-[11px] text-slate-600 mb-0.5">Cant. fact.</label>
+                <input id="faltanteCant" type="number" min="1" step="1" value="1" class="w-full border rounded-lg px-2 py-1.5 text-xs font-mono" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-[11px] text-slate-600 mb-0.5">Costo Bs.</label>
+                <input id="faltanteCosto" type="number" step="0.01" placeholder="0.00" class="w-full border rounded-lg px-2 py-1.5 text-xs font-mono" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-[11px] text-slate-600 mb-0.5">Empaque</label>
+                <input id="faltanteEmpaque" type="number" min="1" step="1" value="1" class="w-full border rounded-lg px-2 py-1.5 text-xs font-mono" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-[11px] text-slate-600 mb-0.5">Margen %</label>
+                <select id="faltanteMargen" class="w-full border rounded-lg px-2 py-1.5 text-xs bg-white font-semibold">
+                  <option value="25" selected>25% (Básico)</option>
+                  <option value="30">30% (Varios)</option>
+                  <option value="40">40% (Chuch.)</option>
+                </select>
+              </div>
+              <div class="sm:col-span-4">
+                <label class="block text-[11px] text-slate-600 mb-0.5">Fecha de factura</label>
+                <input id="faltanteFecha" type="date" class="w-full border rounded-lg px-2 py-1.5 text-xs font-mono bg-slate-50" />
+              </div>
+              <div class="sm:col-span-4 flex items-end gap-3 pb-1">
+                <label class="flex items-center gap-1 text-[11px] font-medium">
+                  <input id="faltanteIva" type="checkbox" checked />
+                  IVA 16%
+                </label>
+                <label class="flex items-center gap-1 text-[11px] font-medium text-amber-900">
+                  <input id="faltanteIvaIncl" type="checkbox" />
+                  Ya incluye IVA
+                </label>
+              </div>
+              <div class="sm:col-span-4 flex items-end">
+                <button id="btnGuardarFaltanteAndres" type="button" class="w-full py-1.5 px-3 bg-emerald-700 text-white rounded-xl text-xs font-bold">
+                  + Guardar / Actualizar en Inventario (A)
+                </button>
+              </div>
             </div>
           </div>
         </div>
 
-        <div id="listaInventarioEl" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div>
+        <div id="listaInventarioEl" class="space-y-2.5 max-h-[28rem] overflow-y-auto pr-1"></div>
       </div>
 
       <!-- CUADERNO DIARIO: CLIENTES, PAGOS, PUNTO EN CÍRCULO Y DESGLOSE W / Y / A -->
@@ -793,7 +807,13 @@
       <div class="pt-3 border-t space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h3 class="text-xs font-bold text-emerald-950 uppercase">Inventario y Ganancia Mensual — Andrés (A)</h3>
-          <input id="mesResumenInput" type="month" class="border rounded-lg px-2 py-1 text-xs font-mono bg-slate-50" />
+          <div class="flex items-center gap-2">
+            <select id="filtroPeriodoAndresSelect" class="border rounded-lg px-2 py-1 text-xs bg-slate-50 font-semibold">
+              <option value="mes" selected>Por mes seleccionado</option>
+              <option value="todos">Todo el inventario (A)</option>
+            </select>
+            <input id="mesResumenInput" type="month" class="border rounded-lg px-2 py-1 text-xs font-mono bg-slate-50" />
+          </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-sm">
           <div class="bg-amber-50/70 rounded-xl p-3 border border-amber-200 space-y-1">
@@ -835,7 +855,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'bodega_estado_v36';
+    const STORAGE_KEY = 'bodega_estado_v37';
     const DRIVE_SESSION_KEY = 'bodega_google_session_v1';
     const DRIVE_FILE_NAME = 'bodega_sync_data.json';
     const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
@@ -853,6 +873,14 @@
 
     function mesActualIso() {
       return fechaHoyIso().slice(0, 7);
+    }
+
+    function escaparHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     }
 
     let productos = [];
@@ -912,6 +940,7 @@
     const btnDictar = document.getElementById('btnDictar');
     const buscadorInput = document.getElementById('buscadorInput');
     const buscarVentaDiaInput = document.getElementById('buscarVentaDiaInput');
+    const filtroPeriodoAndresSelect = document.getElementById('filtroPeriodoAndresSelect');
     const mesResumenInput = document.getElementById('mesResumenInput');
     const fechaVentaDia = document.getElementById('fechaVentaDia');
     const ventasDiaBox = document.getElementById('ventasDiaBox');
@@ -943,6 +972,8 @@
     const listaInventarioEl = document.getElementById('listaInventarioEl');
 
     const formFaltanteAndres = document.getElementById('formFaltanteAndres');
+    const faltanteLupaFacturaInput = document.getElementById('faltanteLupaFacturaInput');
+    const faltanteResultadosLupa = document.getElementById('faltanteResultadosLupa');
     const faltanteNombre = document.getElementById('faltanteNombre');
     const faltanteCant = document.getElementById('faltanteCant');
     const faltanteCosto = document.getElementById('faltanteCosto');
@@ -1000,6 +1031,9 @@
       productos.forEach(p => {
         if (typeof p.stockActual !== 'number' || Number.isNaN(p.stockActual)) {
           p.stockActual = unidadesInicialesProducto(p);
+        }
+        if (!p.fecha) {
+          p.fecha = fechaHoyIso();
         }
       });
     }
@@ -1076,7 +1110,7 @@
         const activa = consumoSeleccionadoIdx === idx;
         return `
           <button type="button" onclick="elegirProductoConsumo(${idx})" class="text-left ${activa ? 'bg-amber-200/80 border-amber-500' : 'bg-slate-50 hover:bg-amber-100/70 border-slate-200'} border rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs transition">
-            <span class="font-semibold text-slate-900 truncate">${String(p.nombre || `Producto #${idx + 1}`).replace(/</g, '&lt;')}</span>
+            <span class="font-semibold text-slate-900 break-words">${escaparHtml(p.nombre || `Producto #${idx + 1}`)}</span>
             <span class="font-mono text-[11px] text-amber-950 shrink-0">Stock: ${stock}</span>
           </button>
         `;
@@ -1161,10 +1195,10 @@
         .reduce((s, c) => s + (Number(c.gananciaPerdidaTotalBs) || 0), 0);
     }
 
-    function obtenerConsumoDescontadoMesAndres(mesStr) {
+    function obtenerConsumoDescontadoMesAndres(mesStr, incluirTodo = false) {
       return consumosInternos
         .filter(c => {
-          const perteneceMes = String(c.fecha || '').startsWith(mesStr);
+          const perteneceMes = incluirTodo ? true : String(c.fecha || '').startsWith(mesStr);
           const esDeAndres = typeof c.esAndres === 'boolean' ? c.esAndres : esProductoDeAndres(c.nombre);
           return perteneceMes && esDeAndres;
         })
@@ -1174,10 +1208,11 @@
     function renderConsumoDia() {
       const fechaSel = consumoFechaInput.value || fechaHoyIso();
       const mesSel = mesResumenInput.value || mesActualIso();
+      const verTodo = filtroPeriodoAndresSelect.value === 'todos';
       const tasaBcv = Math.max(0.01, parseFloat(tasaBcvInput.value) || 1);
 
       const descHoyBs = obtenerConsumoDescontadoFecha(fechaSel);
-      const descMesAndresBs = obtenerConsumoDescontadoMesAndres(mesSel);
+      const descMesAndresBs = obtenerConsumoDescontadoMesAndres(mesSel, verTodo);
 
       document.getElementById('consumoDiaGananciaBs').textContent =
         `-Bs. ${descHoyBs.toFixed(2)} (-$${(descHoyBs / tasaBcv).toFixed(2)})`;
@@ -1199,7 +1234,7 @@
         return `
           <div class="bg-white rounded-xl p-2.5 border border-amber-200 flex items-center justify-between gap-2 text-xs">
             <div class="min-w-0 flex-1">
-              <div class="font-semibold text-slate-900 truncate">${c.cant}x ${String(c.nombre || '').replace(/</g, '&lt;')} <span class="text-[11px] font-normal text-amber-800">(${modTxt})</span></div>
+              <div class="font-semibold text-slate-900 break-words">${c.cant}x ${escaparHtml(c.nombre || '')} <span class="text-[11px] font-normal text-amber-800">(${modTxt})</span></div>
               <div class="font-mono text-[11px] text-rose-800">Ganancia descontada: -Bs. ${(Number(c.gananciaPerdidaTotalBs) || 0).toFixed(2)} · Salida: Bs. ${(Number(c.montoCobroTotalBs) || 0).toFixed(2)}</div>
             </div>
             <button type="button" onclick="borrarConsumoInterno('${c.id}')" class="text-xs text-rose-600 font-semibold shrink-0">Revertir</button>
@@ -1283,13 +1318,7 @@
           ventaUsd: ventaBcvBs / tasaBcv,
           costoUsd: costoBcvBs / tasaBcv,
           gananciaUsd: gananciaBcvBs / tasaBcv
-        },
-        totalVentaBcvBs: ventaRedBs,
-        totalCostoBs: costoRedBs,
-        totalVentaUsdBcv: ventaRedBs / tasaBcv,
-        totalCostoUsdBcv: costoRedBs / tasaBcv,
-        totalGananciaBs: gananciaRedBs,
-        totalGananciaUsd: gananciaRedBs / tasaBcv
+        }
       };
     }
 
@@ -1298,11 +1327,16 @@
       const tasaRed = parseFloat(tasaRedInput.value) || 0;
       const tasaBcv = Math.max(0.01, parseFloat(tasaBcvInput.value) || 1);
       const mesSel = mesResumenInput.value || mesActualIso();
-      const consumoMesAndresBs = obtenerConsumoDescontadoMesAndres(mesSel);
+      const verTodo = filtroPeriodoAndresSelect.value === 'todos';
 
-      const inv = calcularValorInventarioAndres(productos);
-      const gananciaRedAjustadaBs = Math.max(0, inv.red.gananciaBs - consumoMesAndresBs);
-      const gananciaBcvAjustadaBs = Math.max(0, inv.bcv.gananciaBs - consumoMesAndresBs);
+      const baseAndres = productos.filter(p =>
+        esProductoDeAndres(p) && (verTodo || !(p.fecha) || String(p.fecha).startsWith(mesSel))
+      );
+      const consumoAndresBs = obtenerConsumoDescontadoMesAndres(mesSel, verTodo);
+      const inv = calcularValorInventarioAndres(baseAndres);
+
+      const gananciaRedAjustadaBs = Math.max(0, inv.red.gananciaBs - consumoAndresBs);
+      const gananciaBcvAjustadaBs = Math.max(0, inv.bcv.gananciaBs - consumoAndresBs);
 
       document.getElementById('invTotalUnidades').textContent = `${inv.totalUnidades} uds.`;
       document.getElementById('invTotalProductosDistintos').textContent = `${inv.totalProductosAndres} ${inv.totalProductosAndres === 1 ? 'producto (A)' : 'productos (A)'}`;
@@ -1328,7 +1362,7 @@
         .filter(({ p }) => !filtroInventario || String(p.nombre || '').toLowerCase().includes(filtroInventario));
 
       if (!filtrados.length) {
-        listaInventarioEl.innerHTML = `<div class="bg-white rounded-xl p-3 border border-teal-200 text-xs text-slate-500">No hay productos de Andrés (víveres, chucherías, etc.) en el inventario con este filtro. Los refrescos y helados no se incluyen aquí.</div>`;
+        listaInventarioEl.innerHTML = `<div class="bg-white rounded-xl p-3 border border-teal-200 text-xs text-slate-500">No hay productos de Andrés (víveres, harinas, chucherías, etc.) en el inventario con este filtro. Los refrescos y helados no se incluyen aquí.</div>`;
         return;
       }
 
@@ -1347,30 +1381,77 @@
         const gananciaStockBcvBs = (pvpUnitBcvBs - costoUnitRealBs) * stock;
 
         return `
-          <div class="bg-white rounded-xl p-3 border border-teal-200 flex flex-wrap items-center justify-between gap-2 text-xs shadow-sm">
-            <div class="min-w-0 flex-1 space-y-0.5">
-              <div class="flex items-center gap-1.5">
-                <span class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-950 border border-purple-200 font-mono font-bold text-[10px]">A</span>
-                <span class="font-bold text-slate-900 truncate">${String(p.nombre || `Producto #${idx + 1}`).replace(/</g, '&lt;')}</span>
-              </div>
-              <div class="font-mono text-[11px] text-slate-700">
-                Stock (${stock} uds.) · <strong>Red:</strong> Bs. ${valorStockRedBs.toFixed(2)} ($${(valorStockRedBs / tasaBcv).toFixed(2)}) · <strong>BCV:</strong> Bs. ${valorStockBcvBs.toFixed(2)} ($${(valorStockBcvBs / tasaBcv).toFixed(2)})
-              </div>
-              <div class="font-mono text-[11px] text-amber-900">
-                Ganancia (${stock} uds.) · <strong>Red:</strong> Bs. ${gananciaStockRedBs.toFixed(2)} ($${(gananciaStockRedBs / tasaBcv).toFixed(2)}) · <strong>BCV:</strong> Bs. ${gananciaStockBcvBs.toFixed(2)} ($${(gananciaStockBcvBs / tasaBcv).toFixed(2)})
-              </div>
+          <div class="bg-white rounded-xl p-3.5 border border-teal-200 space-y-2 shadow-sm">
+            <div class="flex items-start gap-2">
+              <span class="px-2 py-0.5 rounded bg-purple-100 text-purple-950 border border-purple-200 font-mono font-bold text-xs shrink-0 mt-0.5">A</span>
+              <div class="font-bold text-sm text-slate-900 break-words leading-snug flex-1">${escaparHtml(p.nombre || `Producto #${idx + 1}`)}</div>
+              <span class="font-mono text-[11px] text-slate-500 shrink-0">${escaparHtml(p.fecha || '')}</span>
             </div>
 
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" onclick="ajustarStockInventario(${idx}, -1)" class="w-7 h-7 rounded-lg bg-rose-100 text-rose-900 font-bold text-sm">-</button>
-              <input type="number" min="0" step="1" value="${stock}" onchange="fijarStockInventario(${idx}, this.value)" class="w-16 border rounded-lg px-2 py-1 font-mono text-xs text-center font-bold bg-slate-50" />
-              <button type="button" onclick="ajustarStockInventario(${idx}, 1)" class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-900 font-bold text-sm">+</button>
-              <button type="button" onclick="quitarProductoDeInventario(${idx})" class="px-2 py-1 rounded-lg bg-rose-600 text-white font-semibold text-[11px]">Quitar</button>
+            <div class="bg-slate-50 rounded-lg p-2 space-y-1 font-mono text-xs text-slate-700">
+              <div><strong>Stock: ${stock} uds.</strong> · Total Red: <strong>Bs. ${valorStockRedBs.toFixed(2)}</strong> ($${(valorStockRedBs / tasaBcv).toFixed(2)}) · Total BCV: <strong>Bs. ${valorStockBcvBs.toFixed(2)}</strong> ($${(valorStockBcvBs / tasaBcv).toFixed(2)})</div>
+              <div class="text-amber-900">Ganancia (${stock} uds.): <strong>Red: Bs. ${gananciaStockRedBs.toFixed(2)}</strong> ($${(gananciaStockRedBs / tasaBcv).toFixed(2)}) · <strong>BCV: Bs. ${gananciaStockBcvBs.toFixed(2)}</strong> ($${(gananciaStockBcvBs / tasaBcv).toFixed(2)})</div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <span class="text-[11px] text-slate-500">Margen ${Number(p.margen) || 30}% · Emp. ${empaque}</span>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="ajustarStockInventario(${idx}, -1)" class="w-8 h-8 rounded-lg bg-rose-100 text-rose-900 font-bold text-sm">-</button>
+                <input type="number" min="0" step="1" value="${stock}" onchange="fijarStockInventario(${idx}, this.value)" class="w-16 border rounded-lg px-2 py-1 font-mono text-xs text-center font-bold bg-slate-50" />
+                <button type="button" onclick="ajustarStockInventario(${idx}, 1)" class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-900 font-bold text-sm">+</button>
+                <button type="button" onclick="quitarProductoDeInventario(${idx})" class="px-2.5 py-1.5 rounded-lg bg-rose-600 text-white font-semibold text-xs">Quitar</button>
+              </div>
             </div>
           </div>
         `;
       }).join('');
     }
+
+    /* Lupa para buscar un producto ya leído en la factura / lista activa */
+    function renderResultadosLupaFaltante() {
+      const q = (faltanteLupaFacturaInput.value || '').trim().toLowerCase();
+      const coincidencias = productos
+        .map((p, idx) => ({ p, idx }))
+        .filter(({ p }) => !q || String(p.nombre || '').toLowerCase().includes(q))
+        .slice(0, 8);
+
+      if (!coincidencias.length) {
+        faltanteResultadosLupa.innerHTML = `<div class="col-span-full text-[11px] text-slate-500 py-1">No hay productos en la lista actual que coincidan con "${escaparHtml(q)}". Puedes escribirlo manualmente abajo.</div>`;
+        return;
+      }
+
+      faltanteResultadosLupa.innerHTML = coincidencias.map(({ p, idx }) => {
+        const stock = obtenerStockActualProducto(p);
+        return `
+          <button type="button" onclick="cargarProductoDesdeFacturaEnFormulario(${idx})" class="text-left bg-slate-50 hover:bg-teal-100/80 border border-slate-200 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs transition">
+            <span class="font-semibold text-slate-900 break-words">${escaparHtml(p.nombre || `Producto #${idx + 1}`)}</span>
+            <span class="font-mono text-[11px] text-teal-900 shrink-0">Bs. ${(Number(p.costo) || 0).toFixed(2)} · ${stock} ud</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    window.cargarProductoDesdeFacturaEnFormulario = (idx) => {
+      const p = productos[idx];
+      if (!p) return;
+      faltanteNombre.value = p.nombre || '';
+      faltanteCant.value = Math.max(1, Number(p.cant) || 1);
+      faltanteCosto.value = Number(p.costo) || 0;
+      faltanteEmpaque.value = Math.max(1, Number(p.empaque) || 1);
+      const mVal = Number(p.margen) || 25;
+      faltanteMargen.value = [25, 30, 40].includes(mVal) ? String(mVal) : '25';
+      faltanteFecha.value = p.fecha || obtenerFechaUltimaFactura();
+      faltanteIva.checked = Boolean(p.iva);
+      faltanteIvaIncl.checked = Boolean(p.ivaIncluido);
+      estadoMsg.textContent = `Cargado "${p.nombre}" desde la factura en el formulario de Andrés. Revisa o ajusta y toca "+ Guardar / Actualizar en Inventario (A)".`;
+    };
+
+    faltanteLupaFacturaInput.addEventListener('input', renderResultadosLupaFaltante);
+    document.getElementById('btnLimpiarLupaFaltante').addEventListener('click', () => {
+      faltanteLupaFacturaInput.value = '';
+      renderResultadosLupaFaltante();
+      faltanteLupaFacturaInput.focus();
+    });
 
     window.ajustarStockInventario = (idx, delta) => {
       const p = productos[idx];
@@ -1428,17 +1509,17 @@
 
     document.getElementById('btnToggleFaltanteAndres').addEventListener('click', () => {
       formFaltanteAndres.classList.toggle('hidden');
-      formFaltanteAndres.classList.toggle('grid');
       if (!formFaltanteAndres.classList.contains('hidden')) {
         faltanteFecha.value = obtenerFechaUltimaFactura();
-        faltanteNombre.focus();
+        renderResultadosLupaFaltante();
+        faltanteLupaFacturaInput.focus();
       }
     });
 
     document.getElementById('btnGuardarFaltanteAndres').addEventListener('click', () => {
       const nombre = (faltanteNombre.value || '').trim();
       if (!nombre) {
-        estadoMsg.textContent = 'Escribe el nombre del producto faltante (por ejemplo, Harina PAN).';
+        estadoMsg.textContent = 'Escribe o busca en la lupa el nombre del producto (por ejemplo, Harina PAN).';
         faltanteNombre.focus();
         return;
       }
@@ -1451,19 +1532,38 @@
       const ivaIncluido = faltanteIvaIncl.checked;
       const iva = ivaIncluido ? false : faltanteIva.checked;
 
-      productos.push({
-        id: Date.now() + Math.random(),
-        nombre,
-        cant,
-        costo,
-        iva,
-        ivaIncluido,
-        empaque,
-        margen,
-        stockActual: cant * empaque,
-        vendidoHoy: 0,
-        fecha
-      });
+      const idxExistente = productos.findIndex(
+        p => String(p.nombre || '').trim().toLowerCase() === nombre.toLowerCase()
+      );
+
+      if (idxExistente >= 0) {
+        productos[idxExistente] = {
+          ...productos[idxExistente],
+          nombre,
+          cant,
+          costo,
+          empaque,
+          margen,
+          fecha,
+          iva,
+          ivaIncluido,
+          stockActual: cant * empaque
+        };
+      } else {
+        productos.push({
+          id: Date.now() + Math.random(),
+          nombre,
+          cant,
+          costo,
+          iva,
+          ivaIncluido,
+          empaque,
+          margen,
+          stockActual: cant * empaque,
+          vendidoHoy: 0,
+          fecha
+        });
+      }
 
       faltanteNombre.value = '';
       faltanteCosto.value = '';
@@ -1473,7 +1573,8 @@
       guardarEstado(false);
       render();
       renderInventario();
-      estadoMsg.textContent = `Agregado faltante de factura para Andrés: "${nombre}" (${cant * empaque} uds., fecha ${fecha}).`;
+      renderResultadosLupaFaltante();
+      estadoMsg.textContent = `Guardado para Andrés (A): "${nombre}" (${cant * empaque} uds., fecha ${fecha}) reflejado en inventario y ganancia mensual.`;
     });
 
     document.getElementById('btnSincronizarStockDesdeLista').addEventListener('click', () => {
@@ -1566,11 +1667,10 @@
         const c = calcularFila(p, tasaRed);
         const personaAuto = detectarPersonaPorProducto(p.nombre);
         const stock = obtenerStockActualProducto(p);
-        const nombreSafe = String(p.nombre || `Producto #${idx + 1}`).replace(/</g, '&lt;');
         return `
           <button type="button" onclick="seleccionarProductoLupa(${idx})" class="text-left bg-slate-50 hover:bg-emerald-100/70 border border-slate-200 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs transition">
             <div class="min-w-0 flex-1">
-              <div class="font-semibold text-slate-900 truncate">${nombreSafe}</div>
+              <div class="font-semibold text-slate-900 break-words">${escaparHtml(p.nombre || `Producto #${idx + 1}`)}</div>
               <div class="font-mono text-[11px] text-emerald-900">Bs. ${c.pvpNeto.toFixed(2)} · $${c.pvpUsd.toFixed(2)} · Stock: ${stock}</div>
             </div>
             <span class="px-1.5 py-0.5 rounded bg-white border font-mono font-bold text-[11px] shrink-0">${personaAuto}</span>
@@ -1657,16 +1757,16 @@
         totalBs += subBs;
         return `
           <div class="flex items-center justify-between gap-2 bg-white rounded-lg px-2 py-1 border border-emerald-200">
-            <div class="min-w-0 flex-1 truncate">
-              <span class="font-semibold">${it.cant}x ${String(it.nombre).replace(/</g, '&lt;')}</span>
+            <div class="min-w-0 flex-1 break-words">
+              <span class="font-semibold">${it.cant}x ${escaparHtml(it.nombre)}</span>
               <span class="font-mono text-[11px] text-slate-600 ml-1">(Bs. ${subBs.toFixed(2)})</span>
             </div>
-            <select onchange="cambiarPersonaDraft('${it.id}', this.value)" class="border rounded px-1.5 py-0.5 text-[11px] font-bold bg-slate-50">
+            <select onchange="cambiarPersonaDraft('${it.id}', this.value)" class="border rounded px-1.5 py-0.5 text-[11px] font-bold bg-slate-50 shrink-0">
               <option value="W" ${it.persona === 'W' ? 'selected' : ''}>W</option>
               <option value="Y" ${it.persona === 'Y' ? 'selected' : ''}>Y</option>
               <option value="A" ${it.persona === 'A' ? 'selected' : ''}>A</option>
             </select>
-            <button type="button" onclick="quitarItemDraft('${it.id}')" class="text-rose-600 font-bold px-1">×</button>
+            <button type="button" onclick="quitarItemDraft('${it.id}')" class="text-rose-600 font-bold px-1 shrink-0">×</button>
           </div>
         `;
       }).join('');
@@ -1862,7 +1962,7 @@
       });
 
       if (!entradasFiltradas.length) {
-        cuadernoListaDia.innerHTML = `<div class="bg-white rounded-xl p-3 border border-emerald-200 text-xs text-slate-500">No se encontró ningún cliente en el cuaderno con "${filtroClienteCuaderno.replace(/</g, '&lt;')}" en la fecha ${fechaSel}.</div>`;
+        cuadernoListaDia.innerHTML = `<div class="bg-white rounded-xl p-3 border border-emerald-200 text-xs text-slate-500">No se encontró ningún cliente en el cuaderno con "${escaparHtml(filtroClienteCuaderno)}" en la fecha ${fechaSel}.</div>`;
         return;
       }
 
@@ -1885,8 +1985,8 @@
           const pCod = ['W', 'Y', 'A'].includes(it.persona) ? it.persona : detectarPersonaPorProducto(it.nombre);
           return `
             <div class="flex items-center justify-between gap-2 py-1 border-b border-slate-100 last:border-b-0 text-xs">
-              <div class="min-w-0 flex-1">
-                <span class="font-semibold text-slate-900">${it.cant}x ${String(it.nombre).replace(/</g, '&lt;')}</span>
+              <div class="min-w-0 flex-1 break-words">
+                <span class="font-semibold text-slate-900">${it.cant}x ${escaparHtml(it.nombre)}</span>
                 <span class="font-mono text-[11px] text-slate-600 ml-1">· Bs. ${sub.toFixed(2)} ($${(sub / tasaBcv).toFixed(2)})</span>
               </div>
               <select onchange="cambiarPersonaItemCuaderno('${ent.id}', '${it.id}', this.value)" title="Cambiar responsable W / Y / A" class="border rounded px-1.5 py-0.5 text-[11px] font-bold bg-slate-50 shrink-0">
@@ -1902,7 +2002,7 @@
           <div class="bg-white rounded-xl p-3 border border-emerald-200 space-y-2 shadow-sm">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2">
-                <span class="font-bold text-sm text-slate-900">${String(ent.cliente || 'Cliente').replace(/</g, '&lt;')}</span>
+                <span class="font-bold text-sm text-slate-900">${escaparHtml(ent.cliente || 'Cliente')}</span>
                 ${badgePago}
               </div>
               <div class="flex items-center gap-2">
@@ -2297,9 +2397,8 @@
       const opciones = ['<option value="">-- Selecciona un producto de tu lista --</option>'];
       productos.forEach((p, idx) => {
         const c = calcularFila(p, tasaRed);
-        const nombreSafe = String(p.nombre || `Producto #${idx + 1}`).replace(/</g, '&lt;');
         opciones.push(
-          `<option value="${idx}">${nombreSafe} — $${c.pvpUsd.toFixed(2)} | Bs. ${c.pvpNeto.toFixed(2)} (Red.)</option>`
+          `<option value="${idx}">${escaparHtml(p.nombre || `Producto #${idx + 1}`)} — $${c.pvpUsd.toFixed(2)} | Bs. ${c.pvpNeto.toFixed(2)} (Red.)</option>`
         );
       });
       deudaProductoSelect.innerHTML = opciones.join('');
@@ -2309,7 +2408,7 @@
 
       const clientesUnicos = [...new Set(deudas.map(d => d.cliente.trim()).filter(Boolean))];
       document.getElementById('clientesDeudaList').innerHTML = clientesUnicos
-        .map(c => `<option value="${c.replace(/"/g, '&quot;')}">`)
+        .map(c => `<option value="${escaparHtml(c)}">`)
         .join('');
     }
 
@@ -2503,7 +2602,7 @@
       });
 
       if (!deudasFiltradas.length) {
-        cont.innerHTML = `<div class="bg-white rounded-xl p-3 border border-rose-200 text-xs text-slate-500">No se encontró ningún cliente a crédito con "${filtroClienteDeuda.replace(/</g, '&lt;')}".</div>`;
+        cont.innerHTML = `<div class="bg-white rounded-xl p-3 border border-rose-200 text-xs text-slate-500">No se encontró ningún cliente a crédito con "${escaparHtml(filtroClienteDeuda)}".</div>`;
         return;
       }
 
@@ -2518,14 +2617,14 @@
           const subUsd = Number(it.subtotalUsd) || 0;
           return `
             <div class="flex items-center justify-between gap-2 py-1 border-b border-slate-100 last:border-b-0 text-[11px]">
-              <div class="min-w-0 flex-1">
-                <span class="font-semibold text-slate-800">${it.cant}x ${String(it.producto).replace(/</g, '&lt;')}</span>
+              <div class="min-w-0 flex-1 break-words">
+                <span class="font-semibold text-slate-800">${it.cant}x ${escaparHtml(it.producto)}</span>
                 <span class="text-slate-400 font-mono ml-1">(${it.fecha})</span>
               </div>
               <div class="font-mono text-right shrink-0 text-slate-700">
                 $${subUsd.toFixed(2)} · Bs.${(subUsd * tasaBcv).toFixed(2)} BCV · Bs.${(subUsd * tasaRed).toFixed(2)} Red.
               </div>
-              <button type="button" onclick="quitarItemDeuda('${reg.id}', '${it.id}')" class="text-rose-600 font-bold px-1">×</button>
+              <button type="button" onclick="quitarItemDeuda('${reg.id}', '${it.id}')" class="text-rose-600 font-bold px-1 shrink-0">×</button>
             </div>
           `;
         }).join('');
@@ -2534,7 +2633,7 @@
           <div class="bg-white rounded-xl p-3 border border-rose-200 space-y-2 shadow-sm">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <div class="font-bold text-sm text-slate-900">${String(reg.cliente).replace(/</g, '&lt;')}</div>
+                <div class="font-bold text-sm text-slate-900">${escaparHtml(reg.cliente)}</div>
                 <div class="text-[11px] text-slate-500">${reg.items.length} ítem(s) a crédito ${abonosUsd > 0 ? `· Abonado: $${abonosUsd.toFixed(2)}` : ''}</div>
               </div>
               <div class="flex flex-wrap gap-1.5">
@@ -2791,7 +2890,7 @@
         .filter(({ p }) => !filtroVentaDia || String(p.nombre || '').toLowerCase().includes(filtroVentaDia));
 
       if (!filtrados.length) {
-        listaVentasEl.innerHTML = `<div class="text-xs text-slate-500 bg-white rounded-xl p-3 border">No se encontraron productos con "${filtroVentaDia.replace(/</g, '&lt;')}".</div>`;
+        listaVentasEl.innerHTML = `<div class="text-xs text-slate-500 bg-white rounded-xl p-3 border">No se encontraron productos con "${escaparHtml(filtroVentaDia)}".</div>`;
         actualizarTotalesDia();
         return;
       }
@@ -2808,7 +2907,7 @@
         return `
           <div class="bg-white rounded-xl p-2.5 border border-cyan-200 flex items-center justify-between gap-2 text-xs">
             <div class="min-w-0 flex-1">
-              <div class="font-semibold text-slate-900 truncate">${String(p.nombre || 'Producto').replace(/</g, '&lt;')}</div>
+              <div class="font-semibold text-slate-900 break-words">${escaparHtml(p.nombre || 'Producto')}</div>
               <div class="text-[11px] text-slate-500 font-mono">PVP: Bs. ${c.pvpNeto.toFixed(2)} · Gan/ud: Bs. ${ganUnit.toFixed(2)}</div>
             </div>
             <div class="flex items-center gap-2 shrink-0">
@@ -2984,10 +3083,10 @@
         return `
           <div class="bg-white rounded-xl p-2.5 border border-slate-200 flex items-center justify-between gap-2">
             <div class="space-y-0.5">
-              <div class="flex items-center gap-2">
-                <span class="font-mono font-bold text-slate-800">${String(h.fecha || '').replace(/</g, '&lt;')}</span>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-mono font-bold text-slate-800">${escaparHtml(h.fecha || '')}</span>
                 ${badge}
-                <span class="font-semibold text-slate-900">${String(h.titulo || '').replace(/</g, '&lt;')}</span>
+                <span class="font-semibold text-slate-900">${escaparHtml(h.titulo || '')}</span>
               </div>
               <div class="font-mono text-[11px] text-slate-600">
                 Costo: Bs. ${(Number(h.costoBs) || 0).toFixed(2)} ($${costoUsd.toFixed(2)}) · Ganancia: Bs. ${(Number(h.gananciaBs) || 0).toFixed(2)} ($${ganUsd.toFixed(2)})
@@ -3009,13 +3108,14 @@
 
     function actualizarResumenMensual() {
       const mesSel = mesResumenInput.value || mesActualIso();
+      const verTodo = filtroPeriodoAndresSelect.value === 'todos';
       const tasaBcv = Math.max(0.01, parseFloat(tasaBcvInput.value) || 1);
 
       const productosAndresMes = productos.filter(p =>
-        esProductoDeAndres(p) && (p.fecha || fechaHoyIso()).startsWith(mesSel)
+        esProductoDeAndres(p) && (verTodo || !(p.fecha) || String(p.fecha).startsWith(mesSel))
       );
       const invMes = calcularValorInventarioAndres(productosAndresMes);
-      const consumoMesAndresBs = obtenerConsumoDescontadoMesAndres(mesSel);
+      const consumoMesAndresBs = obtenerConsumoDescontadoMesAndres(mesSel, verTodo);
 
       const ganRedBs = Math.max(0, invMes.red.gananciaBs - consumoMesAndresBs);
       const ganBcvBs = Math.max(0, invMes.bcv.gananciaBs - consumoMesAndresBs);
@@ -3039,6 +3139,10 @@
     }
 
     mesResumenInput.addEventListener('change', () => {
+      actualizarResumenMensual();
+      renderInventario();
+    });
+    filtroPeriodoAndresSelect.addEventListener('change', () => {
       actualizarResumenMensual();
       renderInventario();
     });
@@ -3098,7 +3202,7 @@
     function cargarEstado() {
       try {
         googleClientIdInput.value = localStorage.getItem('bodega_google_client_id') || '';
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('bodega_estado_v35') || localStorage.getItem('bodega_estado_v34') || localStorage.getItem('bodega_estado_v33') || localStorage.getItem('bodega_estado_v32') || localStorage.getItem('bodega_estado_v31') || localStorage.getItem('bodega_estado_v30') || localStorage.getItem('bodega_estado_v29') || localStorage.getItem('bodega_estado_v28') || localStorage.getItem('bodega_estado_v27') || localStorage.getItem('bodega_estado_v26') || localStorage.getItem('bodega_estado_v25') || localStorage.getItem('bodega_estado_v24') || localStorage.getItem('bodega_estado_v23') || localStorage.getItem('bodega_estado_v22') || localStorage.getItem('bodega_estado_v21') || localStorage.getItem('bodega_estado_v20');
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('bodega_estado_v36') || localStorage.getItem('bodega_estado_v35') || localStorage.getItem('bodega_estado_v34') || localStorage.getItem('bodega_estado_v33') || localStorage.getItem('bodega_estado_v32') || localStorage.getItem('bodega_estado_v31') || localStorage.getItem('bodega_estado_v30') || localStorage.getItem('bodega_estado_v29') || localStorage.getItem('bodega_estado_v28') || localStorage.getItem('bodega_estado_v27') || localStorage.getItem('bodega_estado_v26') || localStorage.getItem('bodega_estado_v25') || localStorage.getItem('bodega_estado_v24') || localStorage.getItem('bodega_estado_v23') || localStorage.getItem('bodega_estado_v22') || localStorage.getItem('bodega_estado_v21') || localStorage.getItem('bodega_estado_v20');
         const keyRespaldo = localStorage.getItem('bodega_gemini_key') || '';
         if (!raw) {
           apiKeyInput.value = keyRespaldo;
@@ -3411,7 +3515,7 @@
             <div class="border border-slate-200 rounded-xl p-2 bg-slate-50 flex flex-col justify-between gap-2">
               <div>
                 <div class="flex items-center justify-between gap-1 mb-1">
-                  <span class="text-[11px] font-bold text-slate-700 truncate">Factura #${idx + 1}: ${String(f.etiqueta || '').replace(/</g, '&lt;')}</span>
+                  <span class="text-[11px] font-bold text-slate-700 truncate">Factura #${idx + 1}: ${escaparHtml(f.etiqueta || '')}</span>
                   <button type="button" onclick="quitarFactura(${idx})" class="text-[11px] text-rose-600 font-semibold shrink-0">Quitar</button>
                 </div>
                 <input type="date" value="${f.fecha || fechaHoyIso()}" onchange="updFechaFactura(${idx}, this.value)" class="w-full border rounded px-1.5 py-0.5 text-[11px] font-mono bg-white mb-1.5" />
@@ -3429,7 +3533,8 @@
 
     window.updFechaFactura = (idx, nuevaFecha) => {
       if (facturas[idx]) {
-        facturas[idx].fecha = nuevaFecha || fechaHoyIso();
+        const fechaVal = nuevaFecha || fechaHoyIso();
+        facturas[idx].fecha = fechaVal;
         guardarEstadoLocalSolo(true);
       }
     };
@@ -3956,6 +4061,7 @@
       actualizarResumenGeneral();
       actualizarSelectorProductosDeuda();
       renderInventario();
+      renderResultadosLupaFaltante();
       renderResultadosLupaCuaderno();
       renderResultadosLupaConsumo();
       renderConsumoDia();
@@ -3980,6 +4086,7 @@
       actualizarResumenGeneral();
       actualizarSelectorProductosDeuda();
       renderInventario();
+      renderResultadosLupaFaltante();
       renderResultadosLupaCuaderno();
       renderResultadosLupaConsumo();
 
@@ -3990,7 +4097,7 @@
 
       const visibles = obtenerProductosFiltrados();
       if (!visibles.length) {
-        listaEl.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-sm text-slate-500 border border-emerald-100">No se encontraron productos con "${filtroBusqueda.replace(/</g, '&lt;')}".</div>`;
+        listaEl.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-sm text-slate-500 border border-emerald-100">No se encontraron productos con "${escaparHtml(filtroBusqueda)}".</div>`;
         return;
       }
 
@@ -3999,7 +4106,7 @@
         return `
           <div class="bg-white rounded-2xl p-4 shadow border border-emerald-100 space-y-2">
             <div class="flex flex-wrap justify-between items-center gap-2">
-              <input placeholder="Nombre y detalles del producto" value="${String(p.nombre || '').replace(/"/g, '&quot;')}" onchange="upd(${i}, 'nombre', this.value, false)" class="font-semibold border-b flex-1 min-w-[180px] py-1" />
+              <input placeholder="Nombre y detalles del producto" value="${escaparHtml(p.nombre || '')}" onchange="upd(${i}, 'nombre', this.value, false)" class="font-semibold border-b flex-1 min-w-[180px] py-1" />
               <div class="flex items-center gap-2">
                 <input type="date" value="${p.fecha || fechaHoyIso()}" onchange="upd(${i}, 'fecha', this.value || fechaHoyIso(), true)" class="border rounded px-2 py-0.5 text-xs font-mono text-slate-600" />
                 <button onclick="delProd(${i})" class="text-xs text-red-600 font-semibold">Quitar</button>
@@ -4088,6 +4195,7 @@
     renderPreview();
     render();
     renderInventario();
+    renderResultadosLupaFaltante();
     renderResultadosLupaConsumo();
     renderConsumoDia();
     actualizarVistaPreviaConsumo();
