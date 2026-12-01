@@ -3,15 +3,68 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Calculadora de Facturas y PVP - Bodega</title>
+  <title>Calculadora de Facturas y PVP - Bodega 🎄</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    .navidad-guirnalda {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 6px 10px 2px;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.28);
+      margin-bottom: 8px;
+    }
+    .bombillo {
+      width: 10px;
+      height: 14px;
+      border-radius: 999px;
+      animation: parpadeoNavidad 1.8s infinite alternate;
+      box-shadow: 0 0 8px currentColor;
+    }
+    .bombillo:nth-child(4n+1) { background: #fde047; color: #fde047; animation-delay: 0s; }
+    .bombillo:nth-child(4n+2) { background: #fb7185; color: #fb7185; animation-delay: 0.35s; }
+    .bombillo:nth-child(4n+3) { background: #38bdf8; color: #38bdf8; animation-delay: 0.7s; }
+    .bombillo:nth-child(4n+4) { background: #86efac; color: #86efac; animation-delay: 1.05s; }
+    @keyframes parpadeoNavidad {
+      0% { opacity: 0.45; transform: scale(0.92); }
+      100% { opacity: 1; transform: scale(1.12); }
+    }
+    body.sin-navidad .navidad-guirnalda,
+    body.sin-navidad .navidad-badge {
+      display: none !important;
+    }
+  </style>
 </head>
 <body class="bg-emerald-50 text-slate-900 min-h-screen p-3 sm:p-6">
   <div class="max-w-4xl mx-auto space-y-4">
-    <header class="bg-emerald-800 text-white rounded-2xl p-4 shadow">
-      <h1 class="text-xl font-bold">Calculadora de Facturas y PVP - Bodega</h1>
-      <p class="text-xs text-emerald-100 mt-1">Sincronización Google Drive · Inventario · Consumo Interno · Cuaderno Diario (W / Y / A) · Deudas · IA Gemini</p>
+    <header class="bg-gradient-to-r from-emerald-900 via-emerald-800 to-red-900 text-white rounded-2xl p-4 shadow-md border border-amber-300/40">
+      <div class="navidad-guirnalda" aria-hidden="true">
+        <span class="bombillo"></span>
+        <span class="bombillo"></span>
+        <span class="bombillo"></span>
+        <span class="bombillo"></span>
+        <span class="bombillo"></span>
+        <span class="bombillo"></span>
+        <span class="bombillo"></span>
+        <span class="bombillo"></span>
+        <span class="bombillo"></span>
+        <span class="bombillo"></span>
+      </div>
+      <div class="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-xl font-bold">Calculadora de Facturas y PVP - Bodega</h1>
+            <span class="navidad-badge px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-600/90 text-amber-100 border border-amber-300/60">
+              🎄 ¡Feliz Navidad! ❄️
+            </span>
+          </div>
+          <p class="text-xs text-emerald-100 mt-1">Sincronización Google Drive · Inventario Mensual (Andrés) · Consumo Interno · Cuaderno Diario (W / Y / A) · Créditos · IA Gemini</p>
+        </div>
+        <button id="btnToggleNavidad" type="button" class="px-2.5 py-1 bg-white/15 hover:bg-white/25 text-amber-100 border border-amber-200/40 rounded-lg text-[11px] font-semibold">
+          🎄 Adornos: ON
+        </button>
+      </div>
     </header>
 
     <!-- Panel de Sincronización con Google Drive -->
@@ -19,7 +72,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-xs font-bold text-blue-950 uppercase">Sincronización Automática con Google Drive</h2>
-          <p class="text-[11px] text-slate-600">Inicia sesión con tu Gmail para guardar y sincronizar tasas, inventario, consumos, lista, cuaderno, historial y deudas entre teléfono y tablet.</p>
+          <p class="text-[11px] text-slate-600">Inicia sesión con tu Gmail para guardar y sincronizar tasas, inventario, consumos, lista, cuaderno, historial y créditos entre teléfono y tablet.</p>
         </div>
         <span id="driveSyncBadge" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700">
           Sin conectar a Drive
@@ -67,63 +120,83 @@
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2 pt-1">
-        <button id="btnToggleInventario" type="button" class="px-3 py-2 bg-teal-800 text-white rounded-xl text-sm font-semibold">
-          Inventario / Stock Total
-        </button>
-        <button id="btnToggleConsumo" type="button" class="px-3 py-2 bg-amber-700 text-white rounded-xl text-sm font-semibold">
-          Salida / Consumo Interno
-        </button>
-        <button id="btnToggleCuaderno" type="button" class="px-3 py-2 bg-emerald-900 text-white rounded-xl text-sm font-semibold">
-          Cuaderno Diario (W / Y / A)
-        </button>
-        <button id="btnCamara" type="button" class="px-3 py-2 bg-emerald-800 text-white rounded-xl text-sm font-semibold">
-          Tomar Foto
-        </button>
-        <input id="camaraNativaInput" type="file" accept="image/*" capture="environment" class="hidden" />
-        <label class="px-3 py-2 bg-emerald-700 text-white rounded-xl text-sm font-semibold cursor-pointer">
-          + Agregar Foto / Galería
-          <input id="fotoInput" type="file" accept="image/*" multiple class="hidden" />
-        </label>
-        <button id="btnLeerIa" type="button" class="px-3 py-2 bg-slate-800 text-white rounded-xl text-sm font-semibold">
-          Leer Factura(s) con IA
-        </button>
-        <button id="btnCancelarIa" type="button" class="hidden px-3 py-2 bg-rose-600 text-white rounded-xl text-sm font-semibold">
-          Cancelar Lectura
-        </button>
-        <button id="btnQuitarFotos" type="button" class="hidden px-3 py-2 bg-rose-100 text-rose-800 rounded-xl text-sm font-semibold">
-          Quitar Fotos
-        </button>
-        <button id="btnAgregar" type="button" class="px-3 py-2 bg-emerald-100 text-emerald-900 rounded-xl text-sm font-semibold">
-          + Agregar Producto
-        </button>
-        <button id="btnDictar" type="button" class="px-3 py-2 bg-indigo-700 text-white rounded-xl text-sm font-semibold">
-          Dictar Producto
-        </button>
-        <button id="btnToggleDeudas" type="button" class="px-3 py-2 bg-rose-700 text-white rounded-xl text-sm font-semibold">
-          Deudas / Fiados
-        </button>
-        <button id="btnToggleInversa" type="button" class="px-3 py-2 bg-amber-600 text-white rounded-xl text-sm font-semibold">
-          Estimar Costo Viejo
-        </button>
-        <button id="btnToggleVentasDia" type="button" class="px-3 py-2 bg-cyan-700 text-white rounded-xl text-sm font-semibold">
-          Ganancia del Día (Ventas)
-        </button>
-        <button id="btnToggleHistorial" type="button" class="px-3 py-2 bg-slate-700 text-white rounded-xl text-sm font-semibold">
-          Historial y Respaldo
-        </button>
-        <button id="btnCompartirWhatsapp" type="button" class="px-3 py-2 bg-green-600 text-white rounded-xl text-sm font-semibold">
-          Compartir WhatsApp
-        </button>
-        <button id="btnCopiarWhatsapp" type="button" class="px-3 py-2 bg-teal-700 text-white rounded-xl text-sm font-semibold">
-          Copiar Lista
-        </button>
-        <button id="btnLimpiarTodo" type="button" class="px-3 py-2 bg-amber-100 text-amber-900 rounded-xl text-sm font-semibold">
-          Limpiar Lista Actual
-        </button>
+      <!-- Botonera Organizada por Grupos -->
+      <div class="space-y-2.5 pt-1">
+        <div class="bg-slate-50/90 border border-slate-200 rounded-xl p-2.5 space-y-1.5">
+          <div class="text-[10px] font-bold uppercase tracking-wide text-slate-500">Gestión Diaria, Inventario y Créditos</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="btnToggleCuaderno" type="button" class="px-3 py-1.5 bg-emerald-900 text-white rounded-xl text-xs font-semibold">
+              Cuaderno Diario (W / Y / A)
+            </button>
+            <button id="btnToggleDeudas" type="button" class="px-3 py-1.5 bg-rose-700 text-white rounded-xl text-xs font-semibold">
+              Deudas / Créditos
+            </button>
+            <button id="btnToggleInventario" type="button" class="px-3 py-1.5 bg-teal-800 text-white rounded-xl text-xs font-semibold">
+              Inventario Mensual (Andrés)
+            </button>
+            <button id="btnToggleConsumo" type="button" class="px-3 py-1.5 bg-amber-700 text-white rounded-xl text-xs font-semibold">
+              Consumo Interno
+            </button>
+            <button id="btnToggleVentasDia" type="button" class="px-3 py-1.5 bg-cyan-700 text-white rounded-xl text-xs font-semibold">
+              Ganancia del Día
+            </button>
+            <button id="btnToggleInversa" type="button" class="px-3 py-1.5 bg-amber-600 text-white rounded-xl text-xs font-semibold">
+              Estimar Costo Viejo
+            </button>
+            <button id="btnToggleHistorial" type="button" class="px-3 py-1.5 bg-slate-700 text-white rounded-xl text-xs font-semibold">
+              Historial y Respaldo
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-2.5 space-y-1.5">
+            <div class="text-[10px] font-bold uppercase tracking-wide text-emerald-900">Facturas y Carga de Productos</div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="btnCamara" type="button" class="px-2.5 py-1.5 bg-emerald-800 text-white rounded-xl text-xs font-semibold">
+                Tomar Foto
+              </button>
+              <input id="camaraNativaInput" type="file" accept="image/*" capture="environment" class="hidden" />
+              <label class="px-2.5 py-1.5 bg-emerald-700 text-white rounded-xl text-xs font-semibold cursor-pointer">
+                + Foto / Galería
+                <input id="fotoInput" type="file" accept="image/*" multiple class="hidden" />
+              </label>
+              <button id="btnLeerIa" type="button" class="px-2.5 py-1.5 bg-slate-800 text-white rounded-xl text-xs font-semibold">
+                Leer con IA
+              </button>
+              <button id="btnAgregar" type="button" class="px-2.5 py-1.5 bg-emerald-100 text-emerald-950 border border-emerald-300 rounded-xl text-xs font-semibold">
+                + Producto
+              </button>
+              <button id="btnDictar" type="button" class="px-2.5 py-1.5 bg-indigo-700 text-white rounded-xl text-xs font-semibold">
+                Dictar Voz
+              </button>
+              <button id="btnCancelarIa" type="button" class="hidden px-2.5 py-1.5 bg-rose-600 text-white rounded-xl text-xs font-semibold">
+                Cancelar Lectura
+              </button>
+              <button id="btnQuitarFotos" type="button" class="hidden px-2.5 py-1.5 bg-rose-100 text-rose-800 rounded-xl text-xs font-semibold">
+                Quitar Fotos
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-teal-50/70 border border-teal-200 rounded-xl p-2.5 space-y-1.5">
+            <div class="text-[10px] font-bold uppercase tracking-wide text-teal-900">Compartir y Limpiar Lista</div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="btnCompartirWhatsapp" type="button" class="px-2.5 py-1.5 bg-green-600 text-white rounded-xl text-xs font-semibold">
+                Compartir WhatsApp
+              </button>
+              <button id="btnCopiarWhatsapp" type="button" class="px-2.5 py-1.5 bg-teal-700 text-white rounded-xl text-xs font-semibold">
+                Copiar Lista
+              </button>
+              <button id="btnLimpiarTodo" type="button" class="px-2.5 py-1.5 bg-amber-100 text-amber-950 border border-amber-300 rounded-xl text-xs font-semibold">
+                Limpiar Lista Actual
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <!-- MÓDULO DE SALIDA / CONSUMO INTERNO (CERO GANANCIA, LUPA Y DESCUENTO DIARIO/MENSUAL) -->
+      <!-- MÓDULO DE SALIDA / CONSUMO INTERNO -->
       <div id="consumoBox" class="hidden bg-amber-50/90 border border-amber-300 rounded-2xl p-3.5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -176,7 +249,6 @@
           </div>
         </div>
 
-        <!-- Totales descontados por consumo interno -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
           <div class="bg-white rounded-xl p-2.5 border border-amber-300">
             <div class="text-amber-900 font-semibold">Ganancia Descontada Hoy (Consumo Interno)</div>
@@ -188,16 +260,15 @@
           </div>
         </div>
 
-        <!-- Historial de consumos internos de la fecha -->
         <div id="consumoListaDia" class="space-y-1.5 max-h-64 overflow-y-auto pr-1"></div>
       </div>
 
-      <!-- MÓDULO DE INVENTARIO / STOCK TOTAL -->
+      <!-- MÓDULO DE INVENTARIO MENSUAL (EXCLUSIVO MERCANCÍA DE ANDRÉS) -->
       <div id="inventarioBox" class="bg-teal-50/90 border border-teal-300 rounded-2xl p-3.5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-xs font-bold text-teal-950 uppercase">Inventario General y Valor del Stock</h2>
-            <p class="text-[11px] text-teal-900">Controla las cantidades disponibles, ajusta entradas/salidas manuales y mira cuánto vale todo tu stock.</p>
+            <h2 class="text-xs font-bold text-teal-950 uppercase">Inventario Mensual — Mercancía de Andrés (A)</h2>
+            <p class="text-[11px] text-teal-900">Calcula el total en Bs. a tasa BCV, en dólares y la ganancia sobre los productos de <strong>Andrés</strong> (víveres, chucherías y su rubro). Excluye refrescos y helados.</p>
           </div>
           <div class="flex items-center gap-2">
             <button id="btnSincronizarStockDesdeLista" type="button" class="px-2.5 py-1 bg-teal-700 text-white rounded-lg text-[11px] font-semibold">
@@ -207,49 +278,45 @@
           </div>
         </div>
 
-        <!-- Opción de vinculación con el cuaderno diario -->
         <div class="bg-white rounded-xl p-2.5 border border-teal-200 flex flex-wrap items-center justify-between gap-2 text-xs">
           <label class="flex items-center gap-2 font-medium text-slate-800 cursor-pointer">
             <input id="invAutoDescuentoCuaderno" type="checkbox" checked />
             <span>Descontar automáticamente del stock cuando se anote una salida en el Cuaderno Diario</span>
           </label>
-          <span class="text-[11px] text-slate-500">Si no usas el cuaderno a diario, puedes ajustar cada cantidad aquí con <strong>-</strong> y <strong>+</strong>.</span>
+          <span class="text-[11px] text-slate-500">Solo los productos de <strong>Andrés (A)</strong> entran al total mensual de inventario.</span>
         </div>
 
-        <!-- 4 Tarjetas de Totales Completos del Inventario -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
           <div class="bg-white rounded-xl p-2.5 border border-teal-200">
-            <div class="text-slate-500 font-semibold">Total Unidades en Stock</div>
+            <div class="text-slate-500 font-semibold">Mercancía de Andrés</div>
             <div id="invTotalUnidades" class="font-mono font-bold text-base text-teal-950 mt-0.5">0 uds.</div>
-            <div id="invTotalProductosDistintos" class="text-[11px] text-slate-500">0 productos</div>
+            <div id="invTotalProductosDistintos" class="text-[11px] text-slate-500">0 productos (A)</div>
           </div>
           <div class="bg-white rounded-xl p-2.5 border border-emerald-300">
-            <div class="text-emerald-800 font-semibold">Total Stock (Bs. Redondeada)</div>
+            <div class="text-emerald-800 font-semibold">Total Inventario (Bs. BCV)</div>
             <div id="invTotalVentaBsRed" class="font-mono font-bold text-base text-emerald-950 mt-0.5">Bs. 0.00</div>
-            <div class="text-[11px] text-emerald-700">Valor total a PVP Neto</div>
+            <div id="invTotalCostoBsBcv" class="font-mono text-[11px] text-emerald-700">Costo BCV: Bs. 0.00</div>
           </div>
           <div class="bg-white rounded-xl p-2.5 border border-blue-200">
-            <div class="text-blue-800 font-semibold">Total Stock ($ Tasa BCV)</div>
+            <div class="text-blue-800 font-semibold">Total Inventario ($ BCV)</div>
             <div id="invTotalVentaUsdBcv" class="font-mono font-bold text-base text-blue-950 mt-0.5">$0.00</div>
             <div id="invTotalCostoUsdBcv" class="font-mono text-[11px] text-slate-500">Costo: $0.00</div>
           </div>
           <div class="bg-amber-50 rounded-xl p-2.5 border border-amber-300">
-            <div class="text-amber-900 font-semibold">Ganancia si se Vende Todo</div>
+            <div class="text-amber-900 font-semibold">Ganancia Total del Mes</div>
             <div id="invTotalGananciaBs" class="font-mono font-bold text-base text-amber-950 mt-0.5">Bs. 0.00</div>
             <div id="invTotalGananciaUsd" class="font-mono text-[11px] text-amber-900">$0.00 (BCV)</div>
           </div>
         </div>
 
-        <!-- Lupa del Inventario -->
         <div class="flex items-center gap-2 bg-white border border-teal-300 rounded-xl px-3 py-1.5">
           <span class="text-sm select-none" aria-hidden="true">🔍</span>
-          <input id="invBuscadorInput" type="search" placeholder="Buscar producto en inventario por nombre..." class="flex-1 bg-transparent text-sm focus:outline-none" />
+          <input id="invBuscadorInput" type="search" placeholder="Buscar producto de Andrés en inventario..." class="flex-1 bg-transparent text-sm focus:outline-none" />
           <button id="btnLimpiarBuscarInv" type="button" class="text-xs font-semibold text-teal-800 px-2 py-0.5 rounded hover:bg-teal-50">
             Limpiar
           </button>
         </div>
 
-        <!-- Listado de productos con existencias y valor por renglón -->
         <div id="listaInventarioEl" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div>
       </div>
 
@@ -257,7 +324,7 @@
       <div id="cuadernoBox" class="hidden bg-emerald-50/80 border border-emerald-200 rounded-2xl p-3.5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-xs font-bold text-emerald-950 uppercase">Cuaderno Diario de Ventas y Fiados</h2>
+            <h2 class="text-xs font-bold text-emerald-950 uppercase">Cuaderno Diario de Ventas y Créditos</h2>
             <p class="text-[11px] text-emerald-900">Anota cliente, busca productos con la lupa, elige pago y revisa totales y desglose de <strong>W</strong>aldo, <strong>Y</strong>nes y <strong>A</strong>ndrés.</p>
           </div>
           <div class="flex items-center gap-2">
@@ -266,7 +333,6 @@
           </div>
         </div>
 
-        <!-- Formulario rápido de anotación -->
         <div class="bg-white rounded-xl p-3 border border-emerald-200 space-y-2.5 text-sm">
           <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
             <div class="sm:col-span-4">
@@ -279,7 +345,7 @@
                 <option value="efectivo">Efectivo</option>
                 <option value="punto">Punto (con número en círculo)</option>
                 <option value="pago_movil">Pago Móvil</option>
-                <option value="fiado">Fiado</option>
+                <option value="credito">Crédito</option>
               </select>
             </div>
             <div class="sm:col-span-4">
@@ -288,7 +354,6 @@
             </div>
           </div>
 
-          <!-- Lupa para buscar y seleccionar producto(s) -->
           <div class="space-y-1.5">
             <label class="block text-xs text-slate-600">Buscar y seleccionar producto(s) con la lupa</label>
             <div class="flex items-center gap-2 bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5">
@@ -301,7 +366,6 @@
             <div id="cuadernoResultadosLupa" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-40 overflow-y-auto pt-1"></div>
           </div>
 
-          <!-- Carrito / productos seleccionados para esta anotación -->
           <div class="bg-emerald-50/60 border border-emerald-200 rounded-xl p-2.5 space-y-2">
             <div class="flex items-center justify-between text-xs font-semibold text-emerald-950">
               <span>Productos en esta anotación:</span>
@@ -311,7 +375,6 @@
               <div class="text-slate-500">Selecciona uno o más productos con la lupa o agrega un ítem manual abajo.</div>
             </div>
 
-            <!-- Entrada manual rápida si no está en la lista -->
             <div class="grid grid-cols-1 sm:grid-cols-12 gap-1.5 pt-1 border-t border-emerald-200/80">
               <div class="sm:col-span-5">
                 <input id="cuadernoManualNombre" type="text" placeholder="Ítem manual (si no está en la lista)" class="w-full border rounded-lg px-2 py-1 text-xs bg-white" />
@@ -342,7 +405,6 @@
           </div>
         </div>
 
-        <!-- Totales por Método de Pago en Bs. y $ -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
           <div class="bg-white rounded-xl p-2.5 border border-emerald-200">
             <div class="text-slate-500 font-semibold">Efectivo</div>
@@ -360,13 +422,12 @@
             <div id="diaPagoMovilUsd" class="font-mono text-[11px] text-indigo-800">$0.00</div>
           </div>
           <div class="bg-white rounded-xl p-2.5 border border-rose-200">
-            <div class="text-rose-800 font-semibold">Fiados</div>
-            <div id="diaPagoFiadoBs" class="font-mono font-bold text-sm text-rose-950">Bs. 0.00</div>
-            <div id="diaPagoFiadoUsd" class="font-mono text-[11px] text-rose-800">$0.00</div>
+            <div class="text-rose-800 font-semibold">Créditos</div>
+            <div id="diaPagoCreditoBs" class="font-mono font-bold text-sm text-rose-950">Bs. 0.00</div>
+            <div id="diaPagoCreditoUsd" class="font-mono text-[11px] text-rose-800">$0.00</div>
           </div>
         </div>
 
-        <!-- Desglose por persona: Waldo (W), Ynes (Y) y Andrés (A) -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
           <div class="bg-amber-50 rounded-xl p-2.5 border border-amber-300">
             <div class="font-bold text-amber-950">Waldo (W) — Helados</div>
@@ -385,15 +446,24 @@
           </div>
         </div>
 
+        <!-- Lupa para buscar cliente en el Cuaderno Diario -->
+        <div class="flex items-center gap-2 bg-white border border-emerald-300 rounded-xl px-3 py-1.5">
+          <span class="text-sm select-none" aria-hidden="true">🔍</span>
+          <input id="cuadernoBuscarClienteInput" type="search" placeholder="Buscar cliente en el libro diario..." class="flex-1 bg-transparent text-sm focus:outline-none" />
+          <button id="btnLimpiarBuscarClienteCuaderno" type="button" class="text-xs font-semibold text-emerald-800 px-2 py-0.5 rounded hover:bg-emerald-50">
+            Limpiar
+          </button>
+        </div>
+
         <!-- Filas anotadas del día -->
         <div id="cuadernoListaDia" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div>
       </div>
 
-      <!-- Módulo de Deudas / Fiados de Clientes -->
+      <!-- Módulo de Deudas / Créditos de Clientes -->
       <div id="deudasBox" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-3.5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-xs font-bold text-rose-950 uppercase">Control de Deudas y Fiados de Clientes</h2>
+            <h2 class="text-xs font-bold text-rose-950 uppercase">Control de Deudas y Créditos de Clientes</h2>
             <p class="text-[11px] text-rose-900">Anota el cliente y elige un producto de tu lista; el saldo se calcula en $, Bs. BCV y Bs. Redondeada.</p>
           </div>
           <button id="btnCerrarDeudas" type="button" class="text-xs font-semibold text-rose-700">Cerrar</button>
@@ -424,7 +494,7 @@
           </div>
           <div class="sm:col-span-4 flex items-end">
             <button id="btnAgregarDeuda" type="button" class="w-full py-2 px-3 bg-rose-700 text-white rounded-xl text-xs font-bold">
-              + Sumar a Deuda del Cliente
+              + Sumar a Crédito del Cliente
             </button>
           </div>
         </div>
@@ -442,6 +512,15 @@
             <div class="text-rose-900 font-semibold">Total Por Cobrar (Bs. Redondeada)</div>
             <div id="totalDeudaRed" class="font-mono font-bold text-sm text-rose-950">Bs. 0.00</div>
           </div>
+        </div>
+
+        <!-- Lupa para buscar cliente en Deudas / Créditos -->
+        <div class="flex items-center gap-2 bg-white border border-rose-300 rounded-xl px-3 py-1.5">
+          <span class="text-sm select-none" aria-hidden="true">🔍</span>
+          <input id="deudaBuscarClienteInput" type="search" placeholder="Buscar cliente en créditos / deudas..." class="flex-1 bg-transparent text-sm focus:outline-none" />
+          <button id="btnLimpiarBuscarClienteDeuda" type="button" class="text-xs font-semibold text-rose-800 px-2 py-0.5 rounded hover:bg-rose-50">
+            Limpiar
+          </button>
         </div>
 
         <div id="listaDeudasClientes" class="space-y-2.5 max-h-96 overflow-y-auto pr-1"></div>
@@ -631,12 +710,12 @@
         </div>
       </div>
 
-      <p id="estadoMsg" class="text-xs text-slate-600">Listo para controlar inventario, consumos internos, precios, cuaderno diario y sincronizar con Google Drive.</p>
+      <p id="estadoMsg" class="text-xs text-slate-600">Listo para controlar inventario mensual de Andrés, consumos internos, precios, cuaderno diario, créditos con lupa de cliente y sincronizar con Google Drive.</p>
       <div id="previewBox" class="hidden pt-1"></div>
       <textarea id="respaldoWhatsapp" rows="6" class="hidden w-full border rounded-xl p-2.5 text-xs font-mono bg-slate-50" readonly></textarea>
     </section>
 
-    <!-- Resumen General + Resumen Mensual -->
+    <!-- Resumen General + Resumen Mensual de Andrés -->
     <section id="resumenTotales" class="bg-white rounded-2xl p-4 shadow border border-emerald-200 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
         <h2 class="text-sm font-bold text-emerald-950">Resumen de Lista Activa</h2>
@@ -657,17 +736,22 @@
 
       <div class="pt-3 border-t space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-xs font-bold text-emerald-950 uppercase">Resumen Mensual (En Vivo con Cambios y Consumos)</h3>
+          <h3 class="text-xs font-bold text-emerald-950 uppercase">Inventario y Ganancia Mensual — Andrés (A)</h3>
           <input id="mesResumenInput" type="month" class="border rounded-lg px-2 py-1 text-xs font-mono bg-slate-50" />
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-sm">
           <div class="bg-amber-50/70 rounded-xl p-3 border border-amber-200 space-y-1">
-            <div class="text-xs font-semibold text-amber-900 uppercase">Costo Mensual Total</div>
+            <div class="text-xs font-semibold text-amber-900 uppercase">Total Inventario (Bs. BCV)</div>
             <div id="mesCostoBs" class="font-mono font-bold text-base text-slate-900">Bs. 0.00</div>
-            <div id="mesCostoUsd" class="font-mono text-xs text-slate-600">$0.00 (BCV)</div>
+            <div id="mesCostoBcvDetalle" class="font-mono text-[11px] text-slate-600">Costo: Bs. 0.00</div>
+          </div>
+          <div class="bg-blue-50/70 rounded-xl p-3 border border-blue-200 space-y-1">
+            <div class="text-xs font-semibold text-blue-900 uppercase">Total Inventario ($)</div>
+            <div id="mesCostoUsd" class="font-mono font-bold text-base text-blue-950">$0.00</div>
+            <div id="mesCostoUsdDetalle" class="font-mono text-[11px] text-slate-600">Costo: $0.00 (BCV)</div>
           </div>
           <div class="bg-teal-50 rounded-xl p-3 border border-teal-200 space-y-1">
-            <div class="text-xs font-semibold text-teal-900 uppercase">Ganancia Mensual Neta</div>
+            <div class="text-xs font-semibold text-teal-900 uppercase">Ganancia Total del Mes</div>
             <div id="mesGananciaBs" class="font-mono font-bold text-base text-teal-950">Bs. 0.00</div>
             <div id="mesGananciaUsd" class="font-mono text-xs text-teal-800">$0.00 (BCV)</div>
           </div>
@@ -695,7 +779,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'bodega_estado_v34';
+    const STORAGE_KEY = 'bodega_estado_v36';
     const DRIVE_SESSION_KEY = 'bodega_google_session_v1';
     const DRIVE_FILE_NAME = 'bodega_sync_data.json';
     const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
@@ -719,11 +803,14 @@
     let facturas = [];
     let historial = [];
     let deudas = [];
+    let filtroClienteDeuda = '';
     let cuadernoEntradas = [];
+    let filtroClienteCuaderno = '';
     let cuadernoDraft = [];
     let consumosInternos = [];
     let consumoSeleccionadoIdx = null;
     let invAutoDescuento = true;
+    let adornosNavidadActivos = true;
     let filtroInventario = '';
     let filtroBusqueda = '';
     let filtroVentaDia = '';
@@ -743,6 +830,7 @@
     let sincronizandoDrive = false;
     let intentoRenovacionSilenciosaHecho = false;
 
+    const btnToggleNavidad = document.getElementById('btnToggleNavidad');
     const googleClientIdInput = document.getElementById('googleClientIdInput');
     const driveSyncBadge = document.getElementById('driveSyncBadge');
     const driveStatusMsg = document.getElementById('driveStatusMsg');
@@ -778,6 +866,7 @@
     const deudaCantInput = document.getElementById('deudaCantInput');
     const deudaDetalleManual = document.getElementById('deudaDetalleManual');
     const deudaPrecioUsdInput = document.getElementById('deudaPrecioUsdInput');
+    const deudaBuscarClienteInput = document.getElementById('deudaBuscarClienteInput');
     const visorFotoModal = document.getElementById('visorFotoModal');
     const visorFotoImg = document.getElementById('visorFotoImg');
     const visorFotoTitulo = document.getElementById('visorFotoTitulo');
@@ -809,12 +898,24 @@
     const cuadernoManualNombre = document.getElementById('cuadernoManualNombre');
     const cuadernoManualPrecioBs = document.getElementById('cuadernoManualPrecioBs');
     const cuadernoManualPersona = document.getElementById('cuadernoManualPersona');
+    const cuadernoBuscarClienteInput = document.getElementById('cuadernoBuscarClienteInput');
     const cuadernoListaDia = document.getElementById('cuadernoListaDia');
 
     mesResumenInput.value = mesActualIso();
     fechaVentaDia.value = fechaHoyIso();
     cuadernoFechaInput.value = fechaHoyIso();
     consumoFechaInput.value = fechaHoyIso();
+
+    function aplicarEstadoNavidad() {
+      document.body.classList.toggle('sin-navidad', !adornosNavidadActivos);
+      btnToggleNavidad.textContent = adornosNavidadActivos ? '🎄 Adornos: ON' : '🎄 Adornos: OFF';
+    }
+
+    btnToggleNavidad.addEventListener('click', () => {
+      adornosNavidadActivos = !adornosNavidadActivos;
+      aplicarEstadoNavidad();
+      guardarEstadoLocalSolo(false);
+    });
 
     function unidadesInicialesProducto(p) {
       const cant = Math.max(1, Number(p.cant) || 1);
@@ -835,6 +936,11 @@
           p.stockActual = unidadesInicialesProducto(p);
         }
       });
+    }
+
+    function esProductoDeAndres(pOrNombre) {
+      const nombre = typeof pOrNombre === 'string' ? pOrNombre : (pOrNombre?.nombre || '');
+      return detectarPersonaPorProducto(nombre) === 'A';
     }
 
     /* ---------- MÓDULO DE SALIDA / CONSUMO INTERNO ---------- */
@@ -861,17 +967,12 @@
       }
 
       const gananciaPerdidaTotalBs = Math.max(0, (gananciaNormalUnitBs - gananciaRealUnitBs) * cantidad);
-      const gananciaAportadaTotalBs = gananciaRealUnitBs * cantidad;
       const montoCobroTotalBs = precioSalidaUnitBs * cantidad;
 
       return {
         cantidad,
-        costoUnitRealBs,
-        pvpUnitBs,
-        precioSalidaUnitBs,
         montoCobroTotalBs,
-        gananciaPerdidaTotalBs,
-        gananciaAportadaTotalBs
+        gananciaPerdidaTotalBs
       };
     }
 
@@ -948,6 +1049,7 @@
         id: Date.now() + Math.random(),
         prodId: p.id,
         nombre: p.nombre || 'Producto',
+        esAndres: esProductoDeAndres(p),
         cant,
         modalidad,
         fecha,
@@ -993,9 +1095,13 @@
         .reduce((s, c) => s + (Number(c.gananciaPerdidaTotalBs) || 0), 0);
     }
 
-    function obtenerConsumoDescontadoMes(mesStr) {
+    function obtenerConsumoDescontadoMesAndres(mesStr) {
       return consumosInternos
-        .filter(c => String(c.fecha || '').startsWith(mesStr))
+        .filter(c => {
+          const perteneceMes = String(c.fecha || '').startsWith(mesStr);
+          const esDeAndres = typeof c.esAndres === 'boolean' ? c.esAndres : esProductoDeAndres(c.nombre);
+          return perteneceMes && esDeAndres;
+        })
         .reduce((s, c) => s + (Number(c.gananciaPerdidaTotalBs) || 0), 0);
     }
 
@@ -1005,12 +1111,12 @@
       const tasaBcv = Math.max(0.01, parseFloat(tasaBcvInput.value) || 1);
 
       const descHoyBs = obtenerConsumoDescontadoFecha(fechaSel);
-      const descMesBs = obtenerConsumoDescontadoMes(mesSel);
+      const descMesAndresBs = obtenerConsumoDescontadoMesAndres(mesSel);
 
       document.getElementById('consumoDiaGananciaBs').textContent =
         `-Bs. ${descHoyBs.toFixed(2)} (-$${(descHoyBs / tasaBcv).toFixed(2)})`;
       document.getElementById('consumoMesGananciaBs').textContent =
-        `-Bs. ${descMesBs.toFixed(2)} (-$${(descMesBs / tasaBcv).toFixed(2)})`;
+        `-Bs. ${descMesAndresBs.toFixed(2)} (-$${(descMesAndresBs / tasaBcv).toFixed(2)})`;
 
       const listaDia = consumosInternos.filter(c => c.fecha === fechaSel);
       if (!listaDia.length) {
@@ -1058,51 +1164,74 @@
     });
     /* ---------- FIN MÓDULO DE SALIDA / CONSUMO INTERNO ---------- */
 
-    /* ---------- MÓDULO DE INVENTARIO / STOCK TOTAL ---------- */
-    function renderInventario() {
-      asegurarStockEnProductos();
+    /* ---------- MÓDULO DE INVENTARIO MENSUAL (EXCLUSIVO MERCANCÍA DE ANDRÉS) ---------- */
+    function calcularValorInventarioAndres(listaBase = productos) {
       const tasaRed = parseFloat(tasaRedInput.value) || 0;
       const tasaBcv = Math.max(0.01, parseFloat(tasaBcvInput.value) || 1);
 
       let totalUnidades = 0;
-      let totalVentaBsRed = 0;
+      let totalProductosAndres = 0;
+      let totalVentaBcvBs = 0;
       let totalCostoBs = 0;
 
-      productos.forEach(p => {
+      listaBase.forEach(p => {
+        if (!esProductoDeAndres(p)) return;
+        totalProductosAndres += 1;
         const stock = obtenerStockActualProducto(p);
         const c = calcularFila(p, tasaRed);
         const empaque = Math.max(1, Number(p.empaque) || 1);
         const costoUnitRealBs = (Number(p.costo) || 0) / empaque;
+        const pvpUnitBcvBs = c.pvpUsd * tasaBcv;
 
         totalUnidades += stock;
-        totalVentaBsRed += c.pvpNeto * stock;
+        totalVentaBcvBs += pvpUnitBcvBs * stock;
         totalCostoBs += costoUnitRealBs * stock;
       });
 
-      const totalVentaUsdBcv = totalVentaBsRed / tasaBcv;
+      const totalVentaUsdBcv = totalVentaBcvBs / tasaBcv;
       const totalCostoUsdBcv = totalCostoBs / tasaBcv;
-      const totalGananciaBs = totalVentaBsRed - totalCostoBs;
+      const totalGananciaBs = totalVentaBcvBs - totalCostoBs;
       const totalGananciaUsd = totalGananciaBs / tasaBcv;
 
-      document.getElementById('invTotalUnidades').textContent = `${totalUnidades} uds.`;
-      document.getElementById('invTotalProductosDistintos').textContent = `${productos.length} ${productos.length === 1 ? 'producto' : 'productos'}`;
-      document.getElementById('invTotalVentaBsRed').textContent = `Bs. ${totalVentaBsRed.toFixed(2)}`;
-      document.getElementById('invTotalVentaUsdBcv').textContent = `$${totalVentaUsdBcv.toFixed(2)}`;
-      document.getElementById('invTotalCostoUsdBcv').textContent = `Costo: $${totalCostoUsdBcv.toFixed(2)}`;
-      document.getElementById('invTotalGananciaBs').textContent = `Bs. ${totalGananciaBs.toFixed(2)}`;
-      document.getElementById('invTotalGananciaUsd').textContent = `$${totalGananciaUsd.toFixed(2)} (BCV)`;
+      return {
+        totalUnidades,
+        totalProductosAndres,
+        totalVentaBcvBs,
+        totalCostoBs,
+        totalVentaUsdBcv,
+        totalCostoUsdBcv,
+        totalGananciaBs,
+        totalGananciaUsd
+      };
+    }
 
-      if (!productos.length) {
-        listaInventarioEl.innerHTML = `<div class="bg-white rounded-xl p-3 border border-teal-200 text-xs text-slate-500">No hay productos cargados todavía. Agrega o escanea una factura para ver el inventario completo.</div>`;
-        return;
-      }
+    function renderInventario() {
+      asegurarStockEnProductos();
+      const tasaRed = parseFloat(tasaRedInput.value) || 0;
+      const tasaBcv = Math.max(0.01, parseFloat(tasaBcvInput.value) || 1);
+      const mesSel = mesResumenInput.value || mesActualIso();
+      const consumoMesAndresBs = obtenerConsumoDescontadoMesAndres(mesSel);
+
+      const inv = calcularValorInventarioAndres(productos);
+      const gananciaAjustadaBs = Math.max(0, inv.totalGananciaBs - consumoMesAndresBs);
+      const gananciaAjustadaUsd = gananciaAjustadaBs / tasaBcv;
+
+      document.getElementById('invTotalUnidades').textContent = `${inv.totalUnidades} uds.`;
+      document.getElementById('invTotalProductosDistintos').textContent = `${inv.totalProductosAndres} ${inv.totalProductosAndres === 1 ? 'producto (A)' : 'productos (A)'}`;
+      document.getElementById('invTotalVentaBsRed').textContent = `Bs. ${inv.totalVentaBcvBs.toFixed(2)}`;
+      document.getElementById('invTotalCostoBsBcv').textContent = `Costo BCV: Bs. ${inv.totalCostoBs.toFixed(2)}`;
+      document.getElementById('invTotalVentaUsdBcv').textContent = `$${inv.totalVentaUsdBcv.toFixed(2)}`;
+      document.getElementById('invTotalCostoUsdBcv').textContent = `Costo: $${inv.totalCostoUsdBcv.toFixed(2)}`;
+      document.getElementById('invTotalGananciaBs').textContent = `Bs. ${gananciaAjustadaBs.toFixed(2)}`;
+      document.getElementById('invTotalGananciaUsd').textContent = `$${gananciaAjustadaUsd.toFixed(2)} (BCV)`;
 
       const filtrados = productos
         .map((p, idx) => ({ p, idx }))
+        .filter(({ p }) => esProductoDeAndres(p))
         .filter(({ p }) => !filtroInventario || String(p.nombre || '').toLowerCase().includes(filtroInventario));
 
       if (!filtrados.length) {
-        listaInventarioEl.innerHTML = `<div class="bg-white rounded-xl p-3 border border-teal-200 text-xs text-slate-500">No se encontraron productos en inventario con "${filtroInventario.replace(/</g, '&lt;')}".</div>`;
+        listaInventarioEl.innerHTML = `<div class="bg-white rounded-xl p-3 border border-teal-200 text-xs text-slate-500">No hay productos de Andrés (víveres, chucherías, etc.) en el inventario con este filtro. Los refrescos y helados no se incluyen aquí.</div>`;
         return;
       }
 
@@ -1111,23 +1240,23 @@
         const c = calcularFila(p, tasaRed);
         const empaque = Math.max(1, Number(p.empaque) || 1);
         const costoUnitRealBs = (Number(p.costo) || 0) / empaque;
-        const valorStockBsRed = c.pvpNeto * stock;
-        const valorStockUsdBcv = valorStockBsRed / tasaBcv;
-        const gananciaStockBs = (c.pvpNeto - costoUnitRealBs) * stock;
-        const persona = detectarPersonaPorProducto(p.nombre);
+        const pvpUnitBcvBs = c.pvpUsd * tasaBcv;
+        const valorStockBcvBs = pvpUnitBcvBs * stock;
+        const valorStockUsdBcv = valorStockBcvBs / tasaBcv;
+        const gananciaStockBs = (pvpUnitBcvBs - costoUnitRealBs) * stock;
 
         return `
           <div class="bg-white rounded-xl p-3 border border-teal-200 flex flex-wrap items-center justify-between gap-2 text-xs shadow-sm">
             <div class="min-w-0 flex-1 space-y-0.5">
               <div class="flex items-center gap-1.5">
-                <span class="px-1.5 py-0.5 rounded bg-slate-100 border font-mono font-bold text-[10px]">${persona}</span>
+                <span class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-950 border border-purple-200 font-mono font-bold text-[10px]">A</span>
                 <span class="font-bold text-slate-900 truncate">${String(p.nombre || `Producto #${idx + 1}`).replace(/</g, '&lt;')}</span>
               </div>
               <div class="font-mono text-[11px] text-slate-600">
-                PVP Unit: Bs. ${c.pvpNeto.toFixed(2)} ($${c.pvpUsd.toFixed(2)}) · Stock: <strong class="text-emerald-900">Bs. ${valorStockBsRed.toFixed(2)}</strong> ($${valorStockUsdBcv.toFixed(2)} BCV)
+                PVP BCV: Bs. ${pvpUnitBcvBs.toFixed(2)} ($${c.pvpUsd.toFixed(2)}) · Stock: <strong class="text-emerald-900">Bs. ${valorStockBcvBs.toFixed(2)}</strong> ($${valorStockUsdBcv.toFixed(2)})
               </div>
               <div class="font-mono text-[11px] text-amber-900">
-                Ganancia si se venden ${stock}: <strong>Bs. ${gananciaStockBs.toFixed(2)}</strong> ($${(gananciaStockBs / tasaBcv).toFixed(2)})
+                Ganancia (${stock} uds.): <strong>Bs. ${gananciaStockBs.toFixed(2)}</strong> ($${(gananciaStockBs / tasaBcv).toFixed(2)})
               </div>
             </div>
 
@@ -1148,6 +1277,7 @@
       p.stockActual = Math.max(0, actual + delta);
       guardarEstado(false);
       renderInventario();
+      actualizarResumenGeneral();
       renderResultadosLupaCuaderno();
       renderResultadosLupaConsumo();
       actualizarVistaPreviaConsumo();
@@ -1159,6 +1289,7 @@
       p.stockActual = Math.max(0, parseFloat(nuevoVal) || 0);
       guardarEstado(false);
       renderInventario();
+      actualizarResumenGeneral();
       renderResultadosLupaCuaderno();
       renderResultadosLupaConsumo();
       actualizarVistaPreviaConsumo();
@@ -1170,6 +1301,7 @@
       });
       guardarEstado(false);
       renderInventario();
+      actualizarResumenGeneral();
       renderResultadosLupaCuaderno();
       renderResultadosLupaConsumo();
       actualizarVistaPreviaConsumo();
@@ -1209,6 +1341,10 @@
       const n = Math.max(1, Number(num) || 1);
       if (n <= CIRCULOS_PUNTO.length) return CIRCULOS_PUNTO[n - 1];
       return `(${n})`;
+    }
+
+    function normalizarMetodoPago(metodo) {
+      return metodo === 'fiado' ? 'credito' : metodo;
     }
 
     /* ---------- ASIGNACIÓN AUTOMÁTICA DE INICIALES W / Y / A ---------- */
@@ -1354,7 +1490,7 @@
     }
 
     function obtenerSiguienteNumeroPuntoDia(fechaStr) {
-      const puntosHoy = cuadernoEntradas.filter(e => e.fecha === fechaStr && e.metodoPago === 'punto');
+      const puntosHoy = cuadernoEntradas.filter(e => e.fecha === fechaStr && normalizarMetodoPago(e.metodoPago) === 'punto');
       let maxNum = 0;
       puntosHoy.forEach(e => {
         const n = Number(e.numeroPunto) || 0;
@@ -1371,7 +1507,7 @@
 
       const fecha = cuadernoFechaInput.value || fechaHoyIso();
       const cliente = (cuadernoClienteInput.value || '').trim() || 'Cliente general';
-      const metodoPago = cuadernoPagoSelect.value || 'efectivo';
+      const metodoPago = normalizarMetodoPago(cuadernoPagoSelect.value || 'efectivo');
       const numeroPunto = metodoPago === 'punto' ? obtenerSiguienteNumeroPuntoDia(fecha) : null;
 
       const itemsCopia = cuadernoDraft.map(it => ({
@@ -1409,7 +1545,7 @@
         });
       }
 
-      if (metodoPago === 'fiado') {
+      if (metodoPago === 'credito') {
         const tasaBcv = Math.max(0.01, parseFloat(tasaBcvInput.value) || 1);
         let regCliente = deudas.find(d => d.cliente.toLowerCase() === cliente.toLowerCase());
         if (!regCliente) {
@@ -1435,6 +1571,7 @@
       guardarEstado(false);
       renderCuadernoDia();
       renderInventario();
+      actualizarResumenGeneral();
       renderResultadosLupaCuaderno();
       renderDeudas();
       actualizarSelectorProductosDeuda();
@@ -1471,6 +1608,7 @@
       guardarEstado(false);
       renderCuadernoDia();
       renderInventario();
+      actualizarResumenGeneral();
       renderResultadosLupaCuaderno();
     };
 
@@ -1483,7 +1621,7 @@
         efectivo: 0,
         punto: 0,
         pago_movil: 0,
-        fiado: 0
+        credito: 0
       };
 
       const desglosePersona = {
@@ -1494,8 +1632,9 @@
 
       delDia.forEach(ent => {
         const totalEnt = Number(ent.totalBs) || 0;
-        if (totalesPago[ent.metodoPago] !== undefined) {
-          totalesPago[ent.metodoPago] += totalEnt;
+        const metodoNorm = normalizarMetodoPago(ent.metodoPago);
+        if (totalesPago[metodoNorm] !== undefined) {
+          totalesPago[metodoNorm] += totalEnt;
         }
         (ent.items || []).forEach(it => {
           const pCod = ['W', 'Y', 'A'].includes(it.persona) ? it.persona : detectarPersonaPorProducto(it.nombre);
@@ -1513,8 +1652,8 @@
       document.getElementById('diaPagoMovilBs').textContent = `Bs. ${totalesPago.pago_movil.toFixed(2)}`;
       document.getElementById('diaPagoMovilUsd').textContent = `$${(totalesPago.pago_movil / tasaBcv).toFixed(2)}`;
 
-      document.getElementById('diaPagoFiadoBs').textContent = `Bs. ${totalesPago.fiado.toFixed(2)}`;
-      document.getElementById('diaPagoFiadoUsd').textContent = `$${(totalesPago.fiado / tasaBcv).toFixed(2)}`;
+      document.getElementById('diaPagoCreditoBs').textContent = `Bs. ${totalesPago.credito.toFixed(2)}`;
+      document.getElementById('diaPagoCreditoUsd').textContent = `$${(totalesPago.credito / tasaBcv).toFixed(2)}`;
 
       document.getElementById('desgloseWaldoBs').textContent = `Bs. ${desglosePersona.W.toFixed(2)}`;
       document.getElementById('desgloseWaldoUsd').textContent = `$${(desglosePersona.W / tasaBcv).toFixed(2)}`;
@@ -1530,14 +1669,27 @@
         return;
       }
 
-      cuadernoListaDia.innerHTML = delDia.map(ent => {
-        const esPunto = ent.metodoPago === 'punto';
+      const entradasFiltradas = delDia.filter(ent => {
+        if (!filtroClienteCuaderno) return true;
+        const cliMatch = String(ent.cliente || '').toLowerCase().includes(filtroClienteCuaderno);
+        const prodMatch = (ent.items || []).some(it => String(it.nombre || '').toLowerCase().includes(filtroClienteCuaderno));
+        return cliMatch || prodMatch;
+      });
+
+      if (!entradasFiltradas.length) {
+        cuadernoListaDia.innerHTML = `<div class="bg-white rounded-xl p-3 border border-emerald-200 text-xs text-slate-500">No se encontró ningún cliente en el cuaderno con "${filtroClienteCuaderno.replace(/</g, '&lt;')}" en la fecha ${fechaSel}.</div>`;
+        return;
+      }
+
+      cuadernoListaDia.innerHTML = entradasFiltradas.map(ent => {
+        const metodoNorm = normalizarMetodoPago(ent.metodoPago);
+        const esPunto = metodoNorm === 'punto';
         const badgePago = esPunto
           ? `<span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-900 font-bold text-[11px]">Punto ${formatoCirculoNumero(ent.numeroPunto || 1)}</span>`
-          : ent.metodoPago === 'pago_movil'
+          : metodoNorm === 'pago_movil'
             ? `<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-900 font-semibold text-[11px]">Pago Móvil</span>`
-            : ent.metodoPago === 'fiado'
-              ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-900 font-semibold text-[11px]">Fiado</span>`
+            : metodoNorm === 'credito'
+              ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-900 font-semibold text-[11px]">Crédito</span>`
               : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-semibold text-[11px]">Efectivo</span>`;
 
         const totalBs = Number(ent.totalBs) || 0;
@@ -1580,6 +1732,18 @@
         `;
       }).join('');
     }
+
+    cuadernoBuscarClienteInput.addEventListener('input', () => {
+      filtroClienteCuaderno = cuadernoBuscarClienteInput.value.trim().toLowerCase();
+      renderCuadernoDia();
+    });
+
+    document.getElementById('btnLimpiarBuscarClienteCuaderno').addEventListener('click', () => {
+      cuadernoBuscarClienteInput.value = '';
+      filtroClienteCuaderno = '';
+      renderCuadernoDia();
+      cuadernoBuscarClienteInput.focus();
+    });
 
     document.getElementById('btnToggleCuaderno').addEventListener('click', () => {
       cuadernoBox.classList.toggle('hidden');
@@ -1941,7 +2105,7 @@
     });
     /* ---------- FIN SINCRONIZACIÓN GOOGLE DRIVE ---------- */
 
-    /* ---------- MÓDULO DE DEUDAS / FIADOS DE CLIENTES ---------- */
+    /* ---------- MÓDULO DE DEUDAS / CRÉDITOS DE CLIENTES ---------- */
     function actualizarSelectorProductosDeuda() {
       const tasaRed = parseFloat(tasaRedInput.value) || 0;
       const prevVal = deudaProductoSelect.value;
@@ -1986,7 +2150,7 @@
     document.getElementById('btnAgregarDeuda').addEventListener('click', () => {
       const cliente = (deudaClienteInput.value || '').trim();
       if (!cliente) {
-        estadoMsg.textContent = 'Escribe el nombre del cliente para anotar la deuda.';
+        estadoMsg.textContent = 'Escribe el nombre del cliente para anotar el crédito.';
         deudaClienteInput.focus();
         return;
       }
@@ -2010,7 +2174,7 @@
         return;
       }
       if (precioUnitUsd <= 0) {
-        estadoMsg.textContent = 'Ingresa un precio válido en $ para calcular la deuda.';
+        estadoMsg.textContent = 'Ingresa un precio válido en $ para calcular el crédito.';
         deudaPrecioUsdInput.focus();
         return;
       }
@@ -2045,7 +2209,7 @@
       renderDeudas();
 
       const tasaBcv = Math.max(0.01, parseFloat(tasaBcvInput.value) || 1);
-      estadoMsg.textContent = `Anotado a ${regCliente.cliente}: ${cant}x ${nombreProd} (+$${totalItemUsd.toFixed(2)} | Bs. ${(totalItemUsd * tasaBcv).toFixed(2)} BCV | Bs. ${(totalItemUsd * tasaRed).toFixed(2)} Red.).`;
+      estadoMsg.textContent = `Crédito anotado a ${regCliente.cliente}: ${cant}x ${nombreProd} (+$${totalItemUsd.toFixed(2)} | Bs. ${(totalItemUsd * tasaBcv).toFixed(2)} BCV | Bs. ${(totalItemUsd * tasaRed).toFixed(2)} Red.).`;
     });
 
     window.abonarDeudaCliente = (clienteId, moneda) => {
@@ -2094,7 +2258,7 @@
       guardarEstado(false);
       actualizarSelectorProductosDeuda();
       renderDeudas();
-      estadoMsg.textContent = `Cuenta de ${reg.cliente} marcada como pagada y cerrada.`;
+      estadoMsg.textContent = `Crédito de ${reg.cliente} marcado como pagado y cerrado.`;
     };
 
     window.enviarDeudaWhatsapp = (clienteId) => {
@@ -2112,7 +2276,7 @@
       });
 
       const msg = [
-        `*ESTADO DE CUENTA - ${reg.cliente.toUpperCase()}*`,
+        `*ESTADO DE CRÉDITO - ${reg.cliente.toUpperCase()}*`,
         `Tasas del día: BCV ${tasaBcv.toFixed(2)} | Red. ${tasaRed.toFixed(2)}`,
         ...lineas,
         abonosUsd > 0 ? `Abonado: -$${abonosUsd.toFixed(2)}` : '',
@@ -2142,11 +2306,23 @@
       document.getElementById('totalDeudaRed').textContent = `Bs. ${(granTotalUsd * tasaRed).toFixed(2)}`;
 
       if (!deudas.length) {
-        cont.innerHTML = `<div class="bg-white rounded-xl p-3 border border-rose-200 text-xs text-slate-500">No hay clientes con deudas pendientes registradas.</div>`;
+        cont.innerHTML = `<div class="bg-white rounded-xl p-3 border border-rose-200 text-xs text-slate-500">No hay clientes con créditos pendientes registrados.</div>`;
         return;
       }
 
-      cont.innerHTML = deudas.map(reg => {
+      const deudasFiltradas = deudas.filter(reg => {
+        if (!filtroClienteDeuda) return true;
+        const cliMatch = String(reg.cliente || '').toLowerCase().includes(filtroClienteDeuda);
+        const prodMatch = (reg.items || []).some(it => String(it.producto || '').toLowerCase().includes(filtroClienteDeuda));
+        return cliMatch || prodMatch;
+      });
+
+      if (!deudasFiltradas.length) {
+        cont.innerHTML = `<div class="bg-white rounded-xl p-3 border border-rose-200 text-xs text-slate-500">No se encontró ningún cliente a crédito con "${filtroClienteDeuda.replace(/</g, '&lt;')}".</div>`;
+        return;
+      }
+
+      cont.innerHTML = deudasFiltradas.map(reg => {
         const brutoUsd = reg.items.reduce((s, it) => s + (Number(it.subtotalUsd) || 0), 0);
         const abonosUsd = Number(reg.abonosUsd) || 0;
         const saldoUsd = Math.max(0, brutoUsd - abonosUsd);
@@ -2174,7 +2350,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <div class="font-bold text-sm text-slate-900">${String(reg.cliente).replace(/</g, '&lt;')}</div>
-                <div class="text-[11px] text-slate-500">${reg.items.length} ítem(s) fiados ${abonosUsd > 0 ? `· Abonado: $${abonosUsd.toFixed(2)}` : ''}</div>
+                <div class="text-[11px] text-slate-500">${reg.items.length} ítem(s) a crédito ${abonosUsd > 0 ? `· Abonado: $${abonosUsd.toFixed(2)}` : ''}</div>
               </div>
               <div class="flex flex-wrap gap-1.5">
                 <button type="button" onclick="enviarDeudaWhatsapp('${reg.id}')" class="px-2.5 py-1 bg-green-600 text-white rounded-lg text-[11px] font-semibold">WhatsApp</button>
@@ -2211,7 +2387,19 @@
         `;
       }).join('');
     }
-    /* ---------- FIN MÓDULO DE DEUDAS ---------- */
+
+    deudaBuscarClienteInput.addEventListener('input', () => {
+      filtroClienteDeuda = deudaBuscarClienteInput.value.trim().toLowerCase();
+      renderDeudas();
+    });
+
+    document.getElementById('btnLimpiarBuscarClienteDeuda').addEventListener('click', () => {
+      deudaBuscarClienteInput.value = '';
+      filtroClienteDeuda = '';
+      renderDeudas();
+      deudaBuscarClienteInput.focus();
+    });
+    /* ---------- FIN MÓDULO DE DEUDAS / CRÉDITOS ---------- */
 
     window.ampliarFactura = (idx) => {
       const f = facturas[idx];
@@ -2634,35 +2822,34 @@
       actualizarResumenMensual();
     };
 
-    /* Cálculo mensual EN VIVO con los cambios actuales de la lista (cantidades, costos, márgenes, IVA, borrados)
-       más los consumos internos descontados del mes seleccionado */
     function actualizarResumenMensual() {
       const mesSel = mesResumenInput.value || mesActualIso();
       const tasaBcv = Math.max(0.01, parseFloat(tasaBcvInput.value) || 1);
-      const tasaRed = parseFloat(tasaRedInput.value) || 0;
 
-      const productosMes = productos.filter(p => (p.fecha || fechaHoyIso()).startsWith(mesSel));
-      const tLive = calcularTotalesGenerales(tasaRed, tasaBcv, productosMes);
-      const consumoMesBs = obtenerConsumoDescontadoMes(mesSel);
+      const productosAndresMes = productos.filter(p =>
+        esProductoDeAndres(p) && (p.fecha || fechaHoyIso()).startsWith(mesSel)
+      );
+      const invMes = calcularValorInventarioAndres(productosAndresMes);
+      const consumoMesAndresBs = obtenerConsumoDescontadoMesAndres(mesSel);
 
-      let cierresVentaMesGananciaBs = 0;
-      historial.forEach(h => {
-        if (h.tipo === 'cierre_venta' && String(h.fecha || '').startsWith(mesSel)) {
-          cierresVentaMesGananciaBs += Number(h.gananciaBs) || 0;
-        }
-      });
+      const totalInventarioBcvBs = invMes.totalVentaBcvBs;
+      const totalInventarioUsd = invMes.totalVentaUsdBcv;
+      const gananciaMesAndresBs = Math.max(0, invMes.totalGananciaBs - consumoMesAndresBs);
+      const gananciaMesAndresUsd = gananciaMesAndresBs / tasaBcv;
 
-      const costoMesBs = tLive.costoBs;
-      const gananciaMesBs = Math.max(0, tLive.gananciaBs - consumoMesBs) + cierresVentaMesGananciaBs;
-
-      document.getElementById('mesCostoBs').textContent = `Bs. ${costoMesBs.toFixed(2)}`;
-      document.getElementById('mesCostoUsd').textContent = `$${(costoMesBs / tasaBcv).toFixed(2)} (BCV)`;
-      document.getElementById('mesGananciaBs').textContent = `Bs. ${gananciaMesBs.toFixed(2)}`;
-      document.getElementById('mesGananciaUsd').textContent = `$${(gananciaMesBs / tasaBcv).toFixed(2)} (BCV)`;
+      document.getElementById('mesCostoBs').textContent = `Bs. ${totalInventarioBcvBs.toFixed(2)}`;
+      document.getElementById('mesCostoBcvDetalle').textContent = `Costo BCV: Bs. ${invMes.totalCostoBs.toFixed(2)}`;
+      document.getElementById('mesCostoUsd').textContent = `$${totalInventarioUsd.toFixed(2)}`;
+      document.getElementById('mesCostoUsdDetalle').textContent = `Costo: $${invMes.totalCostoUsdBcv.toFixed(2)} (BCV)`;
+      document.getElementById('mesGananciaBs').textContent = `Bs. ${gananciaMesAndresBs.toFixed(2)}`;
+      document.getElementById('mesGananciaUsd').textContent = `$${gananciaMesAndresUsd.toFixed(2)} (BCV)`;
       renderConsumoDia();
     }
 
-    mesResumenInput.addEventListener('change', actualizarResumenMensual);
+    mesResumenInput.addEventListener('change', () => {
+      actualizarResumenMensual();
+      renderInventario();
+    });
 
     function guardarEstadoLocalSolo(incluirFotos = false) {
       try {
@@ -2695,6 +2882,7 @@
           cuadernoEntradas,
           consumosInternos,
           invAutoDescuento,
+          adornosNavidadActivos,
           facturas: incluirFotos ? fotosGuardables : undefined
         };
         const prevRaw = localStorage.getItem(STORAGE_KEY);
@@ -2718,10 +2906,11 @@
     function cargarEstado() {
       try {
         googleClientIdInput.value = localStorage.getItem('bodega_google_client_id') || '';
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('bodega_estado_v33') || localStorage.getItem('bodega_estado_v32') || localStorage.getItem('bodega_estado_v31') || localStorage.getItem('bodega_estado_v30') || localStorage.getItem('bodega_estado_v29') || localStorage.getItem('bodega_estado_v28') || localStorage.getItem('bodega_estado_v27') || localStorage.getItem('bodega_estado_v26') || localStorage.getItem('bodega_estado_v25') || localStorage.getItem('bodega_estado_v24') || localStorage.getItem('bodega_estado_v23') || localStorage.getItem('bodega_estado_v22') || localStorage.getItem('bodega_estado_v21') || localStorage.getItem('bodega_estado_v20');
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('bodega_estado_v35') || localStorage.getItem('bodega_estado_v34') || localStorage.getItem('bodega_estado_v33') || localStorage.getItem('bodega_estado_v32') || localStorage.getItem('bodega_estado_v31') || localStorage.getItem('bodega_estado_v30') || localStorage.getItem('bodega_estado_v29') || localStorage.getItem('bodega_estado_v28') || localStorage.getItem('bodega_estado_v27') || localStorage.getItem('bodega_estado_v26') || localStorage.getItem('bodega_estado_v25') || localStorage.getItem('bodega_estado_v24') || localStorage.getItem('bodega_estado_v23') || localStorage.getItem('bodega_estado_v22') || localStorage.getItem('bodega_estado_v21') || localStorage.getItem('bodega_estado_v20');
         const keyRespaldo = localStorage.getItem('bodega_gemini_key') || '';
         if (!raw) {
           apiKeyInput.value = keyRespaldo;
+          aplicarEstadoNavidad();
           return;
         }
         const st = JSON.parse(raw);
@@ -2737,6 +2926,10 @@
           invAutoDescuento = st.invAutoDescuento;
           invAutoDescuentoCuaderno.checked = invAutoDescuento;
         }
+        if (typeof st.adornosNavidadActivos === 'boolean') {
+          adornosNavidadActivos = st.adornosNavidadActivos;
+        }
+        aplicarEstadoNavidad();
         asegurarStockEnProductos();
         if (Array.isArray(st.facturas)) {
           facturas = st.facturas
@@ -2751,7 +2944,9 @@
               leida: Boolean(f.leida)
             }));
         }
-      } catch (_) {}
+      } catch (_) {
+        aplicarEstadoNavidad();
+      }
     }
 
     buscadorInput.addEventListener('input', () => {
@@ -2880,7 +3075,7 @@
 
     function detenerVoz() {
       escuchandoVoz = false;
-      btnDictar.textContent = 'Dictar Producto';
+      btnDictar.textContent = 'Dictar Voz';
       btnDictar.classList.remove('bg-rose-600');
       btnDictar.classList.add('bg-indigo-700');
       if (reconocimientoVoz) {
@@ -2994,6 +3189,10 @@
       filtroVentaDia = '';
       invBuscadorInput.value = '';
       filtroInventario = '';
+      cuadernoBuscarClienteInput.value = '';
+      filtroClienteCuaderno = '';
+      deudaBuscarClienteInput.value = '';
+      filtroClienteDeuda = '';
       respaldoWhatsapp.classList.add('hidden');
       respaldoWhatsapp.value = '';
       renderPreview();
@@ -3002,7 +3201,7 @@
       renderInventario();
       renderResultadosLupaConsumo();
       actualizarVistaPreviaConsumo();
-      estadoMsg.textContent = 'Lista actual y fotos limpiadas. El inventario, consumos, cuaderno diario, historial respaldado, deudas, tasas y clave se conservan.';
+      estadoMsg.textContent = 'Lista actual y fotos limpiadas. El inventario mensual de Andrés, consumos, cuaderno diario, historial respaldado, créditos, tasas y clave se conservan.';
     });
 
     function renderPreview() {
@@ -3396,7 +3595,7 @@
         estadoMsg.textContent = `Se sumaron ${agregadosTotal} productos antes de detenerse: ${err.message}`;
       } finally {
         btnLeer.disabled = false;
-        btnLeer.textContent = 'Leer Factura(s) con IA';
+        btnLeer.textContent = 'Leer con IA';
         btnCancelarIa.classList.add('hidden');
       }
     });
@@ -3587,7 +3786,7 @@
       renderResultadosLupaConsumo();
 
       if (!productos.length) {
-        listaEl.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-sm text-slate-500 border border-emerald-100">Lista vacía. Dicta un producto por voz, suma fotos de facturas o pulsa "+ Agregar Producto".</div>`;
+        listaEl.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-sm text-slate-500 border border-emerald-100">Lista vacía. Dicta un producto por voz, suma fotos de facturas o pulsa "+ Producto".</div>`;
         return;
       }
 
