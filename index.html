@@ -268,7 +268,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-xs font-bold text-teal-950 uppercase">Inventario Mensual — Mercancía de Andrés (A)</h2>
-            <p class="text-[11px] text-teal-900">Muestra el inventario y ganancia de <strong>Andrés</strong> (víveres, harinas, chucherías, aseo) tanto a <strong>Tasa Redondeada</strong> como a <strong>Tasa BCV</strong>. Excluye refrescos y helados.</p>
+            <p class="text-[11px] text-teal-900">Toca un producto en la lupa para asignarlo automáticamente a <strong>Andrés (A)</strong> y sumarlo a su inventario a <strong>Tasa Redondeada</strong> y <strong>Tasa BCV</strong>.</p>
           </div>
           <div class="flex items-center gap-2">
             <button id="btnSincronizarStockDesdeLista" type="button" class="px-2.5 py-1 bg-teal-700 text-white rounded-lg text-[11px] font-semibold">
@@ -283,7 +283,7 @@
             <input id="invAutoDescuentoCuaderno" type="checkbox" checked />
             <span>Descontar automáticamente del stock cuando se anote una salida en el Cuaderno Diario</span>
           </label>
-          <span class="text-[11px] text-slate-500">Solo los productos de <strong>Andrés (A)</strong> entran al total mensual de inventario.</span>
+          <span class="text-[11px] text-slate-500">Al tocar un ítem de la lupa aquí, pasa automáticamente a <strong>Andrés (A)</strong>.</span>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
@@ -320,7 +320,7 @@
         <!-- Formulario Rápido con Lupa para Buscar en Factura / Lista o Agregar Faltante de Andrés -->
         <div class="bg-white rounded-xl p-3 border border-teal-300 space-y-2.5 text-xs">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="font-bold text-teal-950 uppercase">+ Buscar en factura / Agregar producto de Andrés (A)</span>
+            <span class="font-bold text-teal-950 uppercase">+ Buscar en factura / Asignar automáticamente a Andrés (A)</span>
             <button id="btnToggleFaltanteAndres" type="button" class="px-2.5 py-1 bg-teal-700 text-white rounded-lg text-[11px] font-semibold">
               Abrir formulario y lupa
             </button>
@@ -328,10 +328,10 @@
 
           <div id="formFaltanteAndres" class="space-y-2.5 pt-2 border-t border-teal-100">
             <div class="space-y-1.5">
-              <label class="block text-[11px] font-semibold text-teal-900">🔍 Toca un producto de tu factura / lista activa para cargarlo:</label>
+              <label class="block text-[11px] font-semibold text-teal-900">🔍 Toca un producto de tu factura / lista activa (cambia la letra a <strong>A</strong> al instante):</label>
               <div class="flex items-center gap-2 bg-teal-50/70 border border-teal-300 rounded-xl px-3 py-1.5">
                 <span class="text-sm select-none" aria-hidden="true">🔍</span>
-                <input id="faltanteLupaFacturaInput" type="search" placeholder="Escribe ej. harina, arroz, azúcar para traerlo de la factura..." class="flex-1 bg-transparent text-xs focus:outline-none" />
+                <input id="faltanteLupaFacturaInput" type="search" placeholder="Escribe ej. harina, arroz, azúcar para asignarlo a Andrés..." class="flex-1 bg-transparent text-xs focus:outline-none" />
                 <button id="btnLimpiarLupaFaltante" type="button" class="text-[11px] font-semibold text-teal-800 px-2 py-0.5 rounded hover:bg-teal-100">
                   Limpiar
                 </button>
@@ -1041,6 +1041,9 @@
     }
 
     function esProductoDeAndres(pOrNombre) {
+      if (typeof pOrNombre === 'object' && pOrNombre !== null && pOrNombre.forzadoAndres === true) {
+        return true;
+      }
       const nombre = typeof pOrNombre === 'string' ? pOrNombre : (pOrNombre?.nombre || '');
       return detectarPersonaPorProducto(nombre) === 'A';
     }
@@ -1363,7 +1366,7 @@
         .filter(({ p }) => !filtroInventario || String(p.nombre || '').toLowerCase().includes(filtroInventario));
 
       if (!filtrados.length) {
-        listaInventarioEl.innerHTML = `<div class="bg-white rounded-xl p-3 border border-teal-200 text-xs text-slate-500">No hay productos de Andrés (víveres, harinas, chucherías, etc.) en el inventario con este filtro. Los refrescos y helados no se incluyen aquí.</div>`;
+        listaInventarioEl.innerHTML = `<div class="bg-white rounded-xl p-3 border border-teal-200 text-xs text-slate-500">No hay productos de Andrés en el inventario con este filtro. Toca cualquier producto en la lupa de arriba para asignarlo a Andrés (A) automáticamente.</div>`;
         return;
       }
 
@@ -1408,7 +1411,7 @@
       }).join('');
     }
 
-    /* Lupa para buscar un producto ya leído en la factura / lista activa */
+    /* Lupa para buscar un producto ya leído en la factura / lista activa y asignarlo automáticamente a Andrés (A) */
     function renderResultadosLupaFaltante() {
       const q = (faltanteLupaFacturaInput.value || '').trim().toLowerCase();
       const coincidencias = productos
@@ -1423,11 +1426,15 @@
 
       faltanteResultadosLupa.innerHTML = coincidencias.map(({ p, idx }) => {
         const stock = obtenerStockActualProducto(p);
+        const esA = esProductoDeAndres(p);
         const marcada = faltanteSeleccionadoIdx === idx;
         return `
           <button type="button" onclick="cargarProductoDesdeFacturaEnFormulario(${idx})" class="text-left ${marcada ? 'bg-emerald-100 border-emerald-500 ring-1 ring-emerald-400' : 'bg-slate-50 hover:bg-teal-100/80 border-slate-200'} border rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs transition">
             <span class="font-semibold text-slate-900 break-words">${marcada ? '✓ ' : ''}${escaparHtml(p.nombre || `Producto #${idx + 1}`)}</span>
-            <span class="font-mono text-[11px] text-teal-900 shrink-0">Bs. ${(Number(p.costo) || 0).toFixed(2)} · ${stock} ud</span>
+            <span class="flex items-center gap-1.5 shrink-0">
+              <span class="font-mono text-[11px] text-teal-900">Bs. ${(Number(p.costo) || 0).toFixed(2)} · ${stock} ud</span>
+              <span class="px-1.5 py-0.5 rounded font-mono font-bold text-[10px] ${esA ? 'bg-purple-100 text-purple-950' : 'bg-amber-100 text-amber-950'}">A</span>
+            </span>
           </button>
         `;
       }).join('');
@@ -1436,6 +1443,16 @@
     window.cargarProductoDesdeFacturaEnFormulario = (idx) => {
       const p = productos[idx];
       if (!p) return;
+
+      // Asigna automáticamente a Andrés (A) al seleccionarlo desde la lupa del inventario de Andrés
+      p.forzadoAndres = true;
+      if (!p.fecha) {
+        p.fecha = obtenerFechaUltimaFactura();
+      }
+      if (typeof p.stockActual !== 'number' || Number.isNaN(p.stockActual)) {
+        p.stockActual = unidadesInicialesProducto(p);
+      }
+
       faltanteSeleccionadoIdx = idx;
       faltanteNombre.value = p.nombre || '';
       faltanteCant.value = Math.max(1, Number(p.cant) || 1);
@@ -1443,13 +1460,17 @@
       faltanteEmpaque.value = Math.max(1, Number(p.empaque) || 1);
       const mVal = Number(p.margen) || 25;
       faltanteMargen.value = [25, 30, 40].includes(mVal) ? String(mVal) : '25';
-      faltanteFecha.value = p.fecha || obtenerFechaUltimaFactura();
+      faltanteFecha.value = p.fecha;
       faltanteIva.checked = Boolean(p.iva);
       faltanteIvaIncl.checked = Boolean(p.ivaIncluido);
+
+      guardarEstado(false);
+      renderInventario();
       renderResultadosLupaFaltante();
-      faltanteNombre.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      faltanteNombre.focus();
-      estadoMsg.textContent = `Cargado "${p.nombre}". Revisa los campos y toca "+ Guardar / Actualizar en Inventario (A)".`;
+      renderResultadosLupaCuaderno();
+      actualizarResumenGeneral();
+
+      estadoMsg.textContent = `Asignado automáticamente a Andrés (A): "${p.nombre}" ya aparece en el Inventario Mensual de Andrés.`;
     };
 
     faltanteLupaFacturaInput.addEventListener('input', renderResultadosLupaFaltante);
@@ -1552,6 +1573,7 @@
           fecha,
           iva,
           ivaIncluido,
+          forzadoAndres: true,
           stockActual: cant * empaque
         };
       } else {
@@ -1564,6 +1586,7 @@
           ivaIncluido,
           empaque,
           margen,
+          forzadoAndres: true,
           stockActual: cant * empaque,
           vendidoHoy: 0,
           fecha
@@ -1646,6 +1669,10 @@
         return 'W';
       }
 
+      if (/\bharina(?:\s+\w+){0,3}\s+pan\b|\bharina\s+pan\b/.test(t)) {
+        return 'A';
+      }
+
       if (/\b(jab[oó]n\s*panela|panela|jab[oó]n\s*(en\s*)?polvo|detergente\s*(en\s*)?polvo)\b/.test(t)) {
         return 'A';
       }
@@ -1674,7 +1701,7 @@
 
       cuadernoResultadosLupa.innerHTML = coincidencias.map(({ p, idx }) => {
         const c = calcularFila(p, tasaRed);
-        const personaAuto = detectarPersonaPorProducto(p.nombre);
+        const personaAuto = p.forzadoAndres ? 'A' : detectarPersonaPorProducto(p.nombre);
         const stock = obtenerStockActualProducto(p);
         return `
           <button type="button" onclick="seleccionarProductoLupa(${idx})" class="text-left bg-slate-50 hover:bg-emerald-100/70 border border-slate-200 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs transition">
@@ -1694,7 +1721,7 @@
       const tasaRed = parseFloat(tasaRedInput.value) || 0;
       const c = calcularFila(p, tasaRed);
       const cant = Math.max(1, parseFloat(cuadernoCantInput.value) || 1);
-      const persona = detectarPersonaPorProducto(p.nombre);
+      const persona = p.forzadoAndres ? 'A' : detectarPersonaPorProducto(p.nombre);
 
       cuadernoDraft.push({
         id: Date.now() + Math.random(),
