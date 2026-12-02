@@ -25,7 +25,9 @@
       --shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
     }
 
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+    }
 
     body {
       margin: 0;
@@ -60,9 +62,23 @@
       margin-bottom: 14px;
     }
 
-    .header-title h1 { margin: 0; font-size: 1.35rem; }
-    .header-title .subtitle { font-size: 0.88rem; opacity: 0.92; margin-top: 2px; }
-    .header-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .header-title h1 {
+      margin: 0;
+      font-size: 1.35rem;
+    }
+
+    .header-title .subtitle {
+      font-size: 0.88rem;
+      opacity: 0.92;
+      margin-top: 2px;
+    }
+
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
 
     .rates-bar {
       display: grid;
@@ -83,7 +99,8 @@
       margin-bottom: 4px;
     }
 
-    .rate-box input, .rate-box select {
+    .rate-box input,
+    .rate-box select {
       width: 100%;
       padding: 8px 10px;
       border-radius: 8px;
@@ -108,8 +125,14 @@
       gap: 12px;
     }
 
-    .sync-status { font-size: 0.88rem; color: var(--muted); }
-    .sync-status strong { color: var(--text); }
+    .sync-status {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .sync-status strong {
+      color: var(--text);
+    }
 
     .tabs-nav {
       display: grid;
@@ -138,8 +161,13 @@
       border-color: var(--primary);
     }
 
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
 
     .card {
       background: var(--surface);
@@ -161,7 +189,11 @@
       border-bottom: 1px solid var(--border);
     }
 
-    .card-header h2, .card-header h3 { margin: 0; font-size: 1.08rem; }
+    .card-header h2,
+    .card-header h3 {
+      margin: 0;
+      font-size: 1.08rem;
+    }
 
     .kpi-grid {
       display: grid;
@@ -177,9 +209,22 @@
       padding: 12px;
     }
 
-    .kpi .kpi-label { font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
-    .kpi .kpi-val { font-size: 1.05rem; font-weight: 700; }
-    .kpi .kpi-sub { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .kpi .kpi-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi .kpi-val {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .kpi .kpi-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
 
     .form-grid {
       display: grid;
@@ -196,7 +241,9 @@
       color: #334155;
     }
 
-    .field input, .field select, .field textarea {
+    .field input,
+    .field select,
+    .field textarea {
       width: 100%;
       padding: 9px 10px;
       border: 1px solid var(--border);
@@ -222,16 +269,57 @@
       transition: background 0.15s ease;
     }
 
-    .btn:hover { background: var(--surface-alt); }
-    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .btn-primary:hover { background: var(--primary-hover); }
-    .btn-accent { background: var(--accent); color: #fff; border-color: var(--accent); }
-    .btn-warn { background: var(--warn-soft); color: var(--warn); border-color: #fcd34d; }
-    .btn-danger { background: var(--danger-soft); color: var(--danger); border-color: #fca5a5; }
-    .btn-sm { padding: 5px 9px; font-size: 0.78rem; }
+    .btn:hover {
+      background: var(--surface-alt);
+    }
 
-    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
-    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .btn-warn {
+      background: var(--warn-soft);
+      color: var(--warn);
+      border-color: #fcd34d;
+    }
+
+    .btn-danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: #fca5a5;
+    }
+
+    .btn-sm {
+      padding: 5px 9px;
+      font-size: 0.78rem;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
 
     .chip {
       padding: 6px 11px;
@@ -243,21 +331,61 @@
       cursor: pointer;
     }
 
-    .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .chip.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
 
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
-    th { background: var(--surface-alt); font-weight: 700; color: #334155; white-space: nowrap; }
-    tr:hover td { background: #f8fafc; }
+    .table-wrap {
+      overflow-x: auto;
+    }
 
-    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th,
+    td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    th {
+      background: var(--surface-alt);
+      font-weight: 700;
+      color: #334155;
+      white-space: nowrap;
+    }
+
+    tr:hover td {
+      background: #f8fafc;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
     .badge-w { background: #dbeafe; color: #1d4ed8; }
     .badge-y { background: #fef3c7; color: #b45309; }
     .badge-a { background: #dcfce7; color: #15803d; }
 
-    .hidden { display: none !important; }
-    .muted { color: var(--muted); font-size: 0.84rem; }
+    .hidden {
+      display: none !important;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
 
     .decor-snow {
       position: fixed;
@@ -273,9 +401,24 @@
       z-index: 999;
     }
 
-    .inline-check { display: flex; align-items: center; gap: 8px; font-size: 0.86rem; margin-top: 8px; }
-    .inline-check input { width: auto; }
-    .split-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 12px; }
+    .inline-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.86rem;
+      margin-top: 8px;
+    }
+
+    .inline-check input {
+      width: auto;
+    }
+
+    .split-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
 
     .modal-backdrop {
       position: fixed;
@@ -301,8 +444,6 @@
   </style>
 </head>
 <body>
-  <div id="decorBanner" class="decor-snow">❄ 🎄 ⭐ ❄ 🎄 ⭐ ❄ 🎄 ⭐ ❄ 🎄 ⭐ ❄ 🎄 ⭐</div>
-
   <div class="container">
     <header class="app-header">
       <div class="header-top">
@@ -1126,6 +1267,12 @@
           <button id="btnPasarEstimadorLista" class="btn btn-primary" type="button">+ Pasar con su PVP Actual a la Lista</button>
         </div>
       </div>
+
+      <div class="card">
+        <p class="muted" style="margin:0;">
+          Listo para controlar inventario mensual de Andrés, consumos internos, precios, cuaderno diario, créditos con lupa de cliente y sincronizar con Google Drive.
+        </p>
+      </div>
     </section>
   </div>
 
@@ -1236,6 +1383,7 @@
       const baseName = prod.nombre.replace(/^[WYA]\s*[-:]\s*/i, "").trim();
       prod.nombre = `${newOwner} - ${baseName}`;
     }
+
 
     // Sub-hojas en Cuaderno
     function applyCuadernoSubView(target) {
@@ -1923,12 +2071,97 @@
       alert("Captura registrada en el historial.");
     });
 
-    document.getElementById("btnLeerIA").addEventListener("click", () => {
-      if (!state.geminiKeys) {
+    async function analyzeInvoiceWithGemini(promptText, base64Image = null, mimeType = "image/jpeg") {
+      const keys = (state.geminiKeys || "").split(",").map((k) => k.trim()).filter(Boolean);
+      if (!keys.length) {
         alert("Configura primero tu clave API de Gemini en 'Créditos IA Gemini'.");
         return;
       }
-      alert("Clave Gemini detectada. Conecta tu endpoint o pega el texto de factura en Dictar Voz / Estimador para procesarlo.");
+
+      const instruction = `Extrae los productos de la factura o texto y responde ÚNICAMENTE con un JSON válido (sin markdown) con este formato:
+{"items":[{"nombre":"...","cantidad":1,"costoTotalBs":0,"empaque":1,"margen":30,"categoria":"Víveres","dueño":"A"}]}`;
+
+      const parts = [{ text: `${instruction}\n\nTexto/Contexto:\n${promptText || "Lee los productos y costos de esta factura."}` }];
+      if (base64Image) {
+        parts.push({ inline_data: { mime_type: mimeType, data: base64Image } });
+      }
+
+      let lastErr = null;
+      for (const apiKey of keys) {
+        try {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: [{ parts }] })
+          });
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData?.error?.message || `HTTP ${res.status}`);
+          }
+          const data = await res.json();
+          const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+          const cleanJson = rawText.replace(/```json|```/gi, "").trim();
+          const parsed = JSON.parse(cleanJson);
+          const items = Array.isArray(parsed.items) ? parsed.items : [];
+          if (!items.length) throw new Error("No se detectaron productos en la respuesta.");
+
+          let added = 0;
+          items.forEach((it) => {
+            const name = String(it.nombre || "").trim();
+            if (!name) return;
+            const qty = Math.max(0.01, Number(it.cantidad) || 1);
+            const empaque = Math.max(1, parseInt(it.empaque, 10) || 1);
+            const costoTotal = Math.max(0, Number(it.costoTotalBs) || 0);
+            const costoUnit = (qty * empaque) > 0 ? costoTotal / (qty * empaque) : costoTotal;
+            const margen = Number(it.margen) || 30;
+            const owner = ["W", "Y", "A"].includes(String(it.dueño || "").toUpperCase()) ? String(it.dueño).toUpperCase() : "A";
+            const cat = String(it.categoria || "Víveres");
+            const fullName = name.toUpperCase().startsWith(`${owner} -`) ? name : `${owner} - ${name}`;
+
+            const newId = "p_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+            state.productos.push({
+              id: newId,
+              nombre: fullName,
+              categoria: cat,
+              dueño: owner,
+              costoBs: costoUnit,
+              margen,
+              empaque,
+              stock: qty * empaque,
+              vendidoHoy: 0
+            });
+            state.listaActivaIds.push(newId);
+            added++;
+          });
+
+          saveState();
+          alert(`Listo: se agregaron ${added} producto(s) con Gemini.`);
+          return;
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      alert(`Error al consultar Gemini: ${lastErr?.message || "Revisa tu API Key o conexión."}`);
+    }
+
+    document.getElementById("btnLeerIA").addEventListener("click", async () => {
+      const vozText = document.getElementById("textoVozEntrada").value.trim();
+      const fileInput = document.getElementById("inputFotoGaleria");
+      if (fileInput.files && fileInput.files.length > 0) {
+        const file = fileInput.files[0];
+        const reader = new FileReader();
+        reader.onload = async (ev) => {
+          const dataUrl = String(ev.target.result || "");
+          const b64 = dataUrl.includes(",") ? dataUrl.split(",")[1] : "";
+          await analyzeInvoiceWithGemini(vozText, b64, file.type || "image/jpeg");
+        };
+        reader.readAsDataURL(file);
+        return;
+      }
+      const typed = vozText || prompt("Pega o escribe el texto de la factura para leer con Gemini:");
+      if (!typed) return;
+      await analyzeInvoiceWithGemini(typed);
     });
 
     // Voz
@@ -2037,10 +2270,6 @@
       e.target.textContent = el.classList.contains("hidden") ? "Abrir" : "Cerrar";
     });
 
-    document.getElementById("btnVerHistorial").addEventListener("click", () => {
-      applyFacturasSubView("sec-historial");
-    });
-
     document.getElementById("btnRespaldarListaActual").addEventListener("click", () => {
       const items = getActiveListProducts();
       const totalBs = items.reduce((s, p) => s + calcPvpBs(p.costoBs, p.margen), 0);
@@ -2093,8 +2322,8 @@
     });
 
     document.getElementById("btnIrEstimador").addEventListener("click", () => {
-      applyFacturasSubView("sec-estimador");
       document.getElementById("estimadorBody").classList.remove("hidden");
+      document.getElementById("sec-estimador").scrollIntoView({ behavior: "smooth" });
     });
 
     document.querySelectorAll("#estimadorMarginChips .chip").forEach((chip) => {
@@ -2188,7 +2417,6 @@
       document.getElementById("tasaBCV").value = state.tasaBCV;
       document.getElementById("tasaRedondeada").value = state.tasaRedondeada;
       document.getElementById("mesSeleccionado").value = state.mesSeleccionado;
-      document.getElementById("decorBanner").classList.toggle("hidden", !state.decorEnabled);
       document.getElementById("btnToggleDecor").textContent = `Adornos: ${state.decorEnabled ? "ON" : "OFF"}`;
       document.getElementById("chkAutoDiscountCuaderno").checked = !!state.autoDiscountCuaderno;
 
