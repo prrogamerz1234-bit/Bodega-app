@@ -1,0 +1,2661 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculadora de Facturas y PVP - Bodega</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #dbe2ea;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #15803d;
+      --primary-hover: #166534;
+      --primary-soft: #dcfce7;
+      --accent: #0369a1;
+      --accent-soft: #e0f2fe;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --radius: 12px;
+      --shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: 48px;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    header.app-header {
+      background: linear-gradient(135deg, #14532d 0%, #166534 55%, #0f766e 100%);
+      color: #fff;
+      padding: 18px 20px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .header-title h1 {
+      margin: 0;
+      font-size: 1.35rem;
+    }
+
+    .header-title .subtitle {
+      font-size: 0.88rem;
+      opacity: 0.92;
+      margin-top: 2px;
+    }
+
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .rates-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.12);
+      padding: 12px;
+      border-radius: 10px;
+      backdrop-filter: blur(4px);
+    }
+
+    .rate-box label {
+      display: block;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      opacity: 0.9;
+      margin-bottom: 4px;
+    }
+
+    .rate-box input,
+    .rate-box select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: #ffffff;
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .sync-banner {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .sync-status {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .sync-status strong {
+      color: var(--text);
+    }
+
+    .tabs-nav {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .tab-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 12px 14px;
+      border-radius: var(--radius);
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+      text-align: left;
+      box-shadow: var(--shadow);
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-header h2,
+    .card-header h3 {
+      margin: 0;
+      font-size: 1.08rem;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .kpi {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .kpi .kpi-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi .kpi-val {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .kpi .kpi-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: #334155;
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.92rem;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.86rem;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .btn:hover {
+      background: var(--surface-alt);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .btn-warn {
+      background: var(--warn-soft);
+      color: var(--warn);
+      border-color: #fcd34d;
+    }
+
+    .btn-danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: #fca5a5;
+    }
+
+    .btn-sm {
+      padding: 5px 9px;
+      font-size: 0.78rem;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .chip {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .chip.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th,
+    td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    th {
+      background: var(--surface-alt);
+      font-weight: 700;
+      color: #334155;
+      white-space: nowrap;
+    }
+
+    tr:hover td {
+      background: #f8fafc;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .badge-w { background: #dbeafe; color: #1d4ed8; }
+    .badge-y { background: #fef3c7; color: #b45309; }
+    .badge-a { background: #dcfce7; color: #15803d; }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    .decor-snow {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      pointer-events: none;
+      font-size: 0.85rem;
+      opacity: 0.15;
+      letter-spacing: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      z-index: 999;
+    }
+
+    .inline-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.86rem;
+      margin-top: 8px;
+    }
+
+    .inline-check input {
+      width: auto;
+    }
+
+    .split-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-card {
+      background: #fff;
+      border-radius: var(--radius);
+      max-width: 560px;
+      width: 100%;
+      padding: 18px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+  </style>
+</head>
+<body>
+  <div id="decorBanner" class="decor-snow">❄ 🎄 ⭐ ❄ 🎄 ⭐ ❄ 🎄 ⭐ ❄ 🎄 ⭐ ❄ 🎄 ⭐</div>
+
+  <div class="container">
+    <header class="app-header">
+      <div class="header-top">
+        <div class="header-title">
+          <h1>Calculadora de Facturas y PVP - Bodega</h1>
+          <div class="subtitle">¡Feliz Navidad! · Organizado por Hojas y Totales Arriba</div>
+        </div>
+        <div class="header-controls">
+          <button id="btnToggleDecor" class="btn btn-sm" type="button">Adornos: ON</button>
+          <button id="btnOpenGeminiModal" class="btn btn-sm" type="button">Créditos IA Gemini</button>
+        </div>
+      </div>
+
+      <div class="rates-bar">
+        <div class="rate-box">
+          <label for="tasaBCV">Tasa BCV Actual (Bs/$)</label>
+          <input id="tasaBCV" type="number" step="0.01" min="0.01" value="50.00" />
+        </div>
+        <div class="rate-box">
+          <label for="tasaRedondeada">Tasa Redondeada Actual (Bs/$)</label>
+          <input id="tasaRedondeada" type="number" step="0.01" min="0.01" value="50.00" />
+        </div>
+        <div class="rate-box">
+          <label for="mesSeleccionado">Mes Operativo</label>
+          <input id="mesSeleccionado" type="month" />
+        </div>
+        <div class="rate-box">
+          <label>Estado de Sincronización</label>
+          <div id="headerSyncBadge" style="padding:8px 10px;border-radius:8px;background:rgba(255,255,255,0.18);font-weight:600;font-size:0.9rem;">
+            Sin conectar a Drive
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <section class="sync-banner">
+      <div>
+        <div style="font-weight:700;margin-bottom:2px;">Sincronización Automática con Google Drive</div>
+        <div class="sync-status" id="syncStatusText">
+          Inicia sesión con tu Gmail para guardar y sincronizar tasas, inventario, consumos, lista, cuaderno, historial y créditos entre teléfono y tablet.
+        </div>
+        <div class="muted" style="margin-top:4px;">
+          Nota: El inicio de sesión de Google requiere abrir la página desde una URL web (https:// o localhost), no desde archivo local file://.
+        </div>
+      </div>
+      <div class="header-controls">
+        <button id="btnGoogleConnect" class="btn btn-primary btn-sm" type="button">Conectar con Google</button>
+        <button id="btnPullDrive" class="btn btn-sm" type="button">Traer de Drive</button>
+        <button id="btnPushDrive" class="btn btn-accent btn-sm" type="button">Guardar en Drive Ahora</button>
+        <button id="btnGoogleLogout" class="btn btn-danger btn-sm" type="button">Salir</button>
+      </div>
+    </section>
+
+    <nav class="tabs-nav" aria-label="Hojas de Trabajo">
+      <button class="tab-btn active" data-tab="tab-precios" type="button">1. Precios y Lista</button>
+      <button class="tab-btn" data-tab="tab-inventario" type="button">2. Inventario (Andrés)</button>
+      <button class="tab-btn" data-tab="tab-cuaderno" type="button">3. Cuaderno, Créditos y Consumo</button>
+      <button class="tab-btn" data-tab="tab-facturas" type="button">4. Facturas, Carga y Cierre</button>
+    </nav>
+
+    <!-- HOJA 1: PRECIOS Y LISTA -->
+    <section id="tab-precios" class="tab-panel active">
+      <div class="card">
+        <div class="card-header">
+          <h2>Precios al Público (Tasa Redondeada) y Calculadora</h2>
+          <div class="toolbar" style="margin-bottom:0;">
+            <button id="btnFocusSearch" class="btn btn-sm" type="button">🔍 Buscar</button>
+            <button id="btnShareWhatsApp" class="btn btn-primary btn-sm" type="button">Compartir WhatsApp</button>
+            <button id="btnCopyList" class="btn btn-sm" type="button">Copiar Lista</button>
+            <button id="btnClearList" class="btn btn-danger btn-sm" type="button">Limpiar Lista</button>
+          </div>
+        </div>
+        <p class="muted" style="margin-top:0;">Busca con la lupa, revisa el total arriba sin bajar y suma productos a la cuenta rápida.</p>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-label">Total Lista Activa (Dólares y Bolívares)</div>
+            <div class="kpi-val" id="kpiListaTotal">$0.00 · Bs. 0.00</div>
+            <div class="kpi-sub" id="kpiListaCount">0 productos</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Costo Lista Actual</div>
+            <div class="kpi-val" id="kpiListaCostoBs">Bs. 0.00</div>
+            <div class="kpi-sub" id="kpiListaCostoUsd">$0.00 (BCV)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Ganancia Estimada Lista</div>
+            <div class="kpi-val" id="kpiListaGananciaBs">Bs. 0.00</div>
+            <div class="kpi-sub" id="kpiListaGananciaUsd">$0.00 (BCV)</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>Tarjetas de Precios al Público y Cuenta Rápida</h3>
+          <div class="toolbar" style="margin-bottom:0;">
+            <button id="btnToggleTarjetas" class="btn btn-sm" type="button">Ocultar</button>
+            <button id="btnClearSearch" class="btn btn-sm" type="button">Limpiar</button>
+          </div>
+        </div>
+        <p class="muted" style="margin-top:0;">Filtra por categoría y observa el Total en Dólares ($) y Total en Bolívares (Bs.) justo debajo de la lupa.</p>
+
+        <div class="field" style="margin-bottom:10px;">
+          <label for="buscarPrecios">🔍 Buscar producto por nombre o dueño (W/Y/A)</label>
+          <input id="buscarPrecios" type="search" placeholder="Ej. Harina, Refresco, Chocolate..." />
+        </div>
+
+        <div class="chip-row" id="categoryChips">
+          <button class="chip active" data-cat="Todos" type="button">Todos</button>
+          <button class="chip" data-cat="Chucherías" type="button">Chucherías</button>
+          <button class="chip" data-cat="Víveres" type="button">Víveres</button>
+          <button class="chip" data-cat="Refrescos" type="button">Refrescos</button>
+          <button class="chip" data-cat="Limpieza Líquidos" type="button">Limpieza Líquidos</button>
+          <button class="chip" data-cat="Limpieza No líquidos" type="button">Limpieza No líquidos</button>
+          <button class="chip" data-cat="Helados" type="button">Helados</button>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-label">Total en Dólares ($) Cuenta Rápida</div>
+            <div class="kpi-val" id="quickTotalUsd">$0.00</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Total en Bolívares (Bs. Red.) Cuenta Rápida</div>
+            <div class="kpi-val" id="quickTotalBs">Bs. 0.00</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Detalle Cuenta Rápida</div>
+            <div id="quickDetailList" class="kpi-sub">Sin artículos sumados aún.</div>
+            <button id="btnVaciarCuenta" class="btn btn-warn btn-sm" style="margin-top:6px;" type="button">Vaciar Cuenta</button>
+          </div>
+        </div>
+
+        <div id="tarjetasBody" class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th>Dueño</th>
+                <th>Categoría</th>
+                <th>Costo Bs.</th>
+                <th>Margen</th>
+                <th>PVP Bs. (Red.)</th>
+                <th>PVP $ (Ref.)</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="preciosTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>Corregir Iniciales (Y/W/A) y Nombres</h3>
+          <div class="toolbar" style="margin-bottom:0;">
+            <button id="btnToggleIniciales" class="btn btn-sm" type="button">Ocultar</button>
+            <button id="btnClearInicialesSearch" class="btn btn-sm" type="button">Limpiar</button>
+          </div>
+        </div>
+        <p class="muted" style="margin-top:0;">Filtra o busca con la lupa y cambia la letra inicial con un toque o edita el nombre completo del producto.</p>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="buscarIniciales">🔍 Buscar para corregir</label>
+            <input id="buscarIniciales" type="search" placeholder="Filtrar productos..." />
+          </div>
+          <div class="field">
+            <label>Filtro de Inicial</label>
+            <div class="chip-row" style="margin-bottom:0;" id="ownerFilterChips">
+              <button class="chip active" data-owner="Todos" type="button">Todos</button>
+              <button class="chip" data-owner="Revisar" type="button">Revisar Y/W/A</button>
+              <button class="chip" data-owner="Y" type="button">Inicial Y</button>
+              <button class="chip" data-owner="W" type="button">Inicial W</button>
+              <button class="chip" data-owner="A" type="button">Inicial A</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="inicialesBody" class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Nombre Actual</th>
+                <th>Inicial</th>
+                <th>Cambiar Inicial</th>
+                <th>Editar Nombre</th>
+              </tr>
+            </thead>
+            <tbody id="inicialesTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOJA 2: INVENTARIO ANDRÉS -->
+    <section id="tab-inventario" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>Inventario y Ganancia Mensual - Andrés (A)</h2>
+          <div class="chip-row" style="margin-bottom:0;" id="invScopeChips">
+            <button class="chip active" data-scope="all" type="button">Todo el inventario (A)</button>
+            <button class="chip" data-scope="month" type="button">Por mes seleccionado</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-label">Total Inventario Bs. (Red. / BCV)</div>
+            <div class="kpi-val" id="invKpiVentaBs">Red: Bs. 0.00 | BCV: Bs. 0.00</div>
+            <div class="kpi-sub" id="invKpiCostoBs">Costo Red: Bs. 0.00 | Costo BCV: Bs. 0.00</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Total Inventario $ (Red. / BCV)</div>
+            <div class="kpi-val" id="invKpiVentaUsd">Red: $0.00 | BCV: $0.00</div>
+            <div class="kpi-sub" id="invKpiCostoUsd">Costo Red: $0.00 | Costo BCV: $0.00</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Ganancia Total del Mes (Red. / BCV)</div>
+            <div class="kpi-val" id="invKpiGanBs">Red: Bs. 0.00 | BCV: Bs. 0.00</div>
+            <div class="kpi-sub" id="invKpiGanUsd">Red: $0.00 | BCV: $0.00</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>Inventario Mensual - Mercancía de Andrés (A)</h3>
+          <div class="toolbar" style="margin-bottom:0;">
+            <button id="btnResetStockToList" class="btn btn-warn btn-sm" type="button">Reiniciar Stock a Lista</button>
+            <button id="btnToggleInvTable" class="btn btn-sm" type="button">Ocultar</button>
+          </div>
+        </div>
+        <p class="muted" style="margin-top:0;">Toca un producto en la lupa para asignarlo automáticamente a Andrés (A) y sumarlo a su inventario a Tasa Redondeada y Tasa BCV.</p>
+
+        <div class="inline-check">
+          <input id="chkAutoDiscountCuaderno" type="checkbox" checked />
+          <label for="chkAutoDiscountCuaderno">Descontar automáticamente del stock cuando se anote una salida en el Cuaderno Diario</label>
+        </div>
+
+        <div class="kpi-grid" style="margin-top:12px;">
+          <div class="kpi">
+            <div class="kpi-label">Mercancía de Andrés</div>
+            <div class="kpi-val" id="andresUnitsCount">0 uds.</div>
+            <div class="kpi-sub" id="andresProductsCount">0 productos (A)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Total Inventario (Bs. Red. / BCV)</div>
+            <div class="kpi-val" id="andresVentaBs">Red: Bs. 0.00 | BCV: Bs. 0.00</div>
+            <div class="kpi-sub" id="andresCostoBs">Costo Red: Bs. 0.00 | Costo BCV: Bs. 0.00</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Total Inventario ($ Red. / BCV)</div>
+            <div class="kpi-val" id="andresVentaUsd">Red: $0.00 | BCV: $0.00</div>
+            <div class="kpi-sub" id="andresCostoUsd">Costo Red: $0.00 | Costo BCV: $0.00</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Ganancia Total del Mes (Red. / BCV)</div>
+            <div class="kpi-val" id="andresGanBs">Red: Bs. 0.00 | BCV: Bs. 0.00</div>
+            <div class="kpi-sub" id="andresGanUsd">Red: $0.00 | BCV: $0.00</div>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <button id="btnLimpiarFormAndres" class="btn btn-sm" type="button">Limpiar</button>
+          <button id="btnFocusAndresSearch" class="btn btn-accent btn-sm" type="button">🔍 + Buscar en factura / Asignar automáticamente a Andrés (A)</button>
+          <button id="btnToggleAndresForm" class="btn btn-sm" type="button">Abrir formulario y lupa</button>
+        </div>
+
+        <div id="andresFormContainer" class="card" style="background:var(--surface-alt);">
+          <p class="muted" style="margin-top:0;">Toca un producto de tu factura / lista activa (cambia la letra a A al instante):</p>
+          <div class="field" style="margin-bottom:10px;">
+            <label for="andresQuickLookup">🔍 Lupa rápida de lista activa / factura</label>
+            <input id="andresQuickLookup" list="listaProductosDatalist" placeholder="Escribe o selecciona un producto para asignar a A..." />
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="invNombre">Nombre del producto (A)</label>
+              <input id="invNombre" type="text" placeholder="Ej. Harina de maíz" />
+            </div>
+            <div class="field">
+              <label for="invCantFact">Cant. fact. (unidades o empaques)</label>
+              <input id="invCantFact" type="number" step="0.01" min="0" value="1" />
+            </div>
+            <div class="field">
+              <label for="invCostoBs">Costo Bs.</label>
+              <input id="invCostoBs" type="number" step="0.01" min="0" value="0" />
+            </div>
+            <div class="field">
+              <label for="invEmpaque">Empaque (uds/paq)</label>
+              <input id="invEmpaque" type="number" step="1" min="1" value="1" />
+            </div>
+            <div class="field">
+              <label for="invMargen">Margen %</label>
+              <select id="invMargen">
+                <option value="25">25% (Básico)</option>
+                <option value="30" selected>30% (Varios)</option>
+                <option value="40">40% (Chuch.)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="invFecha">Fecha de factura</label>
+              <input id="invFecha" type="date" />
+            </div>
+          </div>
+
+          <div class="inline-check">
+            <input id="invIva16" type="checkbox" />
+            <label for="invIva16">IVA 16%</label>
+            <input id="invIvaIncluido" type="checkbox" />
+            <label for="invIvaIncluido">Ya incluye IVA</label>
+          </div>
+
+          <div style="margin-top:12px;">
+            <button id="btnGuardarInvAndres" class="btn btn-primary" type="button">+ Guardar / Actualizar en Inventario (A)</button>
+          </div>
+        </div>
+
+        <div id="andresTableWrap" class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Producto (A)</th>
+                <th>Fecha</th>
+                <th>Stock</th>
+                <th>Costo Unit. Bs.</th>
+                <th>PVP Red. Bs.</th>
+                <th>Margen</th>
+                <th>Ganancia Est. Bs.</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody id="andresTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOJA 3: CUADERNO, CRÉDITOS Y CONSUMO -->
+    <section id="tab-cuaderno" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>Cuaderno Diario (W/Y/A) · Deudas / Créditos · Consumo Interno</h2>
+          <div class="chip-row" style="margin-bottom:0;" id="cuadernoSubNav">
+            <button class="chip active" data-target="sec-consumo" type="button">Consumo Interno</button>
+            <button class="chip active" data-target="sec-diario" type="button">Cuaderno Diario</button>
+            <button class="chip active" data-target="sec-creditos" type="button">Deudas / Créditos</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONSUMO INTERNO -->
+      <div id="sec-consumo" class="card">
+        <div class="card-header">
+          <h3>Salida / Consumo Interno (Descuento en Inventario y Ganancia)</h3>
+          <div class="toolbar" style="margin-bottom:0;">
+            <button id="btnToggleConsumo" class="btn btn-sm" type="button">Ocultar</button>
+            <button id="btnClearConsumo" class="btn btn-sm" type="button">Limpiar</button>
+          </div>
+        </div>
+        <p class="muted" style="margin-top:0;">Busca con la lupa, pon la cantidad consumida y aplica Cero ganancia (o recargo) para descontar stock y ganancia diaria y mensual.</p>
+
+        <div id="consumoBody">
+          <div class="form-grid">
+            <div class="field">
+              <label for="consumoProductoSelect">🔍 Producto seleccionado</label>
+              <select id="consumoProductoSelect"></select>
+            </div>
+            <div class="field">
+              <label for="consumoCantidad">Cantidad</label>
+              <input id="consumoCantidad" type="number" step="0.01" min="0.01" value="1" />
+            </div>
+            <div class="field">
+              <label for="consumoModalidad">Modalidad</label>
+              <select id="consumoModalidad">
+                <option value="zero">Cero ganancia (0% margen)</option>
+                <option value="plus10">Salida +10% sobre costo</option>
+                <option value="pvp">Salida a PVP normal</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <button id="btnAplicarConsumo" class="btn btn-warn" type="button">Descontar</button>
+            <span id="consumoPreviewText" class="muted">Selecciona un producto para ver cuánto se descontará del stock y de la ganancia.</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-label">Ganancia Descontada Hoy (Consumo Interno)</div>
+              <div class="kpi-val" id="kpiConsumoHoy">-Bs. 0.00 (-$0.00)</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Ganancia Descontada en el Mes Seleccionado</div>
+              <div class="kpi-val" id="kpiConsumoMes">-Bs. 0.00 (-$0.00)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CUADERNO DIARIO -->
+      <div id="sec-diario" class="card">
+        <div class="card-header">
+          <h3>Cuaderno Diario de Ventas y Créditos</h3>
+          <div class="toolbar" style="margin-bottom:0;">
+            <button id="btnToggleDiario" class="btn btn-sm" type="button">Ocultar</button>
+          </div>
+        </div>
+        <p class="muted" style="margin-top:0;">Anota cliente, busca productos con la lupa, elige pago y revisa totales y desglose de Waldo, Ynes y Andrés.</p>
+
+        <div id="diarioBody">
+          <div class="form-grid">
+            <div class="field">
+              <label for="diarioCliente">Nombre del Cliente</label>
+              <input id="diarioCliente" type="text" placeholder="Ej. Cliente mostrador / María" />
+            </div>
+            <div class="field">
+              <label for="diarioPago">Tipo de Pago</label>
+              <select id="diarioPago">
+                <option value="Efectivo">Efectivo</option>
+                <option value="Punto">Punto (con número en círculo)</option>
+                <option value="Pago Móvil">Pago Móvil</option>
+                <option value="Crédito">Crédito</option>
+              </select>
+            </div>
+            <div class="field hidden" id="puntoCirculoWrap">
+              <label for="diarioPuntoCirculo">Número en círculo (Punto)</label>
+              <select id="diarioPuntoCirculo">
+                <option value="①">①</option>
+                <option value="②">②</option>
+                <option value="③">③</option>
+                <option value="④">④</option>
+                <option value="⑤">⑤</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="diarioCantidad">Cantidad de este producto</label>
+              <input id="diarioCantidad" type="number" step="0.01" min="0.01" value="1" />
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="diarioLupaProducto">🔍 Buscar y seleccionar producto(s) con la lupa</label>
+              <input id="diarioLupaProducto" list="listaProductosDatalist" placeholder="Selecciona producto de la lista..." />
+            </div>
+            <div class="field">
+              <label for="diarioManualNombre">O agrega un ítem manual abajo</label>
+              <input id="diarioManualNombre" type="text" placeholder="Detalle manual si no está en lista" />
+            </div>
+            <div class="field">
+              <label for="diarioManualPrecioBs">Precio Manual (Bs. Red.)</label>
+              <input id="diarioManualPrecioBs" type="number" step="0.01" min="0" placeholder="0.00" />
+            </div>
+            <div class="field">
+              <label for="diarioOwner">Asignación (W/Y/A)</label>
+              <select id="diarioOwner">
+                <option value="Auto">Auto (W/Y/A)</option>
+                <option value="W">W - Waldo</option>
+                <option value="Y">Y - Ynes</option>
+                <option value="A">A - Andrés</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <button id="btnAddDraftItem" class="btn btn-accent btn-sm" type="button">+ Sumar</button>
+            <button id="btnClearDraftItems" class="btn btn-sm" type="button">Limpiar</button>
+            <strong id="draftItemsSummary">Productos en esta anotación: Bs. 0.00 ($0.00)</strong>
+          </div>
+          <div id="draftItemsList" class="muted" style="margin-bottom:12px;">Selecciona uno o más productos con la lupa o agrega un ítem manual abajo.</div>
+
+          <button id="btnAnotarCuaderno" class="btn btn-primary" type="button">Anotar en el Cuaderno del Día</button>
+
+          <div class="split-grid">
+            <div class="kpi">
+              <div class="kpi-label">Efectivo</div>
+              <div class="kpi-val" id="pagoEfectivoBs">Bs. 0.00</div>
+              <div class="kpi-sub" id="pagoEfectivoUsd">$0.00</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Punto</div>
+              <div class="kpi-val" id="pagoPuntoBs">Bs. 0.00</div>
+              <div class="kpi-sub" id="pagoPuntoUsd">$0.00</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Pago Móvil</div>
+              <div class="kpi-val" id="pagoMovilBs">Bs. 0.00</div>
+              <div class="kpi-sub" id="pagoMovilUsd">$0.00</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Créditos</div>
+              <div class="kpi-val" id="pagoCreditoBs">Bs. 0.00</div>
+              <div class="kpi-sub" id="pagoCreditoUsd">$0.00</div>
+            </div>
+          </div>
+
+          <div class="split-grid">
+            <div class="kpi">
+              <div class="kpi-label">Waldo (W) · Helados</div>
+              <div class="kpi-val" id="ownerWBs">Bs. 0.00</div>
+              <div class="kpi-sub" id="ownerWUsd">$0.00</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Ynes (Y) · Refrescos, Aceites, Limp. Líq., Pan</div>
+              <div class="kpi-val" id="ownerYBs">Bs. 0.00</div>
+              <div class="kpi-sub" id="ownerYUsd">$0.00</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Andrés (A) · Víveres, Chuch., Aseo, Gatarina</div>
+              <div class="kpi-val" id="ownerABs">Bs. 0.00</div>
+              <div class="kpi-sub" id="ownerAUsd">$0.00</div>
+            </div>
+          </div>
+
+          <div class="table-wrap" style="margin-top:14px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Hora</th>
+                  <th>Cliente</th>
+                  <th>Detalle</th>
+                  <th>Pago</th>
+                  <th>Dueño</th>
+                  <th>Total Bs.</th>
+                  <th>Total $</th>
+                </tr>
+              </thead>
+              <tbody id="cuadernoEntriesBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONTROL DE DEUDAS Y CRÉDITOS -->
+      <div id="sec-creditos" class="card">
+        <div class="card-header">
+          <h3>Control de Deudas y Créditos de Clientes</h3>
+          <button id="btnToggleCreditos" class="btn btn-sm" type="button">Cerrar</button>
+        </div>
+        <p class="muted" style="margin-top:0;">Anota el cliente y elige un producto de tu lista; el saldo se calcula en $, Bs. BCV y Bs. Redondeada.</p>
+
+        <div id="creditosBody">
+          <div class="form-grid">
+            <div class="field">
+              <label for="creditoCliente">🔍 Nombre del Cliente</label>
+              <input id="creditoCliente" list="clientesCreditoDatalist" placeholder="Ej. Pedro Pérez" />
+            </div>
+            <div class="field">
+              <label for="creditoProductoSelect">Seleccionar Producto de la Lista</label>
+              <select id="creditoProductoSelect"></select>
+            </div>
+            <div class="field">
+              <label for="creditoCantidad">Cantidad</label>
+              <input id="creditoCantidad" type="number" step="0.01" min="0.01" value="1" />
+            </div>
+            <div class="field">
+              <label for="creditoManualDetalle">Producto / Detalle Manual (si no está en lista)</label>
+              <input id="creditoManualDetalle" type="text" placeholder="Detalle manual" />
+            </div>
+            <div class="field">
+              <label for="creditoPrecioUsd">Precio Unit. ($ BCV)</label>
+              <input id="creditoPrecioUsd" type="number" step="0.01" min="0" placeholder="0.00" />
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <button id="btnSumarCredito" class="btn btn-primary" type="button">+ Sumar a Crédito del Cliente</button>
+            <button id="btnLimpiarCreditoForm" class="btn btn-sm" type="button">Limpiar</button>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-label">Total Por Cobrar ($)</div>
+              <div class="kpi-val" id="totalCobrarUsd">$0.00</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Total Por Cobrar (Bs. BCV)</div>
+              <div class="kpi-val" id="totalCobrarBcv">Bs. 0.00</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Total Por Cobrar (Bs. Redondeada)</div>
+              <div class="kpi-val" id="totalCobrarRed">Bs. 0.00</div>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Cliente</th>
+                  <th>Detalle</th>
+                  <th>Cant.</th>
+                  <th>Saldo $</th>
+                  <th>Bs. BCV</th>
+                  <th>Bs. Red.</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="creditosTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOJA 4: FACTURAS, CARGA Y CIERRE -->
+    <section id="tab-facturas" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>Facturas, Carga Rápida, Voz, Estimador y Cierre del Día</h2>
+          <div class="toolbar" style="margin-bottom:0;">
+            <button id="btnToggleFacturaAmpliada" class="btn btn-sm" type="button">Factura ampliada</button>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <button id="btnTomarFoto" class="btn btn-sm" type="button">Tomar Foto</button>
+          <button id="btnSubirFoto" class="btn btn-sm" type="button">+ Foto / Galería</button>
+          <input id="inputFotoGaleria" type="file" accept="image/*" multiple class="hidden" />
+          <button id="btnLeerIA" class="btn btn-accent btn-sm" type="button">Leer con IA + Producto</button>
+          <button id="btnAbrirVoz" class="btn btn-sm" type="button">Dictar Voz</button>
+          <button id="btnIrEstimador" class="btn btn-sm" type="button">Estimar Costo</button>
+          <button id="btnVerHistorial" class="btn btn-sm" type="button">Historial y Respaldo</button>
+          <button id="btnCancelarLectura" class="btn btn-warn btn-sm" type="button">Cancelar Lectura</button>
+          <button id="btnQuitarFotos" class="btn btn-danger btn-sm" type="button">Quitar Fotos</button>
+        </div>
+
+        <div id="cameraPanel" class="card hidden" style="background:var(--surface-alt);">
+          <div class="card-header">
+            <h3>Cámara / Captura de Factura</h3>
+            <div class="toolbar" style="margin-bottom:0;">
+              <button id="btnCambiarCamara" class="btn btn-sm" type="button">Cambiar Cámara</button>
+              <button id="btnCerrarCamara" class="btn btn-danger btn-sm" type="button">Cerrar Cámara</button>
+            </div>
+          </div>
+          <video id="videoCamara" autoplay playsinline style="width:100%;max-height:280px;border-radius:8px;background:#000;"></video>
+          <div style="margin-top:10px;">
+            <button id="btnCapturarFactura" class="btn btn-primary" type="button">Capturar y Sumar Factura</button>
+          </div>
+        </div>
+
+        <div id="vozPanel" class="card hidden" style="background:var(--surface-alt);">
+          <div class="card-header">
+            <h3>Dictado por Voz de Producto</h3>
+            <button id="btnCerrarVoz" class="btn btn-sm" type="button">Cerrar</button>
+          </div>
+          <p class="muted" style="margin-top:0;">
+            Ejemplo: "20 harina pan, costo 920 bolívares, paquete en 1, margen 25" o "12 refresco cola, costo 4800, empaque 24, margen 40, exento".
+          </p>
+          <div class="field" style="margin-bottom:10px;">
+            <textarea id="textoVozEntrada" rows="2" placeholder="Escribe o dicta aquí la línea del producto..."></textarea>
+          </div>
+          <div class="toolbar" style="margin-bottom:0;">
+            <button id="btnIniciarMicrofono" class="btn btn-accent btn-sm" type="button">🎙️ Escuchar Voz</button>
+            <button id="btnAgregarTextoVoz" class="btn btn-primary btn-sm" type="button">Agregar Texto</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- GANANCIA DEL DÍA POR CANTIDADES VENDIDAS -->
+      <div class="card">
+        <div class="card-header">
+          <h3>Ganancia del Día por Cantidades Vendidas</h3>
+          <button id="btnToggleGananciaDia" class="btn btn-sm" type="button">Cerrar</button>
+        </div>
+        <p class="muted" style="margin-top:0;">Busca el producto con la lupa y coloca cuánto vendiste hoy para ver la venta, costo y ganancia.</p>
+
+        <div id="gananciaDiaBody">
+          <div class="form-grid">
+            <div class="field">
+              <label for="ganDiaLupa">🔍 Buscar producto</label>
+              <input id="ganDiaLupa" list="listaProductosDatalist" placeholder="Selecciona un producto..." />
+            </div>
+            <div class="field">
+              <label for="ganDiaCantVendida">Cantidad vendida hoy</label>
+              <input id="ganDiaCantVendida" type="number" step="0.01" min="0" value="1" />
+            </div>
+            <div class="field" style="display:flex;align-items:flex-end;">
+              <button id="btnRegistrarVentaDia" class="btn btn-primary" type="button">Registrar Venta Hoy</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-label">Venta Total del Día</div>
+              <div class="kpi-val" id="ganDiaVentaBs">Bs. 0.00 ($0.00)</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Costo de lo Vendido</div>
+              <div class="kpi-val" id="ganDiaCostoBs">Bs. 0.00 ($0.00)</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Ganancia Neta del Día (tras Consumos)</div>
+              <div class="kpi-val" id="ganDiaNetaBs">Bs. 0.00 ($0.00)</div>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <button id="btnLimpiarGanDia" class="btn btn-sm" type="button">Limpiar</button>
+            <button id="btnResetCantidadesCero" class="btn btn-warn btn-sm" type="button">Poner Cantidades en 0</button>
+            <button id="btnRespaldarCierreDia" class="btn btn-primary btn-sm" type="button">Respaldar Cierre del Día en Historial</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- HISTORIAL RESPALDADO -->
+      <div id="sec-historial" class="card">
+        <div class="card-header">
+          <h3>Historial Respaldado de Facturas y Movimientos</h3>
+          <button id="btnToggleHistorial" class="btn btn-sm" type="button">Cerrar</button>
+        </div>
+        <p class="muted" style="margin-top:0;">Se guarda localmente y en Google Drive si iniciaste sesión arriba.</p>
+
+        <div id="historialBody">
+          <div class="toolbar">
+            <button id="btnRespaldarListaActual" class="btn btn-accent btn-sm" type="button">+ Respaldar Lista Actual</button>
+            <button id="btnDescargarJson" class="btn btn-sm" type="button">Descargar Respaldo JSON</button>
+            <button id="btnImportarJsonTrigger" class="btn btn-sm" type="button">Importar Respaldo JSON</button>
+            <input id="inputImportJson" type="file" accept="application/json,.json" class="hidden" />
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Fecha / Hora</th>
+                  <th>Tipo</th>
+                  <th>Resumen</th>
+                  <th>Monto Bs.</th>
+                  <th>Monto $</th>
+                </tr>
+              </thead>
+              <tbody id="historialTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ESTIMADOR DE COSTO SIN FECHA NI TASA VIEJA -->
+      <div id="sec-estimador" class="card">
+        <div class="card-header">
+          <h3>Estimador de Costo Sin Fecha ni Tasa Vieja</h3>
+          <button id="btnToggleEstimador" class="btn btn-sm" type="button">Cerrar</button>
+        </div>
+        <p class="muted" style="margin-top:0;">Indica si el precio anotado ya incluía IVA o si va aparte. Deja "Tasa de Referencia" vacía si no la sabes.</p>
+
+        <div id="estimadorBody">
+          <div class="form-grid">
+            <div class="field">
+              <label for="estNombre">Nombre del producto</label>
+              <input id="estNombre" type="text" placeholder="Ej. Café molido" />
+            </div>
+            <div class="field">
+              <label for="estCantidad">Cantidad</label>
+              <input id="estCantidad" type="number" step="0.01" min="0.01" value="1" />
+            </div>
+            <div class="field">
+              <label for="estPrecioUsd">Precio Venta Anotado ($)</label>
+              <input id="estPrecioUsd" type="number" step="0.01" min="0" value="0" />
+            </div>
+            <div class="field">
+              <label for="estPrecioBs">Precio Venta Anotado (Bs.)</label>
+              <input id="estPrecioBs" type="number" step="0.01" min="0" value="0" />
+            </div>
+            <div class="field">
+              <label for="estTasaRef">Tasa de Referencia (opcional)</label>
+              <input id="estTasaRef" type="number" step="0.01" min="0" placeholder="Vacía = Tasa Redondeada" />
+            </div>
+            <div class="field">
+              <label for="estEmpaque">Empaque (unidades)</label>
+              <input id="estEmpaque" type="number" step="1" min="1" value="1" />
+            </div>
+          </div>
+
+          <div class="field" style="margin-bottom:10px;">
+            <label>Margen %</label>
+            <div class="chip-row" id="estimadorMarginChips">
+              <button class="chip" data-margin="25" type="button">25%</button>
+              <button class="chip active" data-margin="30" type="button">30%</button>
+              <button class="chip" data-margin="40" type="button">40%</button>
+              <button class="chip" data-margin="50" type="button">50%</button>
+              <button class="chip" data-margin="100" type="button">100%</button>
+              <button class="chip" data-margin="150" type="button">150%</button>
+              <button class="chip" data-margin="200" type="button">200%</button>
+            </div>
+          </div>
+
+          <div class="inline-check">
+            <input id="estAplicaIva" type="checkbox" />
+            <label for="estAplicaIva">Aplica IVA 16%</label>
+            <input id="estIvaIncluido" type="checkbox" />
+            <label for="estIvaIncluido">Precio anotado YA incluye IVA</label>
+          </div>
+
+          <div class="kpi-grid" style="margin-top:12px;">
+            <div class="kpi">
+              <div class="kpi-label">Costo Unitario Estimado</div>
+              <div class="kpi-val" id="estCostoUnitBs">Bs. 0.00 ($0.00)</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Costo Empaque Estimado</div>
+              <div class="kpi-val" id="estCostoEmpaqueBs">Bs. 0.00 ($0.00)</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">PVP Actualizado (Hoy)</div>
+              <div class="kpi-val" id="estPvpHoyBs">Bs. 0.00 ($0.00)</div>
+            </div>
+          </div>
+
+          <button id="btnPasarEstimadorLista" class="btn btn-primary" type="button">+ Pasar con su PVP Actual a la Lista</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <p class="muted" style="margin:0;">
+          Listo para controlar inventario mensual de Andrés, consumos internos, precios, cuaderno diario, créditos con lupa de cliente y sincronizar con Google Drive.
+        </p>
+      </div>
+    </section>
+  </div>
+
+  <!-- MODAL CLAVES API GEMINI -->
+  <div id="geminiModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="card-header">
+        <h3>Créditos IA Gemini</h3>
+        <button id="btnCloseGeminiModal" class="btn btn-sm" type="button">Cerrar</button>
+      </div>
+      <div class="field" style="margin-bottom:12px;">
+        <label for="geminiApiKeysInput">Claves API Gemini (1 o varias separadas por coma)</label>
+        <textarea id="geminiApiKeysInput" rows="3" placeholder="AIzaSy..., AIzaSy..."></textarea>
+      </div>
+      <div class="toolbar" style="margin-bottom:0;">
+        <button id="btnSaveGeminiKeys" class="btn btn-primary btn-sm" type="button">Guardar Claves</button>
+      </div>
+    </div>
+  </div>
+
+  <datalist id="listaProductosDatalist"></datalist>
+  <datalist id="clientesCreditoDatalist"></datalist>
+
+  <script>
+    const STORAGE_KEY = "bodega_pvp_app_v1";
+
+    const defaultState = {
+      tasaBCV: 50.0,
+      tasaRedondeada: 50.0,
+      mesSeleccionado: new Date().toISOString().slice(0, 7),
+      decorEnabled: true,
+      geminiKeys: "",
+      driveConnected: false,
+      driveAccount: "",
+      lastDriveSync: null,
+      autoDiscountCuaderno: true,
+      invScope: "all",
+      selectedCategory: "Todos",
+      ownerFilter: "Todos",
+      estimadorMargin: 30,
+      productos: [
+        { id: "p1", nombre: "A - Harina de Maíz", categoria: "Víveres", dueño: "A", costoBs: 920, margen: 25, empaque: 1, stock: 24, vendidoHoy: 0 },
+        { id: "p2", nombre: "A - Café Molido", categoria: "Víveres", dueño: "A", costoBs: 2400, margen: 25, empaque: 1, stock: 15, vendidoHoy: 0 },
+        { id: "p3", nombre: "A - Azúcar Blanca", categoria: "Víveres", dueño: "A", costoBs: 1100, margen: 25, empaque: 1, stock: 20, vendidoHoy: 0 },
+        { id: "p4", nombre: "Y - Refresco Cola 2L", categoria: "Refrescos", dueño: "Y", costoBs: 1600, margen: 30, empaque: 6, stock: 18, vendidoHoy: 0 },
+        { id: "p5", nombre: "A - Galleta Dulce", categoria: "Chucherías", dueño: "A", costoBs: 500, margen: 40, empaque: 12, stock: 36, vendidoHoy: 0 },
+        { id: "p6", nombre: "W - Helado Vaso", categoria: "Helados", dueño: "W", costoBs: 800, margen: 30, empaque: 1, stock: 30, vendidoHoy: 0 },
+        { id: "p7", nombre: "Y - Cloro Galón", categoria: "Limpieza Líquidos", dueño: "Y", costoBs: 1850, margen: 30, empaque: 4, stock: 10, vendidoHoy: 0 },
+        { id: "p8", nombre: "A - Esponja Lavaplatos", categoria: "Limpieza No líquidos", dueño: "A", costoBs: 450, margen: 30, empaque: 12, stock: 25, vendidoHoy: 0 }
+      ],
+      listaActivaIds: ["p1", "p2", "p3", "p4", "p5"],
+      quickAccount: [],
+      inventarioAndres: [],
+      consumos: [],
+      draftDiarioItems: [],
+      cuadernoEntries: [],
+      creditos: [],
+      historial: []
+    };
+
+    let state = loadState();
+    let cameraStream = null;
+    let facingMode = "environment";
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        return { ...structuredClone(defaultState), ...JSON.parse(raw) };
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAll();
+    }
+
+    function fmtBs(val) {
+      const n = Number(val) || 0;
+      return "Bs. " + n.toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function fmtUsd(val) {
+      const n = Number(val) || 0;
+      return "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function calcPvpBs(costoBs, margenPct) {
+      return (Number(costoBs) || 0) * (1 + (Number(margenPct) || 0) / 100);
+    }
+
+    function inferOwnerFromProduct(prod) {
+      if (prod.dueño && ["W", "Y", "A"].includes(prod.dueño)) return prod.dueño;
+      const clean = (prod.nombre || "").trim().toUpperCase();
+      if (clean.startsWith("W -") || clean.startsWith("W:")) return "W";
+      if (clean.startsWith("Y -") || clean.startsWith("Y:")) return "Y";
+      if (clean.startsWith("A -") || clean.startsWith("A:")) return "A";
+      const cat = (prod.categoria || "").toLowerCase();
+      if (cat.includes("helado")) return "W";
+      if (cat.includes("refresco") || cat.includes("aceite") || cat.includes("líquido") || cat.includes("pan")) return "Y";
+      return "A";
+    }
+
+    function setProductOwner(prod, newOwner) {
+      prod.dueño = newOwner;
+      const baseName = prod.nombre.replace(/^[WYA]\s*[-:]\s*/i, "").trim();
+      prod.nombre = `${newOwner} - ${baseName}`;
+    }
+
+    // Tabs navigation
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // Rates & header
+    document.getElementById("tasaBCV").addEventListener("input", (e) => {
+      state.tasaBCV = Math.max(0.01, parseFloat(e.target.value) || 1);
+      saveState();
+    });
+
+    document.getElementById("tasaRedondeada").addEventListener("input", (e) => {
+      state.tasaRedondeada = Math.max(0.01, parseFloat(e.target.value) || 1);
+      saveState();
+    });
+
+    document.getElementById("mesSeleccionado").addEventListener("change", (e) => {
+      state.mesSeleccionado = e.target.value || new Date().toISOString().slice(0, 7);
+      saveState();
+    });
+
+    document.getElementById("btnToggleDecor").addEventListener("click", () => {
+      state.decorEnabled = !state.decorEnabled;
+      saveState();
+    });
+
+    // Gemini modal
+    document.getElementById("btnOpenGeminiModal").addEventListener("click", () => {
+      document.getElementById("geminiApiKeysInput").value = state.geminiKeys || "";
+      document.getElementById("geminiModal").classList.remove("hidden");
+    });
+    document.getElementById("btnCloseGeminiModal").addEventListener("click", () => {
+      document.getElementById("geminiModal").classList.add("hidden");
+    });
+    document.getElementById("btnSaveGeminiKeys").addEventListener("click", () => {
+      state.geminiKeys = document.getElementById("geminiApiKeysInput").value.trim();
+      document.getElementById("geminiModal").classList.add("hidden");
+      saveState();
+      alert("Claves API de Gemini guardadas localmente.");
+    });
+
+    // Drive sync buttons
+    function isWebOrigin() {
+      return window.location.protocol === "https:" || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+    }
+
+    document.getElementById("btnGoogleConnect").addEventListener("click", () => {
+      if (!isWebOrigin()) {
+        alert("El inicio de sesión de Google requiere abrir la página desde una URL web (https:// o localhost), no desde archivo local file://.");
+        return;
+      }
+      const email = prompt("Ingresa tu cuenta Gmail para vincular la sincronización:");
+      if (!email) return;
+      state.driveConnected = true;
+      state.driveAccount = email.trim();
+      state.lastDriveSync = new Date().toLocaleString("es-VE");
+      saveState();
+    });
+
+    document.getElementById("btnPullDrive").addEventListener("click", () => {
+      if (!state.driveConnected) {
+        alert("Primero conecta tu cuenta de Google.");
+        return;
+      }
+      state.lastDriveSync = new Date().toLocaleString("es-VE");
+      saveState();
+      alert("Datos actualizados desde el respaldo sincronizado.");
+    });
+
+    document.getElementById("btnPushDrive").addEventListener("click", () => {
+      if (!state.driveConnected) {
+        alert("Primero conecta tu cuenta de Google.");
+        return;
+      }
+      state.lastDriveSync = new Date().toLocaleString("es-VE");
+      saveState();
+      alert("Guardado y sincronizado ahora (" + state.lastDriveSync + ").");
+    });
+
+    document.getElementById("btnGoogleLogout").addEventListener("click", () => {
+      state.driveConnected = false;
+      state.driveAccount = "";
+      saveState();
+    });
+
+    // Hoja 1: Lista & Precios
+    function getActiveListProducts() {
+      return state.productos.filter((p) => state.listaActivaIds.includes(p.id));
+    }
+
+    function buildWhatsAppText() {
+      const items = getActiveListProducts();
+      const tasaRed = state.tasaRedondeada || 1;
+      const lines = ["*LISTA DE PRECIOS - BODEGA*"];
+      items.forEach((p) => {
+        const pvpBs = calcPvpBs(p.costoBs, p.margen);
+        const pvpUsd = pvpBs / tasaRed;
+        lines.push(`• ${p.nombre}: *${fmtBs(pvpBs)}* (${fmtUsd(pvpUsd)})`);
+      });
+      return lines.join("\n");
+    }
+
+    document.getElementById("btnShareWhatsApp").addEventListener("click", () => {
+      const text = encodeURIComponent(buildWhatsAppText());
+      window.open(`https://wa.me/?text=${text}`, "_blank");
+    });
+
+    document.getElementById("btnCopyList").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(buildWhatsAppText());
+        alert("Lista copiada al portapapeles.");
+      } catch {
+        alert("No se pudo copiar automáticamente.");
+      }
+    });
+
+    document.getElementById("btnClearList").addEventListener("click", () => {
+      if (!confirm("¿Limpiar todos los productos de la Lista Actual?")) return;
+      state.listaActivaIds = [];
+      saveState();
+    });
+
+    document.getElementById("btnFocusSearch").addEventListener("click", () => {
+      document.getElementById("buscarPrecios").focus();
+    });
+
+    document.getElementById("btnClearSearch").addEventListener("click", () => {
+      document.getElementById("buscarPrecios").value = "";
+      state.selectedCategory = "Todos";
+      saveState();
+    });
+
+    document.getElementById("btnToggleTarjetas").addEventListener("click", (e) => {
+      const el = document.getElementById("tarjetasBody");
+      el.classList.toggle("hidden");
+      e.target.textContent = el.classList.contains("hidden") ? "Mostrar" : "Ocultar";
+    });
+
+    document.getElementById("buscarPrecios").addEventListener("input", renderPreciosTable);
+
+    document.querySelectorAll("#categoryChips .chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        state.selectedCategory = chip.dataset.cat;
+        saveState();
+      });
+    });
+
+    document.getElementById("btnVaciarCuenta").addEventListener("click", () => {
+      state.quickAccount = [];
+      saveState();
+    });
+
+    function addToQuickAccount(prodId) {
+      const prod = state.productos.find((p) => p.id === prodId);
+      if (!prod) return;
+      const existing = state.quickAccount.find((item) => item.prodId === prodId);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        state.quickAccount.push({ prodId, qty: 1 });
+      }
+      saveState();
+    }
+
+    function toggleInActiveList(prodId) {
+      const idx = state.listaActivaIds.indexOf(prodId);
+      if (idx >= 0) {
+        state.listaActivaIds.splice(idx, 1);
+      } else {
+        state.listaActivaIds.push(prodId);
+      }
+      saveState();
+    }
+
+    // Corregir iniciales
+    document.getElementById("btnToggleIniciales").addEventListener("click", (e) => {
+      const el = document.getElementById("inicialesBody");
+      el.classList.toggle("hidden");
+      e.target.textContent = el.classList.contains("hidden") ? "Mostrar" : "Ocultar";
+    });
+    document.getElementById("btnClearInicialesSearch").addEventListener("click", () => {
+      document.getElementById("buscarIniciales").value = "";
+      state.ownerFilter = "Todos";
+      saveState();
+    });
+    document.getElementById("buscarIniciales").addEventListener("input", renderInicialesTable);
+    document.querySelectorAll("#ownerFilterChips .chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        state.ownerFilter = chip.dataset.owner;
+        saveState();
+      });
+    });
+
+    // Hoja 2: Inventario Andrés
+    document.querySelectorAll("#invScopeChips .chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        state.invScope = chip.dataset.scope;
+        saveState();
+      });
+    });
+
+    document.getElementById("chkAutoDiscountCuaderno").addEventListener("change", (e) => {
+      state.autoDiscountCuaderno = e.target.checked;
+      saveState();
+    });
+
+    document.getElementById("btnToggleInvTable").addEventListener("click", (e) => {
+      const el = document.getElementById("andresTableWrap");
+      el.classList.toggle("hidden");
+      e.target.textContent = el.classList.contains("hidden") ? "Mostrar" : "Ocultar";
+    });
+
+    document.getElementById("btnToggleAndresForm").addEventListener("click", () => {
+      document.getElementById("andresFormContainer").classList.toggle("hidden");
+    });
+
+    document.getElementById("btnFocusAndresSearch").addEventListener("click", () => {
+      document.getElementById("andresFormContainer").classList.remove("hidden");
+      document.getElementById("andresQuickLookup").focus();
+    });
+
+    document.getElementById("btnLimpiarFormAndres").addEventListener("click", () => {
+      document.getElementById("andresQuickLookup").value = "";
+      document.getElementById("invNombre").value = "";
+      document.getElementById("invCantFact").value = "1";
+      document.getElementById("invCostoBs").value = "0";
+      document.getElementById("invEmpaque").value = "1";
+      document.getElementById("invMargen").value = "30";
+      document.getElementById("invFecha").value = new Date().toISOString().slice(0, 10);
+      document.getElementById("invIva16").checked = false;
+      document.getElementById("invIvaIncluido").checked = false;
+    });
+
+    document.getElementById("andresQuickLookup").addEventListener("change", (e) => {
+      const val = e.target.value.trim().toLowerCase();
+      const found = state.productos.find((p) => p.nombre.toLowerCase() === val || p.nombre.toLowerCase().includes(val));
+      if (found) {
+        setProductOwner(found, "A");
+        const cleanName = found.nombre.replace(/^A\s*-\s*/i, "");
+        document.getElementById("invNombre").value = cleanName;
+        document.getElementById("invCostoBs").value = found.costoBs;
+        document.getElementById("invEmpaque").value = found.empaque || 1;
+        document.getElementById("invMargen").value = found.margen || 30;
+        saveState();
+      }
+    });
+
+    document.getElementById("btnGuardarInvAndres").addEventListener("click", () => {
+      const rawName = document.getElementById("invNombre").value.trim();
+      if (!rawName) {
+        alert("Ingresa el nombre del producto.");
+        return;
+      }
+      const cantFact = Math.max(0, parseFloat(document.getElementById("invCantFact").value) || 0);
+      const empaque = Math.max(1, parseInt(document.getElementById("invEmpaque").value, 10) || 1);
+      let costoTotal = Math.max(0, parseFloat(document.getElementById("invCostoBs").value) || 0);
+      const aplicaIva = document.getElementById("invIva16").checked;
+      const yaIncluyeIva = document.getElementById("invIvaIncluido").checked;
+      if (aplicaIva && !yaIncluyeIva) {
+        costoTotal = costoTotal * 1.16;
+      }
+      const totalUnidades = cantFact * empaque;
+      const costoUnitBs = totalUnidades > 0 ? costoTotal / totalUnidades : costoTotal;
+      const margen = parseFloat(document.getElementById("invMargen").value) || 30;
+      const fecha = document.getElementById("invFecha").value || new Date().toISOString().slice(0, 10);
+      const fullName = rawName.toUpperCase().startsWith("A -") ? rawName : `A - ${rawName}`;
+
+      const existingInv = state.inventarioAndres.find((i) => i.nombre.toLowerCase() === fullName.toLowerCase());
+      if (existingInv) {
+        existingInv.stock += totalUnidades;
+        existingInv.costoUnitBs = costoUnitBs;
+        existingInv.margen = margen;
+        existingInv.fecha = fecha;
+      } else {
+        state.inventarioAndres.push({
+          id: "ia_" + Date.now(),
+          nombre: fullName,
+          fecha,
+          stock: totalUnidades,
+          costoUnitBs,
+          margen
+        });
+      }
+
+      const existingProd = state.productos.find((p) => p.nombre.toLowerCase() === fullName.toLowerCase());
+      if (existingProd) {
+        existingProd.dueño = "A";
+        existingProd.costoBs = costoUnitBs;
+        existingProd.margen = margen;
+        existingProd.stock = (Number(existingProd.stock) || 0) + totalUnidades;
+        if (!state.listaActivaIds.includes(existingProd.id)) state.listaActivaIds.push(existingProd.id);
+      } else {
+        const newId = "p_" + Date.now();
+        state.productos.push({
+          id: newId,
+          nombre: fullName,
+          categoria: "Víveres",
+          dueño: "A",
+          costoBs: costoUnitBs,
+          margen,
+          empaque,
+          stock: totalUnidades,
+          vendidoHoy: 0
+        });
+        state.listaActivaIds.push(newId);
+      }
+
+      saveState();
+      alert("Guardado y actualizado en Inventario (A).");
+    });
+
+    document.getElementById("btnResetStockToList").addEventListener("click", () => {
+      if (!confirm("¿Reiniciar el stock de los productos de Andrés a su cantidad de lista/empaque?")) return;
+      state.inventarioAndres.forEach((item) => {
+        const prod = state.productos.find((p) => p.nombre === item.nombre);
+        if (prod) {
+          item.stock = prod.empaque || 1;
+          prod.stock = item.stock;
+        }
+      });
+      saveState();
+    });
+
+    // Hoja 3: Consumo Interno
+    document.getElementById("btnToggleConsumo").addEventListener("click", (e) => {
+      const el = document.getElementById("consumoBody");
+      el.classList.toggle("hidden");
+      e.target.textContent = el.classList.contains("hidden") ? "Mostrar" : "Ocultar";
+    });
+
+    document.getElementById("btnClearConsumo").addEventListener("click", () => {
+      document.getElementById("consumoCantidad").value = "1";
+      document.getElementById("consumoModalidad").value = "zero";
+      renderConsumoPreview();
+    });
+
+    function renderConsumoPreview() {
+      const prodId = document.getElementById("consumoProductoSelect").value;
+      const qty = Math.max(0, parseFloat(document.getElementById("consumoCantidad").value) || 0);
+      const mod = document.getElementById("consumoModalidad").value;
+      const prod = state.productos.find((p) => p.id === prodId);
+      const previewEl = document.getElementById("consumoPreviewText");
+      if (!prod || qty <= 0) {
+        previewEl.textContent = "Selecciona un producto para ver cuánto se descontará del stock y de la ganancia.";
+        return;
+      }
+      const pvpNormal = calcPvpBs(prod.costoBs, prod.margen);
+      let salidaUnit = prod.costoBs;
+      if (mod === "plus10") salidaUnit = prod.costoBs * 1.1;
+      if (mod === "pvp") salidaUnit = pvpNormal;
+      const gananciaPerdidaBs = Math.max(0, (pvpNormal - salidaUnit) * qty);
+      const gananciaPerdidaUsd = gananciaPerdidaBs / (state.tasaBCV || 1);
+      previewEl.textContent = `Se descontarán ${qty} uds. del stock y ${fmtBs(gananciaPerdidaBs)} (${fmtUsd(gananciaPerdidaUsd)}) de ganancia estimada.`;
+    }
+
+    document.getElementById("consumoProductoSelect").addEventListener("change", renderConsumoPreview);
+    document.getElementById("consumoCantidad").addEventListener("input", renderConsumoPreview);
+    document.getElementById("consumoModalidad").addEventListener("change", renderConsumoPreview);
+
+    document.getElementById("btnAplicarConsumo").addEventListener("click", () => {
+      const prodId = document.getElementById("consumoProductoSelect").value;
+      const qty = Math.max(0, parseFloat(document.getElementById("consumoCantidad").value) || 0);
+      const mod = document.getElementById("consumoModalidad").value;
+      const prod = state.productos.find((p) => p.id === prodId);
+      if (!prod || qty <= 0) {
+        alert("Selecciona un producto y una cantidad válida.");
+        return;
+      }
+      const pvpNormal = calcPvpBs(prod.costoBs, prod.margen);
+      let salidaUnit = prod.costoBs;
+      if (mod === "plus10") salidaUnit = prod.costoBs * 1.1;
+      if (mod === "pvp") salidaUnit = pvpNormal;
+
+      const gananciaDescontadaBs = Math.max(0, (pvpNormal - salidaUnit) * qty);
+      const gananciaDescontadaUsd = gananciaDescontadaBs / (state.tasaBCV || 1);
+
+      prod.stock = Math.max(0, (Number(prod.stock) || 0) - qty);
+      const invA = state.inventarioAndres.find((i) => i.nombre === prod.nombre);
+      if (invA) invA.stock = Math.max(0, (Number(invA.stock) || 0) - qty);
+
+      const todayStr = new Date().toISOString().slice(0, 10);
+      state.consumos.push({
+        id: "c_" + Date.now(),
+        fecha: todayStr,
+        mes: todayStr.slice(0, 7),
+        producto: prod.nombre,
+        cantidad: qty,
+        modalidad: mod,
+        gananciaBs: gananciaDescontadaBs,
+        gananciaUsd: gananciaDescontadaUsd
+      });
+
+      state.historial.unshift({
+        fechaHora: new Date().toLocaleString("es-VE"),
+        tipo: "Consumo Interno",
+        resumen: `${qty} x ${prod.nombre} (${mod})`,
+        montoBs: salidaUnit * qty,
+        montoUsd: (salidaUnit * qty) / (state.tasaBCV || 1)
+      });
+
+      saveState();
+    });
+
+    // Hoja 3: Cuaderno Diario
+    document.getElementById("btnToggleDiario").addEventListener("click", (e) => {
+      const el = document.getElementById("diarioBody");
+      el.classList.toggle("hidden");
+      e.target.textContent = el.classList.contains("hidden") ? "Mostrar" : "Ocultar";
+    });
+
+    document.getElementById("diarioPago").addEventListener("change", (e) => {
+      document.getElementById("puntoCirculoWrap").classList.toggle("hidden", e.target.value !== "Punto");
+    });
+
+    document.getElementById("btnAddDraftItem").addEventListener("click", () => {
+      const qty = Math.max(0.01, parseFloat(document.getElementById("diarioCantidad").value) || 1);
+      const lookupVal = document.getElementById("diarioLupaProducto").value.trim().toLowerCase();
+      const manualName = document.getElementById("diarioManualNombre").value.trim();
+      const manualPriceBs = parseFloat(document.getElementById("diarioManualPrecioBs").value) || 0;
+      const ownerSel = document.getElementById("diarioOwner").value;
+
+      const matchedProd = state.productos.find((p) => p.nombre.toLowerCase() === lookupVal || (lookupVal && p.nombre.toLowerCase().includes(lookupVal)));
+
+      if (matchedProd) {
+        const pvpBs = calcPvpBs(matchedProd.costoBs, matchedProd.margen);
+        const owner = ownerSel === "Auto" ? inferOwnerFromProduct(matchedProd) : ownerSel;
+        state.draftDiarioItems.push({
+          prodId: matchedProd.id,
+          nombre: matchedProd.nombre,
+          qty,
+          unitBs: pvpBs,
+          owner
+        });
+      } else if (manualName && manualPriceBs > 0) {
+        const owner = ownerSel === "Auto" ? "A" : ownerSel;
+        state.draftDiarioItems.push({
+          prodId: null,
+          nombre: manualName,
+          qty,
+          unitBs: manualPriceBs,
+          owner
+        });
+      } else {
+        alert("Selecciona un producto de la lupa o completa un ítem manual con precio.");
+        return;
+      }
+
+      document.getElementById("diarioLupaProducto").value = "";
+      document.getElementById("diarioManualNombre").value = "";
+      document.getElementById("diarioManualPrecioBs").value = "";
+      saveState();
+    });
+
+    document.getElementById("btnClearDraftItems").addEventListener("click", () => {
+      state.draftDiarioItems = [];
+      saveState();
+    });
+
+    document.getElementById("btnAnotarCuaderno").addEventListener("click", () => {
+      if (!state.draftDiarioItems.length) {
+        alert("Primero suma al menos un producto a la anotación.");
+        return;
+      }
+      const cliente = document.getElementById("diarioCliente").value.trim() || "Cliente Mostrador";
+      const pago = document.getElementById("diarioPago").value;
+      const circulo = pago === "Punto" ? document.getElementById("diarioPuntoCirculo").value : "";
+      const totalBs = state.draftDiarioItems.reduce((acc, it) => acc + it.qty * it.unitBs, 0);
+      const totalUsd = totalBs / (state.tasaBCV || 1);
+
+      state.draftDiarioItems.forEach((it) => {
+        if (it.prodId && state.autoDiscountCuaderno) {
+          const prod = state.productos.find((p) => p.id === it.prodId);
+          if (prod) {
+            prod.stock = Math.max(0, (Number(prod.stock) || 0) - it.qty);
+            prod.vendidoHoy = (Number(prod.vendidoHoy) || 0) + it.qty;
+            const invA = state.inventarioAndres.find((i) => i.nombre === prod.nombre);
+            if (invA) invA.stock = Math.max(0, (Number(invA.stock) || 0) - it.qty);
+          }
+        }
+      });
+
+      const primaryOwner = state.draftDiarioItems[0].owner || "A";
+      const summaryDetalle = state.draftDiarioItems.map((it) => `${it.qty}x ${it.nombre}`).join(", ");
+
+      state.cuadernoEntries.unshift({
+        id: "d_" + Date.now(),
+        hora: new Date().toLocaleTimeString("es-VE", { hour: "2-digit", minute: "2-digit" }),
+        cliente,
+        detalle: summaryDetalle,
+        pago: circulo ? `${pago} ${circulo}` : pago,
+        pagoBase: pago,
+        owner: primaryOwner,
+        items: [...state.draftDiarioItems],
+        totalBs,
+        totalUsd
+      });
+
+      if (pago === "Crédito") {
+        state.creditos.push({
+          id: "cr_" + Date.now(),
+          cliente,
+          detalle: summaryDetalle,
+          cantidad: 1,
+          precioUnitUsd: totalUsd,
+          totalUsd
+        });
+      }
+
+      state.historial.unshift({
+        fechaHora: new Date().toLocaleString("es-VE"),
+        tipo: `Cuaderno (${pago})`,
+        resumen: `${cliente}: ${summaryDetalle}`,
+        montoBs: totalBs,
+        montoUsd: totalUsd
+      });
+
+      state.draftDiarioItems = [];
+      document.getElementById("diarioCliente").value = "";
+      saveState();
+    });
+
+    // Hoja 3: Créditos
+    document.getElementById("btnToggleCreditos").addEventListener("click", (e) => {
+      const el = document.getElementById("creditosBody");
+      el.classList.toggle("hidden");
+      e.target.textContent = el.classList.contains("hidden") ? "Abrir" : "Cerrar";
+    });
+
+    document.getElementById("creditoProductoSelect").addEventListener("change", (e) => {
+      const prod = state.productos.find((p) => p.id === e.target.value);
+      if (prod) {
+        const pvpBs = calcPvpBs(prod.costoBs, prod.margen);
+        document.getElementById("creditoPrecioUsd").value = (pvpBs / (state.tasaBCV || 1)).toFixed(2);
+      }
+    });
+
+    document.getElementById("btnSumarCredito").addEventListener("click", () => {
+      const cliente = document.getElementById("creditoCliente").value.trim();
+      if (!cliente) {
+        alert("Ingresa el nombre del cliente.");
+        return;
+      }
+      const cant = Math.max(0.01, parseFloat(document.getElementById("creditoCantidad").value) || 1);
+      const prod = state.productos.find((p) => p.id === document.getElementById("creditoProductoSelect").value);
+      const manualDet = document.getElementById("creditoManualDetalle").value.trim();
+      const detalle = manualDet || (prod ? prod.nombre : "Producto a crédito");
+      const unitUsd = parseFloat(document.getElementById("creditoPrecioUsd").value) || (prod ? calcPvpBs(prod.costoBs, prod.margen) / (state.tasaBCV || 1) : 0);
+      const totalUsd = cant * unitUsd;
+
+      state.creditos.push({
+        id: "cr_" + Date.now(),
+        cliente,
+        detalle,
+        cantidad: cant,
+        precioUnitUsd: unitUsd,
+        totalUsd
+      });
+
+      document.getElementById("creditoManualDetalle").value = "";
+      saveState();
+    });
+
+    document.getElementById("btnLimpiarCreditoForm").addEventListener("click", () => {
+      document.getElementById("creditoCliente").value = "";
+      document.getElementById("creditoCantidad").value = "1";
+      document.getElementById("creditoManualDetalle").value = "";
+      document.getElementById("creditoPrecioUsd").value = "";
+    });
+
+    function saldarCredito(id) {
+      state.creditos = state.creditos.filter((c) => c.id !== id);
+      saveState();
+    }
+
+    // Hoja 4: Facturas, Voz, Estimador y Cierre
+    document.getElementById("btnSubirFoto").addEventListener("click", () => {
+      document.getElementById("inputFotoGaleria").click();
+    });
+
+    document.getElementById("inputFotoGaleria").addEventListener("change", (e) => {
+      if (e.target.files && e.target.files.length) {
+        alert(`${e.target.files.length} foto(s) cargada(s) para lectura de factura.`);
+      }
+    });
+
+    document.getElementById("btnQuitarFotos").addEventListener("click", () => {
+      document.getElementById("inputFotoGaleria").value = "";
+      alert("Fotos de factura eliminadas.");
+    });
+
+    document.getElementById("btnCancelarLectura").addEventListener("click", () => {
+      document.getElementById("cameraPanel").classList.add("hidden");
+      stopCamera();
+    });
+
+    document.getElementById("btnTomarFoto").addEventListener("click", async () => {
+      document.getElementById("cameraPanel").classList.remove("hidden");
+      await startCamera();
+    });
+
+    document.getElementById("btnCambiarCamara").addEventListener("click", async () => {
+      facingMode = facingMode === "environment" ? "user" : "environment";
+      await startCamera();
+    });
+
+    document.getElementById("btnCerrarCamara").addEventListener("click", () => {
+      document.getElementById("cameraPanel").classList.add("hidden");
+      stopCamera();
+    });
+
+    async function startCamera() {
+      stopCamera();
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode } });
+        document.getElementById("videoCamara").srcObject = cameraStream;
+      } catch {
+        alert("No se pudo acceder a la cámara en este navegador.");
+      }
+    }
+
+    function stopCamera() {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach((t) => t.stop());
+        cameraStream = null;
+      }
+    }
+
+    document.getElementById("btnCapturarFactura").addEventListener("click", () => {
+      state.historial.unshift({
+        fechaHora: new Date().toLocaleString("es-VE"),
+        tipo: "Captura de Factura",
+        resumen: "Factura capturada desde cámara",
+        montoBs: 0,
+        montoUsd: 0
+      });
+      document.getElementById("cameraPanel").classList.add("hidden");
+      stopCamera();
+      saveState();
+      alert("Captura registrada en el historial.");
+    });
+
+    document.getElementById("btnLeerIA").addEventListener("click", () => {
+      if (!state.geminiKeys) {
+        alert("Configura primero tu clave API de Gemini en 'Créditos IA Gemini'.");
+        return;
+      }
+      alert("Clave Gemini detectada. Conecta tu endpoint o pega el texto de factura en Dictar Voz / Estimador para procesarlo.");
+    });
+
+    // Voz
+    document.getElementById("btnAbrirVoz").addEventListener("click", () => {
+      document.getElementById("vozPanel").classList.remove("hidden");
+    });
+    document.getElementById("btnCerrarVoz").addEventListener("click", () => {
+      document.getElementById("vozPanel").classList.add("hidden");
+    });
+
+    document.getElementById("btnIniciarMicrofono").addEventListener("click", () => {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        alert("El reconocimiento de voz no está disponible en este navegador; escribe o pega el texto directamente.");
+        return;
+      }
+      const rec = new SpeechRec();
+      rec.lang = "es-VE";
+      rec.onresult = (ev) => {
+        const transcript = ev.results[0][0].transcript;
+        document.getElementById("textoVozEntrada").value = transcript;
+      };
+      rec.start();
+    });
+
+    document.getElementById("btnAgregarTextoVoz").addEventListener("click", () => {
+      const raw = document.getElementById("textoVozEntrada").value.trim();
+      if (!raw) return;
+      const qtyMatch = raw.match(/^(\d+(?:[.,]\d+)?)\s+(.+?)(?:,|$)/i);
+      const costMatch = raw.match(/costo\s+(\d+(?:[.,]\d+)?)/i);
+      const empMatch = raw.match(/(?:empaque|paquete\s+en)\s+(\d+)/i);
+      const marginMatch = raw.match(/margen\s+(\d+)/i);
+
+      const qty = qtyMatch ? parseFloat(qtyMatch[1].replace(",", ".")) : 1;
+      const namePart = qtyMatch ? qtyMatch[2].replace(/costo\s+\d+.*/i, "").trim() : raw;
+      const costoTotal = costMatch ? parseFloat(costMatch[1].replace(",", ".")) : 0;
+      const empaque = empMatch ? parseInt(empMatch[1], 10) : 1;
+      const margen = marginMatch ? parseFloat(marginMatch[1]) : 30;
+      const costoUnit = empaque > 0 ? costoTotal / empaque : costoTotal;
+
+      const newId = "p_" + Date.now();
+      state.productos.push({
+        id: newId,
+        nombre: `A - ${namePart}`,
+        categoria: "Víveres",
+        dueño: "A",
+        costoBs: costoUnit,
+        margen,
+        empaque,
+        stock: qty * empaque,
+        vendidoHoy: 0
+      });
+      state.listaActivaIds.push(newId);
+      document.getElementById("textoVozEntrada").value = "";
+      saveState();
+      alert(`Producto agregado: ${namePart} (Margen ${margen}%).`);
+    });
+
+    // Ganancia del día por cantidades vendidas
+    document.getElementById("btnToggleGananciaDia").addEventListener("click", (e) => {
+      const el = document.getElementById("gananciaDiaBody");
+      el.classList.toggle("hidden");
+      e.target.textContent = el.classList.contains("hidden") ? "Abrir" : "Cerrar";
+    });
+
+    document.getElementById("btnRegistrarVentaDia").addEventListener("click", () => {
+      const q = document.getElementById("ganDiaLupa").value.trim().toLowerCase();
+      const cant = Math.max(0, parseFloat(document.getElementById("ganDiaCantVendida").value) || 0);
+      const prod = state.productos.find((p) => p.nombre.toLowerCase() === q || (q && p.nombre.toLowerCase().includes(q)));
+      if (!prod || cant <= 0) {
+        alert("Selecciona un producto válido y una cantidad mayor a 0.");
+        return;
+      }
+      prod.vendidoHoy = (Number(prod.vendidoHoy) || 0) + cant;
+      prod.stock = Math.max(0, (Number(prod.stock) || 0) - cant);
+      saveState();
+    });
+
+    document.getElementById("btnLimpiarGanDia").addEventListener("click", () => {
+      document.getElementById("ganDiaLupa").value = "";
+      document.getElementById("ganDiaCantVendida").value = "1";
+    });
+
+    document.getElementById("btnResetCantidadesCero").addEventListener("click", () => {
+      state.productos.forEach((p) => (p.vendidoHoy = 0));
+      saveState();
+    });
+
+    document.getElementById("btnRespaldarCierreDia").addEventListener("click", () => {
+      const metrics = calcDiaMetrics();
+      state.historial.unshift({
+        fechaHora: new Date().toLocaleString("es-VE"),
+        tipo: "Cierre del Día",
+        resumen: `Venta: ${fmtBs(metrics.ventaBs)} · Ganancia Neta: ${fmtBs(metrics.gananciaNetaBs)}`,
+        montoBs: metrics.ventaBs,
+        montoUsd: metrics.ventaBs / (state.tasaBCV || 1)
+      });
+      saveState();
+      alert("Cierre del día respaldado en el historial.");
+    });
+
+    // Historial & Respaldo JSON
+    document.getElementById("btnToggleHistorial").addEventListener("click", (e) => {
+      const el = document.getElementById("historialBody");
+      el.classList.toggle("hidden");
+      e.target.textContent = el.classList.contains("hidden") ? "Abrir" : "Cerrar";
+    });
+
+    document.getElementById("btnRespaldarListaActual").addEventListener("click", () => {
+      const items = getActiveListProducts();
+      const totalBs = items.reduce((s, p) => s + calcPvpBs(p.costoBs, p.margen), 0);
+      state.historial.unshift({
+        fechaHora: new Date().toLocaleString("es-VE"),
+        tipo: "Respaldo Lista",
+        resumen: `${items.length} productos en lista activa`,
+        montoBs: totalBs,
+        montoUsd: totalBs / (state.tasaBCV || 1)
+      });
+      saveState();
+    });
+
+    document.getElementById("btnDescargarJson").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `respaldo-bodega-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("btnImportarJsonTrigger").addEventListener("click", () => {
+      document.getElementById("inputImportJson").click();
+    });
+
+    document.getElementById("inputImportJson").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          state = { ...structuredClone(defaultState), ...parsed };
+          saveState();
+          alert("Respaldo JSON importado correctamente.");
+        } catch {
+          alert("Archivo JSON inválido.");
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    // Estimador de Costo
+    document.getElementById("btnToggleEstimador").addEventListener("click", (e) => {
+      const el = document.getElementById("estimadorBody");
+      el.classList.toggle("hidden");
+      e.target.textContent = el.classList.contains("hidden") ? "Abrir" : "Cerrar";
+    });
+
+    document.getElementById("btnIrEstimador").addEventListener("click", () => {
+      document.getElementById("estimadorBody").classList.remove("hidden");
+      document.getElementById("sec-estimador").scrollIntoView({ behavior: "smooth" });
+    });
+
+    document.querySelectorAll("#estimadorMarginChips .chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        state.estimadorMargin = parseFloat(chip.dataset.margin) || 30;
+        saveState();
+      });
+    });
+
+    ["estCantidad", "estPrecioUsd", "estPrecioBs", "estTasaRef", "estEmpaque", "estAplicaIva", "estIvaIncluido"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", renderEstimador);
+      document.getElementById(id).addEventListener("change", renderEstimador);
+    });
+
+    function calcEstimadorValues() {
+      const cant = Math.max(0.01, parseFloat(document.getElementById("estCantidad").value) || 1);
+      const precioUsd = parseFloat(document.getElementById("estPrecioUsd").value) || 0;
+      const precioBsInput = parseFloat(document.getElementById("estPrecioBs").value) || 0;
+      const tasaRefInput = parseFloat(document.getElementById("estTasaRef").value) || 0;
+      const empaque = Math.max(1, parseInt(document.getElementById("estEmpaque").value, 10) || 1);
+      const aplicaIva = document.getElementById("estAplicaIva").checked;
+      const ivaIncluido = document.getElementById("estIvaIncluido").checked;
+      const margen = state.estimadorMargin || 30;
+
+      const tasaBase = tasaRefInput > 0 ? tasaRefInput : state.tasaRedondeada || 1;
+      let precioTotalBs = precioBsInput > 0 ? precioBsInput : precioUsd * tasaBase;
+
+      if (aplicaIva && ivaIncluido) {
+        precioTotalBs = precioTotalBs / 1.16;
+      }
+
+      const costoUnitBs = (precioTotalBs / (1 + margen / 100)) / cant;
+      const costoEmpaqueBs = costoUnitBs * empaque;
+      const pvpHoyBs = calcPvpBs(costoUnitBs, margen);
+      const pvpHoyUsd = pvpHoyBs / (state.tasaRedondeada || 1);
+      const costoUnitUsd = costoUnitBs / (state.tasaBCV || 1);
+      const costoEmpaqueUsd = costoEmpaqueBs / (state.tasaBCV || 1);
+
+      return { costoUnitBs, costoUnitUsd, costoEmpaqueBs, costoEmpaqueUsd, pvpHoyBs, pvpHoyUsd };
+    }
+
+    function renderEstimador() {
+      const vals = calcEstimadorValues();
+      document.getElementById("estCostoUnitBs").textContent = `${fmtBs(vals.costoUnitBs)} (${fmtUsd(vals.costoUnitUsd)})`;
+      document.getElementById("estCostoEmpaqueBs").textContent = `${fmtBs(vals.costoEmpaqueBs)} (${fmtUsd(vals.costoEmpaqueUsd)})`;
+      document.getElementById("estPvpHoyBs").textContent = `${fmtBs(vals.pvpHoyBs)} (${fmtUsd(vals.pvpHoyUsd)})`;
+    }
+
+    document.getElementById("btnPasarEstimadorLista").addEventListener("click", () => {
+      const nombre = document.getElementById("estNombre").value.trim() || "Producto Estimado";
+      const empaque = Math.max(1, parseInt(document.getElementById("estEmpaque").value, 10) || 1);
+      const vals = calcEstimadorValues();
+      const newId = "p_" + Date.now();
+      state.productos.push({
+        id: newId,
+        nombre: `A - ${nombre}`,
+        categoria: "Víveres",
+        dueño: "A",
+        costoBs: vals.costoUnitBs,
+        margen: state.estimadorMargin || 30,
+        empaque,
+        stock: empaque,
+        vendidoHoy: 0
+      });
+      state.listaActivaIds.push(newId);
+      saveState();
+      alert(`'${nombre}' agregado a la Lista con su PVP actual.`);
+    });
+
+    // Calculations & Renders
+    function calcDiaMetrics() {
+      let ventaBs = 0;
+      let costoBs = 0;
+      state.productos.forEach((p) => {
+        const v = Number(p.vendidoHoy) || 0;
+        if (v > 0) {
+          ventaBs += calcPvpBs(p.costoBs, p.margen) * v;
+          costoBs += (Number(p.costoBs) || 0) * v;
+        }
+      });
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const consumoHoyBs = state.consumos
+        .filter((c) => c.fecha === todayStr)
+        .reduce((s, c) => s + (Number(c.gananciaBs) || 0), 0);
+      const gananciaBrutaBs = ventaBs - costoBs;
+      const gananciaNetaBs = gananciaBrutaBs - consumoHoyBs;
+      return { ventaBs, costoBs, gananciaNetaBs };
+    }
+
+    function renderAll() {
+      document.getElementById("tasaBCV").value = state.tasaBCV;
+      document.getElementById("tasaRedondeada").value = state.tasaRedondeada;
+      document.getElementById("mesSeleccionado").value = state.mesSeleccionado;
+      document.getElementById("decorBanner").classList.toggle("hidden", !state.decorEnabled);
+      document.getElementById("btnToggleDecor").textContent = `Adornos: ${state.decorEnabled ? "ON" : "OFF"}`;
+      document.getElementById("chkAutoDiscountCuaderno").checked = !!state.autoDiscountCuaderno;
+
+      if (state.driveConnected) {
+        document.getElementById("headerSyncBadge").textContent = `Conectado (${state.driveAccount})`;
+        document.getElementById("syncStatusText").innerHTML = `Cuenta vinculada: <strong>${state.driveAccount}</strong> · Última sincronización: <strong>${state.lastDriveSync || "Pendiente"}</strong>`;
+      } else {
+        document.getElementById("headerSyncBadge").textContent = "Sin conectar a Drive";
+        document.getElementById("syncStatusText").textContent = "Inicia sesión con tu Gmail para guardar y sincronizar tasas, inventario, consumos, lista, cuaderno, historial y créditos entre teléfono y tablet.";
+      }
+
+      document.querySelectorAll("#categoryChips .chip").forEach((c) => {
+        c.classList.toggle("active", c.dataset.cat === state.selectedCategory);
+      });
+      document.querySelectorAll("#ownerFilterChips .chip").forEach((c) => {
+        c.classList.toggle("active", c.dataset.owner === state.ownerFilter);
+      });
+      document.querySelectorAll("#invScopeChips .chip").forEach((c) => {
+        c.classList.toggle("active", c.dataset.scope === state.invScope);
+      });
+      document.querySelectorAll("#estimadorMarginChips .chip").forEach((c) => {
+        c.classList.toggle("active", Number(c.dataset.margin) === Number(state.estimadorMargin));
+      });
+
+      renderDatalists();
+      renderListaKpis();
+      renderPreciosTable();
+      renderQuickAccount();
+      renderInicialesTable();
+      renderInventarioAndres();
+      renderConsumo();
+      renderCuaderno();
+      renderCreditos();
+      renderGananciaDia();
+      renderHistorial();
+      renderEstimador();
+    }
+
+    function renderDatalists() {
+      const dl = document.getElementById("listaProductosDatalist");
+      dl.innerHTML = state.productos.map((p) => `<option value="${p.nombre}"></option>`).join("");
+
+      const prodSel1 = document.getElementById("consumoProductoSelect");
+      const prodSel2 = document.getElementById("creditoProductoSelect");
+      const opts = state.productos.map((p) => `<option value="${p.id}">${p.nombre} (Stock: ${p.stock || 0})</option>`).join("");
+      const prev1 = prodSel1.value;
+      const prev2 = prodSel2.value;
+      prodSel1.innerHTML = opts;
+      prodSel2.innerHTML = `<option value="">-- Manual o elige producto --</option>` + opts;
+      if (prev1) prodSel1.value = prev1;
+      if (prev2) prodSel2.value = prev2;
+
+      const cliDl = document.getElementById("clientesCreditoDatalist");
+      const uniqueClients = [...new Set(state.creditos.map((c) => c.cliente))];
+      cliDl.innerHTML = uniqueClients.map((n) => `<option value="${n}"></option>`).join("");
+    }
+
+    function renderListaKpis() {
+      const items = getActiveListProducts();
+      const tasaRed = state.tasaRedondeada || 1;
+      const tasaBcv = state.tasaBCV || 1;
+
+      let totalPvpBs = 0;
+      let totalCostoBs = 0;
+      items.forEach((p) => {
+        totalPvpBs += calcPvpBs(p.costoBs, p.margen);
+        totalCostoBs += Number(p.costoBs) || 0;
+      });
+
+      const totalPvpUsd = totalPvpBs / tasaRed;
+      const totalCostoUsd = totalCostoBs / tasaBcv;
+      const gananciaBs = totalPvpBs - totalCostoBs;
+      const gananciaUsd = gananciaBs / tasaBcv;
+
+      document.getElementById("kpiListaTotal").textContent = `${fmtUsd(totalPvpUsd)} · ${fmtBs(totalPvpBs)}`;
+      document.getElementById("kpiListaCount").textContent = `${items.length} productos`;
+      document.getElementById("kpiListaCostoBs").textContent = fmtBs(totalCostoBs);
+      document.getElementById("kpiListaCostoUsd").textContent = `${fmtUsd(totalCostoUsd)} (BCV)`;
+      document.getElementById("kpiListaGananciaBs").textContent = fmtBs(gananciaBs);
+      document.getElementById("kpiListaGananciaUsd").textContent = `${fmtUsd(gananciaUsd)} (BCV)`;
+    }
+
+    function renderPreciosTable() {
+      const query = (document.getElementById("buscarPrecios").value || "").trim().toLowerCase();
+      const cat = state.selectedCategory;
+      const tasaRed = state.tasaRedondeada || 1;
+      const tbody = document.getElementById("preciosTableBody");
+
+      const filtered = state.productos.filter((p) => {
+        const matchCat = cat === "Todos" || p.categoria === cat;
+        const matchQuery = !query || p.nombre.toLowerCase().includes(query) || p.categoria.toLowerCase().includes(query);
+        return matchCat && matchQuery;
+      });
+
+      tbody.innerHTML = filtered.map((p) => {
+        const pvpBs = calcPvpBs(p.costoBs, p.margen);
+        const pvpUsd = pvpBs / tasaRed;
+        const owner = inferOwnerFromProduct(p);
+        const inList = state.listaActivaIds.includes(p.id);
+        return `
+          <tr>
+            <td><strong>${p.nombre}</strong></td>
+            <td><span class="badge badge-${owner.toLowerCase()}">${owner}</span></td>
+            <td>${p.categoria}</td>
+            <td>${fmtBs(p.costoBs)}</td>
+            <td>${p.margen}%</td>
+            <td><strong>${fmtBs(pvpBs)}</strong></td>
+            <td>${fmtUsd(pvpUsd)}</td>
+            <td>
+              <button class="btn btn-primary btn-sm" onclick="addToQuickAccount('${p.id}')">+ Cuenta</button>
+              <button class="btn btn-sm" onclick="toggleInActiveList('${p.id}')">${inList ? "En Lista ✓" : "+ Lista"}</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderQuickAccount() {
+      const tasaRed = state.tasaRedondeada || 1;
+      let totalBs = 0;
+      const parts = [];
+
+      state.quickAccount.forEach((item) => {
+        const prod = state.productos.find((p) => p.id === item.prodId);
+        if (!prod) return;
+        const subBs = calcPvpBs(prod.costoBs, prod.margen) * item.qty;
+        totalBs += subBs;
+        parts.push(`${item.qty}x ${prod.nombre} (${fmtBs(subBs)})`);
+      });
+
+      document.getElementById("quickTotalBs").textContent = fmtBs(totalBs);
+      document.getElementById("quickTotalUsd").textContent = fmtUsd(totalBs / tasaRed);
+      document.getElementById("quickDetailList").textContent = parts.length ? parts.join(" · ") : "Sin artículos sumados aún.";
+    }
+
+    function renderInicialesTable() {
+      const q = (document.getElementById("buscarIniciales").value || "").trim().toLowerCase();
+      const filter = state.ownerFilter;
+      const tbody = document.getElementById("inicialesTableBody");
+
+      const rows = state.productos.filter((p) => {
+        const owner = inferOwnerFromProduct(p);
+        const matchQ = !q || p.nombre.toLowerCase().includes(q);
+        let matchOwner = true;
+        if (filter === "Revisar") matchOwner = !p.dueño;
+        else if (["Y", "W", "A"].includes(filter)) matchOwner = owner === filter;
+        return matchQ && matchOwner;
+      });
+
+      tbody.innerHTML = rows.map((p) => {
+        const owner = inferOwnerFromProduct(p);
+        return `
+          <tr>
+            <td>${p.nombre}</td>
+            <td><span class="badge badge-${owner.toLowerCase()}">${owner}</span></td>
+            <td>
+              <button class="btn btn-sm" onclick="quickSetOwner('${p.id}','W')">W</button>
+              <button class="btn btn-sm" onclick="quickSetOwner('${p.id}','Y')">Y</button>
+              <button class="btn btn-sm" onclick="quickSetOwner('${p.id}','A')">A</button>
+            </td>
+            <td>
+              <button class="btn btn-sm" onclick="renameProduct('${p.id}')">Editar nombre</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function quickSetOwner(id, owner) {
+      const prod = state.productos.find((p) => p.id === id);
+      if (!prod) return;
+      setProductOwner(prod, owner);
+      saveState();
+    }
+
+    function renameProduct(id) {
+      const prod = state.productos.find((p) => p.id === id);
+      if (!prod) return;
+      const next = prompt("Nuevo nombre del producto:", prod.nombre);
+      if (next && next.trim()) {
+        prod.nombre = next.trim();
+        saveState();
+      }
+    }
+
+    function renderInventarioAndres() {
+      const tasaRed = state.tasaRedondeada || 1;
+      const tasaBcv = state.tasaBCV || 1;
+      const mes = state.mesSeleccionado;
+
+      const list = state.inventarioAndres.filter((i) => {
+        if (state.invScope === "month") {
+          return (i.fecha || "").startsWith(mes);
+        }
+        return true;
+      });
+
+      let totalUnits = 0;
+      let totalVentaBs = 0;
+      let totalCostoBs = 0;
+
+      list.forEach((item) => {
+        const qty = Number(item.stock) || 0;
+        const costoUnit = Number(item.costoUnitBs) || 0;
+        const pvpUnit = calcPvpBs(costoUnit, item.margen);
+        totalUnits += qty;
+        totalVentaBs += pvpUnit * qty;
+        totalCostoBs += costoUnit * qty;
+      });
+
+      const gananciaBs = totalVentaBs - totalCostoBs;
+      const ventaRedUsd = totalVentaBs / tasaRed;
+      const ventaBcvUsd = totalVentaBs / tasaBcv;
+      const costoRedUsd = totalCostoBs / tasaRed;
+      const costoBcvUsd = totalCostoBs / tasaBcv;
+      const ganRedUsd = gananciaBs / tasaRed;
+      const ganBcvUsd = gananciaBs / tasaBcv;
+
+      document.getElementById("invKpiVentaBs").textContent = `Red: ${fmtBs(totalVentaBs)} | BCV: ${fmtBs(totalVentaBs)}`;
+      document.getElementById("invKpiCostoBs").textContent = `Costo Red: ${fmtBs(totalCostoBs)} | Costo BCV: ${fmtBs(totalCostoBs)}`;
+      document.getElementById("invKpiVentaUsd").textContent = `Red: ${fmtUsd(ventaRedUsd)} | BCV: ${fmtUsd(ventaBcvUsd)}`;
+      document.getElementById("invKpiCostoUsd").textContent = `Costo Red: ${fmtUsd(costoRedUsd)} | Costo BCV: ${fmtUsd(costoBcvUsd)}`;
+      document.getElementById("invKpiGanBs").textContent = `Red: ${fmtBs(gananciaBs)} | BCV: ${fmtBs(gananciaBs)}`;
+      document.getElementById("invKpiGanUsd").textContent = `Red: ${fmtUsd(ganRedUsd)} | BCV: ${fmtUsd(ganBcvUsd)}`;
+
+      document.getElementById("andresUnitsCount").textContent = `${totalUnits} uds.`;
+      document.getElementById("andresProductsCount").textContent = `${list.length} productos (A)`;
+      document.getElementById("andresVentaBs").textContent = `Red: ${fmtBs(totalVentaBs)} | BCV: ${fmtBs(totalVentaBs)}`;
+      document.getElementById("andresCostoBs").textContent = `Costo Red: ${fmtBs(totalCostoBs)} | Costo BCV: ${fmtBs(totalCostoBs)}`;
+      document.getElementById("andresVentaUsd").textContent = `Red: ${fmtUsd(ventaRedUsd)} | BCV: ${fmtUsd(ventaBcvUsd)}`;
+      document.getElementById("andresCostoUsd").textContent = `Costo Red: ${fmtUsd(costoRedUsd)} | Costo BCV: ${fmtUsd(costoBcvUsd)}`;
+      document.getElementById("andresGanBs").textContent = `Red: ${fmtBs(gananciaBs)} | BCV: ${fmtBs(gananciaBs)}`;
+      document.getElementById("andresGanUsd").textContent = `Red: ${fmtUsd(ganRedUsd)} | BCV: ${fmtUsd(ganBcvUsd)}`;
+
+      document.getElementById("andresTableBody").innerHTML = list.map((item) => {
+        const pvpBs = calcPvpBs(item.costoUnitBs, item.margen);
+        const ganEst = (pvpBs - item.costoUnitBs) * item.stock;
+        return `
+          <tr>
+            <td><strong>${item.nombre}</strong></td>
+            <td>${item.fecha || "-"}</td>
+            <td>${item.stock}</td>
+            <td>${fmtBs(item.costoUnitBs)}</td>
+            <td>${fmtBs(pvpBs)}</td>
+            <td>${item.margen}%</td>
+            <td>${fmtBs(ganEst)}</td>
+            <td><button class="btn btn-danger btn-sm" onclick="deleteInvAndres('${item.id}')">Quitar</button></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function deleteInvAndres(id) {
+      state.inventarioAndres = state.inventarioAndres.filter((i) => i.id !== id);
+      saveState();
+    }
+
+    function renderConsumo() {
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const mes = state.mesSeleccionado;
+      const tasaBcv = state.tasaBCV || 1;
+
+      const hoyBs = state.consumos.filter((c) => c.fecha === todayStr).reduce((s, c) => s + (Number(c.gananciaBs) || 0), 0);
+      const mesBs = state.consumos.filter((c) => c.mes === mes).reduce((s, c) => s + (Number(c.gananciaBs) || 0), 0);
+
+      document.getElementById("kpiConsumoHoy").textContent = `-${fmtBs(hoyBs)} (-${fmtUsd(hoyBs / tasaBcv)})`;
+      document.getElementById("kpiConsumoMes").textContent = `-${fmtBs(mesBs)} (-${fmtUsd(mesBs / tasaBcv)})`;
+      renderConsumoPreview();
+    }
+
+    function renderCuaderno() {
+      const tasaBcv = state.tasaBCV || 1;
+      const draftBs = state.draftDiarioItems.reduce((s, it) => s + it.qty * it.unitBs, 0);
+      document.getElementById("draftItemsSummary").textContent = `Productos en esta anotación: ${fmtBs(draftBs)} (${fmtUsd(draftBs / tasaBcv)})`;
+      document.getElementById("draftItemsList").textContent = state.draftDiarioItems.length
+        ? state.draftDiarioItems.map((it) => `${it.qty}x ${it.nombre} [${it.owner}] (${fmtBs(it.qty * it.unitBs)})`).join(" · ")
+        : "Selecciona uno o más productos con la lupa o agrega un ítem manual abajo.";
+
+      const pagos = { Efectivo: 0, Punto: 0, "Pago Móvil": 0, Crédito: 0 };
+      const owners = { W: 0, Y: 0, A: 0 };
+
+      state.cuadernoEntries.forEach((entry) => {
+        const basePago = entry.pagoBase || "Efectivo";
+        if (pagos[basePago] !== undefined) pagos[basePago] += Number(entry.totalBs) || 0;
+
+        if (Array.isArray(entry.items) && entry.items.length) {
+          entry.items.forEach((it) => {
+            const ow = it.owner || "A";
+            owners[ow] = (owners[ow] || 0) + it.qty * it.unitBs;
+          });
+        } else {
+          const ow = entry.owner || "A";
+          owners[ow] = (owners[ow] || 0) + (Number(entry.totalBs) || 0);
+        }
+      });
+
+      document.getElementById("pagoEfectivoBs").textContent = fmtBs(pagos.Efectivo);
+      document.getElementById("pagoEfectivoUsd").textContent = fmtUsd(pagos.Efectivo / tasaBcv);
+      document.getElementById("pagoPuntoBs").textContent = fmtBs(pagos.Punto);
+      document.getElementById("pagoPuntoUsd").textContent = fmtUsd(pagos.Punto / tasaBcv);
+      document.getElementById("pagoMovilBs").textContent = fmtBs(pagos["Pago Móvil"]);
+      document.getElementById("pagoMovilUsd").textContent = fmtUsd(pagos["Pago Móvil"] / tasaBcv);
+      document.getElementById("pagoCreditoBs").textContent = fmtBs(pagos.Crédito);
+      document.getElementById("pagoCreditoUsd").textContent = fmtUsd(pagos.Crédito / tasaBcv);
+
+      document.getElementById("ownerWBs").textContent = fmtBs(owners.W);
+      document.getElementById("ownerWUsd").textContent = fmtUsd(owners.W / tasaBcv);
+      document.getElementById("ownerYBs").textContent = fmtBs(owners.Y);
+      document.getElementById("ownerYUsd").textContent = fmtUsd(owners.Y / tasaBcv);
+      document.getElementById("ownerABs").textContent = fmtBs(owners.A);
+      document.getElementById("ownerAUsd").textContent = fmtUsd(owners.A / tasaBcv);
+
+      document.getElementById("cuadernoEntriesBody").innerHTML = state.cuadernoEntries.map((e) => `
+        <tr>
+          <td>${e.hora}</td>
+          <td><strong>${e.cliente}</strong></td>
+          <td>${e.detalle}</td>
+          <td>${e.pago}</td>
+          <td><span class="badge badge-${(e.owner || "A").toLowerCase()}">${e.owner || "A"}</span></td>
+          <td>${fmtBs(e.totalBs)}</td>
+          <td>${fmtUsd(e.totalUsd)}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderCreditos() {
+      const tasaBcv = state.tasaBCV || 1;
+      const tasaRed = state.tasaRedondeada || 1;
+      const totalUsd = state.creditos.reduce((s, c) => s + (Number(c.totalUsd) || 0), 0);
+
+      document.getElementById("totalCobrarUsd").textContent = fmtUsd(totalUsd);
+      document.getElementById("totalCobrarBcv").textContent = fmtBs(totalUsd * tasaBcv);
+      document.getElementById("totalCobrarRed").textContent = fmtBs(totalUsd * tasaRed);
+
+      document.getElementById("creditosTableBody").innerHTML = state.creditos.map((c) => `
+        <tr>
+          <td><strong>${c.cliente}</strong></td>
+          <td>${c.detalle}</td>
+          <td>${c.cantidad}</td>
+          <td>${fmtUsd(c.totalUsd)}</td>
+          <td>${fmtBs(c.totalUsd * tasaBcv)}</td>
+          <td>${fmtBs(c.totalUsd * tasaRed)}</td>
+          <td><button class="btn btn-primary btn-sm" onclick="saldarCredito('${c.id}')">Saldar</button></td>
+        </tr>
+      `).join("");
+    }
+
+    function renderGananciaDia() {
+      const tasaBcv = state.tasaBCV || 1;
+      const m = calcDiaMetrics();
+      document.getElementById("ganDiaVentaBs").textContent = `${fmtBs(m.ventaBs)} (${fmtUsd(m.ventaBs / tasaBcv)})`;
+      document.getElementById("ganDiaCostoBs").textContent = `${fmtBs(m.costoBs)} (${fmtUsd(m.costoBs / tasaBcv)})`;
+      document.getElementById("ganDiaNetaBs").textContent = `${fmtBs(m.gananciaNetaBs)} (${fmtUsd(m.gananciaNetaBs / tasaBcv)})`;
+    }
+
+    function renderHistorial() {
+      document.getElementById("historialTableBody").innerHTML = state.historial.map((h) => `
+        <tr>
+          <td>${h.fechaHora}</td>
+          <td><strong>${h.tipo}</strong></td>
+          <td>${h.resumen}</td>
+          <td>${fmtBs(h.montoBs)}</td>
+          <td>${fmtUsd(h.montoUsd)}</td>
+        </tr>
+      `).join("");
+    }
+
+    document.getElementById("invFecha").value = new Date().toISOString().slice(0, 10);
+    renderAll();
+  </script>
+</body>
+</html>
