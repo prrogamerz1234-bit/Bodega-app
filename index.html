@@ -1128,12 +1128,21 @@
       });
     }
 
-    function esProductoDeAndres(pOrNombre) {
-      if (typeof pOrNombre === 'object' && pOrNombre !== null && pOrNombre.forzadoAndres === true) {
-        return true;
+    function obtenerResponsableProducto(pOrNombre) {
+      if (typeof pOrNombre === 'object' && pOrNombre !== null) {
+        if (['Y', 'W', 'A'].includes(pOrNombre.responsable)) {
+          return pOrNombre.responsable;
+        }
+        if (pOrNombre.forzadoAndres === true) {
+          return 'A';
+        }
+        return detectarPersonaPorProducto(pOrNombre.nombre || '');
       }
-      const nombre = typeof pOrNombre === 'string' ? pOrNombre : (pOrNombre?.nombre || '');
-      return detectarPersonaPorProducto(nombre) === 'A';
+      return detectarPersonaPorProducto(String(pOrNombre || ''));
+    }
+
+    function esProductoDeAndres(pOrNombre) {
+      return obtenerResponsableProducto(pOrNombre) === 'A';
     }
 
     /* ---------- MÓDULO DE SALIDA / CONSUMO INTERNO ---------- */
@@ -1533,6 +1542,7 @@
       if (!p) return;
 
       p.forzadoAndres = true;
+      p.responsable = 'A';
       if (!p.fecha) {
         p.fecha = obtenerFechaUltimaFactura();
       }
@@ -1661,6 +1671,7 @@
           iva,
           ivaIncluido,
           forzadoAndres: true,
+          responsable: 'A',
           stockActual: cant * empaque
         };
       } else {
@@ -1674,6 +1685,7 @@
           empaque,
           margen,
           forzadoAndres: true,
+          responsable: 'A',
           stockActual: cant * empaque,
           vendidoHoy: 0,
           fecha
@@ -1788,7 +1800,7 @@
 
       cuadernoResultadosLupa.innerHTML = coincidencias.map(({ p, idx }) => {
         const c = calcularFila(p, tasaRed);
-        const personaAuto = p.forzadoAndres ? 'A' : detectarPersonaPorProducto(p.nombre);
+        const personaAuto = obtenerResponsableProducto(p);
         const stock = obtenerStockActualProducto(p);
         return `
           <button type="button" onclick="seleccionarProductoLupa(${idx})" class="text-left bg-slate-50 hover:bg-emerald-100/70 border border-slate-200 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs transition">
@@ -1808,7 +1820,7 @@
       const tasaRed = parseFloat(tasaRedInput.value) || 0;
       const c = calcularFila(p, tasaRed);
       const cant = Math.max(1, parseFloat(cuadernoCantInput.value) || 1);
-      const persona = p.forzadoAndres ? 'A' : detectarPersonaPorProducto(p.nombre);
+      const persona = obtenerResponsableProducto(p);
 
       cuadernoDraft.push({
         id: Date.now() + Math.random(),
@@ -4332,25 +4344,26 @@
     let cantidadesCalcPvp = {};
     let cuentaRapidaPvp = [];
 
-    function clasificarCategoriaPvp(nombreProd) {
+    function clasificarCategoriaPvp(pOrNombre) {
+      if (typeof pOrNombre === 'object' && pOrNombre !== null && pOrNombre.categoriaPvp) {
+        return pOrNombre.categoriaPvp;
+      }
+      const nombreProd = typeof pOrNombre === 'string' ? pOrNombre : (pOrNombre?.nombre || '');
       const t = String(nombreProd || '').toLowerCase();
       if (/\b(helado|helados|paleta|paletas|tina\s*de\s*helado|barquilla|chupi)\b/.test(t)) {
         return 'Helados';
       }
-      if (/\b(refresco|refrescos|cola|pepsi|frescolita|chinotto|malta|jugo|agua\s*mineral|agua\s*potable|té|te\b)\b/.test(t)) {
+      if (/\b(refresco|refrescos|cola|pepsi|frescolita|chinotto|malta|jugo|agua\s*mineral|agua\s*potable|té|te\b|gatorade|powerade)\b/.test(t)) {
         return 'Refrescos';
       }
       if (/\b(cloro|desinfectante|suavizante|limpiador|lavaplatos|lava\s*platos|jab[oó]n\s*l[ií]quido|ambientador|cera)\b/.test(t)) {
         return 'Limpieza Líquidos';
       }
-      if (/\b(esponja|harina|arroz|az[uú]car|aceite|pasta|caf[eé]|leche|sal|pan|yogurt|mantequilla|queso|caraota|lenteja|avena|mayonesa|salsa)\b/.test(t)) {
-        if (/\b(esponja|cepillo|escoba|coleto|paño|guante|bolsa\s*de\s*basura)\b/.test(t)) {
-          return 'Limpieza No líquidos';
-        }
-        return 'Víveres';
-      }
-      if (/\b(esponja|cepillo|escoba|coleto|paño|guante|bolsa\s*de\s*basura|jab[oó]n\s*en\s*polvo|detergente|jab[oó]n\s*panela)\b/.test(t)) {
+      if (/\b(esponja|cepillo|escoba|coleto|paño|guante|bolsa\s*de\s*basura|jab[oó]n\s*(en\s*)?polvo|detergente|jab[oó]n\s*panela)\b/.test(t)) {
         return 'Limpieza No líquidos';
+      }
+      if (/\b(harina|arroz|az[uú]car|aceite|pasta|caf[eé]|leche|sal|pan|panes|yogurt|mantequilla|queso|caraota|lenteja|avena|mayonesa|salsa|huevo|huevos|sardina|at[uú]n|diablitos|mortadela)\b/.test(t)) {
+        return 'Víveres';
       }
       return 'Chucherías';
     }
@@ -4361,7 +4374,7 @@
       const q = (pvpBuscarInput?.value || '').trim().toLowerCase();
 
       const lista = productos
-        .map((p, idx) => ({ p, idx, cat: clasificarCategoriaPvp(p.nombre) }))
+        .map((p, idx) => ({ p, idx, cat: clasificarCategoriaPvp(p) }))
         .filter(({ p, cat }) => {
           const okCat = categoriaPvpActiva === 'Todos' || cat === categoriaPvpActiva;
           const okBusq = !q || String(p.nombre || '').toLowerCase().includes(q) || cat.toLowerCase().includes(q);
@@ -4369,10 +4382,12 @@
         });
 
       if (!lista.length) {
-        pvpCardsGrid.innerHTML = `<div class="col-span-full bg-white rounded-xl p-3 border border-emerald-200 text-xs text-slate-500">No hay productos con ese filtro en Precios al Público.</div>`;
+        pvpCardsGrid.innerHTML = `<div class="col-span-full bg-white rounded-xl p-4 border border-emerald-200 text-sm text-slate-500">No hay productos con ese filtro en Precios al Público.</div>`;
         renderCuentaRapidaPvp();
         return;
       }
+
+      const categoriasOpciones = ['Chucherías', 'Víveres', 'Refrescos', 'Limpieza Líquidos', 'Limpieza No líquidos', 'Helados'];
 
       pvpCardsGrid.innerHTML = lista.map(({ p, idx, cat }) => {
         const c = calcularFila(p, tasaRed);
@@ -4383,26 +4398,44 @@
         const totBs = unitBs * cant;
 
         return `
-          <article class="bg-white rounded-2xl p-3.5 border border-emerald-200 shadow-sm flex flex-col justify-between gap-2.5">
-            <div>
-              <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-900 mb-1">${escaparHtml(cat)}</span>
-              <h3 class="text-base font-extrabold text-slate-900 leading-snug break-words">${escaparHtml(p.nombre || `Producto #${idx + 1}`)}</h3>
+          <article class="bg-white rounded-2xl p-4 border-2 border-emerald-200 shadow-sm flex flex-col justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <select onchange="cambiarCategoriaPvp(${idx}, this.value)" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-950 border border-emerald-300">
+                  ${categoriasOpciones.map(op => `<option value="${op}" ${cat === op ? 'selected' : ''}>${op}</option>`).join('')}
+                </select>
+                <span class="px-2 py-0.5 rounded bg-slate-100 font-mono font-bold text-[11px] text-slate-700">${obtenerResponsableProducto(p)}</span>
+              </div>
+              <h3 class="text-lg font-black text-slate-900 leading-snug break-words pt-0.5">${escaparHtml(p.nombre || `Producto #${idx + 1}`)}</h3>
             </div>
 
-            <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200">
-              <div class="font-mono font-black text-xl text-emerald-700 leading-tight">$${unitUsd.toFixed(2)}</div>
-              <div class="font-mono font-extrabold text-lg text-blue-700 leading-tight mt-0.5">Bs. ${unitBs.toFixed(2)}</div>
+            <div class="bg-slate-900 text-white rounded-xl p-3 space-y-1">
+              <div class="flex items-baseline justify-between gap-2">
+                <span class="text-xs font-semibold text-emerald-300 uppercase">Precio $</span>
+                <span class="font-mono font-black text-2xl text-emerald-400">$${unitUsd.toFixed(2)}</span>
+              </div>
+              <div class="flex items-baseline justify-between gap-2 border-t border-slate-700 pt-1">
+                <span class="text-xs font-semibold text-sky-300 uppercase">Bs. Redond.</span>
+                <span class="font-mono font-black text-xl text-sky-300">Bs. ${unitBs.toFixed(2)}</span>
+              </div>
             </div>
 
-            <div class="border-t border-dashed border-slate-200 pt-2 space-y-1.5">
-              <div class="flex items-center gap-2 text-xs">
-                <label class="font-bold text-slate-700">Cantidad:</label>
-                <input type="number" min="0.1" step="any" value="${cant}" oninput="actualizarCalcPvp(${idx}, this.value)" class="w-20 border-2 border-slate-300 rounded-lg px-2 py-1 font-mono font-bold text-sm text-center" />
+            <div class="border-t border-dashed border-slate-200 pt-2.5 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-700">Cantidad cliente:</span>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="ajustarCantPvp(${idx}, -1)" class="w-9 h-9 rounded-xl bg-rose-100 text-rose-900 font-black text-base">-</button>
+                  <input id="pvp-cant-input-${idx}" type="number" min="0.1" step="any" value="${cant}" oninput="actualizarCalcPvp(${idx}, this.value)" class="w-20 border-2 border-slate-300 rounded-xl px-2 py-1.5 font-mono font-extrabold text-base text-center" />
+                  <button type="button" onclick="ajustarCantPvp(${idx}, 1)" class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-900 font-black text-base">+</button>
+                </div>
               </div>
-              <div id="pvp-calc-res-${idx}" class="bg-emerald-100/80 text-emerald-950 rounded-lg px-2.5 py-1.5 font-mono font-bold text-xs">
-                Total (${cant}): $${totUsd.toFixed(2)} · Bs. ${totBs.toFixed(2)}
+
+              <div id="pvp-calc-res-${idx}" class="bg-emerald-100 text-emerald-950 rounded-xl px-3 py-2 font-mono font-extrabold text-sm flex items-center justify-between gap-2">
+                <span>Total (${cant}):</span>
+                <span>$${totUsd.toFixed(2)} · Bs. ${totBs.toFixed(2)}</span>
               </div>
-              <button type="button" onclick="sumarCuentaPvp(${idx})" class="w-full py-1.5 px-2.5 bg-blue-700 hover:bg-blue-800 text-white rounded-xl text-xs font-bold">
+
+              <button type="button" onclick="sumarCuentaPvp(${idx})" class="w-full py-2 px-3 bg-blue-700 hover:bg-blue-800 text-white rounded-xl text-xs font-bold">
                 + Sumar a la cuenta rápida
               </button>
             </div>
@@ -4413,6 +4446,22 @@
       renderCuentaRapidaPvp();
     }
 
+    window.cambiarCategoriaPvp = (idx, nuevaCat) => {
+      if (!productos[idx]) return;
+      productos[idx].categoriaPvp = nuevaCat;
+      guardarEstado(false);
+      renderCatalogoPvp();
+    };
+
+    window.ajustarCantPvp = (idx, delta) => {
+      const actual = Number(cantidadesCalcPvp[idx] ?? 1);
+      const nueva = Math.max(1, Number((actual + delta).toFixed(2)));
+      cantidadesCalcPvp[idx] = nueva;
+      const inp = document.getElementById(`pvp-cant-input-${idx}`);
+      if (inp) inp.value = nueva;
+      actualizarCalcPvp(idx, nueva);
+    };
+
     window.actualizarCalcPvp = (idx, rawVal) => {
       const p = productos[idx];
       if (!p) return;
@@ -4422,37 +4471,28 @@
       const c = calcularFila(p, tasaRed);
       const el = document.getElementById(`pvp-calc-res-${idx}`);
       if (el) {
-        el.textContent = `Total (${cant}): $${(c.pvpUsd * cant).toFixed(2)} · Bs. ${(c.pvpNeto * cant).toFixed(2)}`;
+        el.innerHTML = `<span>Total (${cant}):</span><span>$${(c.pvpUsd * cant).toFixed(2)} · Bs. ${(c.pvpNeto * cant).toFixed(2)}</span>`;
       }
     };
 
     window.sumarCuentaPvp = (idx) => {
       const p = productos[idx];
       if (!p) return;
-      const cant = cantidadesCalcPvp[idx] ?? 1;
-      if (cant <= 0) return;
+      const cant = Math.max(0.1, Number(cantidadesCalcPvp[idx] ?? 1));
       const tasaRed = parseFloat(tasaRedInput.value) || 0;
       const c = calcularFila(p, tasaRed);
-
-      const existente = cuentaRapidaPvp.find(x => x.idx === idx);
-      if (existente) {
-        existente.cant += cant;
-        existente.unitUsd = c.pvpUsd;
-        existente.unitBs = c.pvpNeto;
-      } else {
-        cuentaRapidaPvp.push({
-          idx,
-          nombre: p.nombre || `Producto #${idx + 1}`,
-          cant,
-          unitUsd: c.pvpUsd,
-          unitBs: c.pvpNeto
-        });
-      }
+      cuentaRapidaPvp.push({
+        id: Date.now() + Math.random(),
+        nombre: p.nombre || `Producto #${idx + 1}`,
+        cant,
+        unitUsd: c.pvpUsd,
+        unitBs: c.pvpNeto
+      });
       renderCuentaRapidaPvp();
     };
 
-    window.quitarCuentaPvp = (pos) => {
-      cuentaRapidaPvp.splice(pos, 1);
+    window.quitarItemCuentaPvp = (itemId) => {
+      cuentaRapidaPvp = cuentaRapidaPvp.filter(x => String(x.id) !== String(itemId));
       renderCuentaRapidaPvp();
     };
 
@@ -4465,176 +4505,176 @@
         return;
       }
 
-      let sumUsd = 0;
-      let sumBs = 0;
-      pvpCuentaLista.innerHTML = cuentaRapidaPvp.map((it, pos) => {
-        const lineUsd = it.cant * it.unitUsd;
-        const lineBs = it.cant * it.unitBs;
-        sumUsd += lineUsd;
-        sumBs += lineBs;
+      let totalUsd = 0;
+      let totalBs = 0;
+      pvpCuentaLista.innerHTML = cuentaRapidaPvp.map(it => {
+        const subUsd = it.unitUsd * it.cant;
+        const subBs = it.unitBs * it.cant;
+        totalUsd += subUsd;
+        totalBs += subBs;
         return `
-          <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-1">
+          <div class="flex items-center justify-between gap-2 bg-slate-50 rounded-lg px-2 py-1.5 border border-slate-200">
             <div class="min-w-0 flex-1">
-              <div class="font-semibold text-slate-900 break-words">${it.cant}x ${escaparHtml(it.nombre)}</div>
-              <div class="font-mono text-[11px] text-slate-500">$${lineUsd.toFixed(2)} · Bs. ${lineBs.toFixed(2)}</div>
+              <div class="font-bold text-slate-900 break-words">${it.cant}x ${escaparHtml(it.nombre)}</div>
+              <div class="font-mono text-[11px] text-slate-600">$${subUsd.toFixed(2)} · Bs. ${subBs.toFixed(2)}</div>
             </div>
-            <button type="button" onclick="quitarCuentaPvp(${pos})" class="text-rose-600 font-bold text-sm px-1">×</button>
+            <button type="button" onclick="quitarItemCuentaPvp('${it.id}')" class="text-rose-600 font-bold px-1 shrink-0">×</button>
           </div>
         `;
       }).join('');
 
-      pvpCuentaTotalUsd.textContent = `$${sumUsd.toFixed(2)}`;
-      pvpCuentaTotalBs.textContent = `Bs. ${sumBs.toFixed(2)}`;
+      pvpCuentaTotalUsd.textContent = `$${totalUsd.toFixed(2)}`;
+      pvpCuentaTotalBs.textContent = `Bs. ${totalBs.toFixed(2)}`;
     }
 
-    document.getElementById('btnToggleCatalogoPvp').addEventListener('click', () => {
-      catalogoPvpBox.classList.toggle('hidden');
-      renderCatalogoPvp();
-    });
-    document.getElementById('btnCerrarCatalogoPvp').addEventListener('click', () => {
-      catalogoPvpBox.classList.add('hidden');
-    });
-    pvpBuscarInput.addEventListener('input', renderCatalogoPvp);
-    document.getElementById('btnLimpiarLupaPvp').addEventListener('click', () => {
-      pvpBuscarInput.value = '';
-      renderCatalogoPvp();
-      pvpBuscarInput.focus();
-    });
-    document.getElementById('btnVaciarCuentaPvp').addEventListener('click', () => {
-      cuentaRapidaPvp = [];
-      renderCuentaRapidaPvp();
-    });
     document.querySelectorAll('.cat-pvp-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         categoriaPvpActiva = btn.getAttribute('data-cat-pvp') || 'Todos';
         document.querySelectorAll('.cat-pvp-btn').forEach(b => {
           const activa = b === btn;
-          b.className = `cat-pvp-btn px-2.5 py-1 rounded-full text-xs font-bold ${activa ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-700'}`;
+          b.className = activa
+            ? 'cat-pvp-btn px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-700 text-white'
+            : 'cat-pvp-btn px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700';
         });
         renderCatalogoPvp();
       });
     });
 
-    /* ---------- CORRECTOR RÁPIDO DE INICIALES (Y / W / A) Y NOMBRES ---------- */
-    function obtenerInicialActualProducto(p) {
-      const n = String(p?.nombre || '').trim();
-      if (!n) return '';
-      return n.charAt(0).toUpperCase();
-    }
+    pvpBuscarInput?.addEventListener('input', renderCatalogoPvp);
+    document.getElementById('btnLimpiarLupaPvp')?.addEventListener('click', () => {
+      pvpBuscarInput.value = '';
+      renderCatalogoPvp();
+      pvpBuscarInput.focus();
+    });
+    document.getElementById('btnVaciarCuentaPvp')?.addEventListener('click', () => {
+      cuentaRapidaPvp = [];
+      renderCuentaRapidaPvp();
+    });
+    document.getElementById('btnToggleCatalogoPvp')?.addEventListener('click', () => {
+      catalogoPvpBox.classList.toggle('hidden');
+      renderCatalogoPvp();
+      if (!catalogoPvpBox.classList.contains('hidden')) {
+        pvpBuscarInput.focus();
+      }
+    });
+    document.getElementById('btnCerrarCatalogoPvp')?.addEventListener('click', () => {
+      catalogoPvpBox.classList.add('hidden');
+    });
 
     function renderCorrectorIniciales() {
       if (!initListaProductos) return;
       const q = (initBuscarInput?.value || '').trim().toLowerCase();
 
-      const filtrados = productos
-        .map((p, idx) => ({ p, idx, ini: obtenerInicialActualProducto(p) }))
-        .filter(({ p, ini }) => {
+      const items = productos
+        .map((p, idx) => ({ p, idx, resp: obtenerResponsableProducto(p) }))
+        .filter(({ p, resp }) => {
           const okBusq = !q || String(p.nombre || '').toLowerCase().includes(q);
           if (!okBusq) return false;
           if (filtroInicialActivo === 'ALL') return true;
-          if (filtroInicialActivo === 'YWA') return ['Y', 'W', 'A'].includes(ini);
-          return ini === filtroInicialActivo;
+          if (filtroInicialActivo === 'YWA') return ['Y', 'W', 'A'].includes(resp);
+          return resp === filtroInicialActivo;
         });
 
-      if (!filtrados.length) {
-        initListaProductos.innerHTML = `<div class="bg-white rounded-xl p-3 border border-purple-200 text-xs text-slate-500">No se encontraron productos con ese filtro de iniciales.</div>`;
+      if (!items.length) {
+        initListaProductos.innerHTML = `<div class="bg-white rounded-xl p-3 border border-purple-200 text-xs text-slate-500">No hay productos que coincidan con este filtro.</div>`;
         return;
       }
 
-      initListaProductos.innerHTML = filtrados.map(({ p, idx, ini }) => {
-        const respAuto = p.forzadoAndres ? 'A' : detectarPersonaPorProducto(p.nombre);
+      initListaProductos.innerHTML = items.map(({ p, idx, resp }) => {
+        const estiloBtn = (cod) => resp === cod
+          ? 'bg-purple-700 text-white border-purple-800 shadow-sm'
+          : 'bg-slate-100 text-slate-800 border-slate-300 hover:bg-purple-100';
+
         return `
-          <div class="bg-white rounded-xl p-3 border border-purple-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-sm">
-            <div class="flex items-center gap-2 flex-1 min-w-0">
-              <span class="w-8 h-8 rounded-lg bg-purple-100 text-purple-950 font-mono font-extrabold text-sm flex items-center justify-center shrink-0">
-                ${escaparHtml(ini || '?')}
-              </span>
-              <input type="text" value="${escaparHtml(p.nombre || '')}" onchange="editarNombreProductoInicial(${idx}, this.value)" class="flex-1 min-w-0 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-900 bg-slate-50 focus:bg-white" />
+          <div class="bg-white rounded-xl p-3 border border-purple-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div class="flex-1 min-w-0 space-y-1">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-purple-100 text-purple-950 font-mono font-black text-xs shrink-0">${resp}</span>
+                <input type="text" value="${escaparHtml(p.nombre || '')}" onchange="guardarNombreCorregido(${idx}, this.value)" class="w-full border rounded-lg px-2.5 py-1 text-sm font-semibold text-slate-900 bg-slate-50 focus:bg-white" />
+              </div>
+              <div class="text-[11px] text-slate-500 font-mono">Costo: Bs. ${(Number(p.costo) || 0).toFixed(2)} · Stock: ${obtenerStockActualProducto(p)} uds.</div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-              <span class="text-[11px] text-slate-500 mr-1">Cambiar letra:</span>
-              <button type="button" onclick="cambiarInicialProducto(${idx}, 'Y')" class="px-2.5 py-1 rounded-lg text-xs font-bold ${ini === 'Y' ? 'bg-sky-700 text-white' : 'bg-sky-100 text-sky-900'}">Y</button>
-              <button type="button" onclick="cambiarInicialProducto(${idx}, 'W')" class="px-2.5 py-1 rounded-lg text-xs font-bold ${ini === 'W' ? 'bg-amber-600 text-white' : 'bg-amber-100 text-amber-950'}">W</button>
-              <button type="button" onclick="cambiarInicialProducto(${idx}, 'A')" class="px-2.5 py-1 rounded-lg text-xs font-bold ${ini === 'A' ? 'bg-purple-700 text-white' : 'bg-purple-100 text-purple-950'}">A</button>
-              <button type="button" onclick="asignarResponsableDesdeCorrector(${idx}, 'A')" title="Asignar al inventario de Andrés (A)" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-teal-100 text-teal-950">
-                Resp: ${respAuto}
-              </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="asignarInicialProducto(${idx}, 'Y')" class="px-3 py-1.5 rounded-xl border font-mono font-black text-xs ${estiloBtn('Y')}">Y</button>
+              <button type="button" onclick="asignarInicialProducto(${idx}, 'W')" class="px-3 py-1.5 rounded-xl border font-mono font-black text-xs ${estiloBtn('W')}">W</button>
+              <button type="button" onclick="asignarInicialProducto(${idx}, 'A')" class="px-3 py-1.5 rounded-xl border font-mono font-black text-xs ${estiloBtn('A')}">A</button>
             </div>
           </div>
         `;
       }).join('');
     }
 
-    window.cambiarInicialProducto = (idx, nuevaLetra) => {
-      const p = productos[idx];
-      if (!p) return;
-      const actual = String(p.nombre || '').trim();
-      if (!actual) {
-        p.nombre = nuevaLetra;
-      } else {
-        p.nombre = nuevaLetra + actual.slice(1);
-      }
+    window.asignarInicialProducto = (idx, letra) => {
+      if (!productos[idx] || !['Y', 'W', 'A'].includes(letra)) return;
+      productos[idx].responsable = letra;
+      productos[idx].forzadoAndres = (letra === 'A');
       guardarEstado(false);
-      render();
-      renderCorrectorIniciales();
-      renderCatalogoPvp();
-      estadoMsg.textContent = `Inicial cambiada a "${nuevaLetra}": ${p.nombre}`;
-    };
-
-    window.editarNombreProductoInicial = (idx, nuevoNombre) => {
-      const p = productos[idx];
-      if (!p) return;
-      p.nombre = String(nuevoNombre || '').trim();
-      guardarEstado(false);
-      render();
-      renderCorrectorIniciales();
-      renderCatalogoPvp();
-    };
-
-    window.asignarResponsableDesdeCorrector = (idx, cod) => {
-      const p = productos[idx];
-      if (!p) return;
-      if (cod === 'A') {
-        p.forzadoAndres = !p.forzadoAndres;
-      }
-      guardarEstado(false);
-      render();
       renderCorrectorIniciales();
       renderInventario();
+      renderResultadosLupaCuaderno();
+      renderResultadosLupaFaltante();
+      actualizarResumenGeneral();
+      estadoMsg.textContent = `Actualizada inicial a "${letra}" en "${productos[idx].nombre || `Producto #${idx + 1}`}".`;
     };
 
-    document.getElementById('btnToggleIniciales').addEventListener('click', () => {
-      inicialesBox.classList.toggle('hidden');
+    window.guardarNombreCorregido = (idx, nuevoNombre) => {
+      if (!productos[idx]) return;
+      productos[idx].nombre = String(nuevoNombre || '').trim();
+      guardarEstado(false);
+      render();
       renderCorrectorIniciales();
-    });
-    document.getElementById('btnCerrarIniciales').addEventListener('click', () => {
-      inicialesBox.classList.add('hidden');
-    });
-    initBuscarInput.addEventListener('input', renderCorrectorIniciales);
-    document.getElementById('btnLimpiarLupaInit').addEventListener('click', () => {
-      initBuscarInput.value = '';
-      renderCorrectorIniciales();
-      initBuscarInput.focus();
-    });
+      estadoMsg.textContent = `Nombre actualizado a "${productos[idx].nombre}".`;
+    };
+
     document.querySelectorAll('.init-filtro-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         filtroInicialActivo = btn.getAttribute('data-init-filtro') || 'ALL';
         document.querySelectorAll('.init-filtro-btn').forEach(b => {
           const activa = b === btn;
-          b.className = `init-filtro-btn px-2.5 py-1 rounded-full text-xs font-bold ${activa ? 'bg-purple-700 text-white' : 'bg-slate-100 text-slate-700'}`;
+          b.className = activa
+            ? 'init-filtro-btn px-2.5 py-1 rounded-full text-xs font-bold bg-purple-700 text-white'
+            : 'init-filtro-btn px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700';
         });
         renderCorrectorIniciales();
       });
     });
 
-    const _prevActualizarPrecios = actualizarPreciosEnPantalla;
-    actualizarPreciosEnPantalla = function() {
-      _prevActualizarPrecios();
-      if (!catalogoPvpBox.classList.contains('hidden')) {
+    initBuscarInput?.addEventListener('input', renderCorrectorIniciales);
+    document.getElementById('btnLimpiarLupaInit')?.addEventListener('click', () => {
+      initBuscarInput.value = '';
+      renderCorrectorIniciales();
+      initBuscarInput.focus();
+    });
+    document.getElementById('btnToggleIniciales')?.addEventListener('click', () => {
+      inicialesBox.classList.toggle('hidden');
+      renderCorrectorIniciales();
+      if (!inicialesBox.classList.contains('hidden')) {
+        initBuscarInput.focus();
+      }
+    });
+    document.getElementById('btnCerrarIniciales')?.addEventListener('click', () => {
+      inicialesBox.classList.add('hidden');
+    });
+
+    const _renderOriginal = render;
+    render = function() {
+      _renderOriginal();
+      if (!catalogoPvpBox?.classList.contains('hidden')) {
         renderCatalogoPvp();
       }
-      if (!inicialesBox.classList.contains('hidden')) {
+      if (!inicialesBox?.classList.contains('hidden')) {
+        renderCorrectorIniciales();
+      }
+    };
+
+    const _actualizarPreciosOriginal = actualizarPreciosEnPantalla;
+    actualizarPreciosEnPantalla = function() {
+      _actualizarPreciosOriginal();
+      if (!catalogoPvpBox?.classList.contains('hidden')) {
+        renderCatalogoPvp();
+      }
+      if (!inicialesBox?.classList.contains('hidden')) {
         renderCorrectorIniciales();
       }
     };
@@ -4644,6 +4684,9 @@
     render();
     renderInventario();
     renderConsumoDia();
+    actualizarVistaPreviaConsumo();
+    renderHistorial();
+    renderDeudas();
     renderCuadernoDia();
     intentarRestaurarSesionAlCargar();
   </script>
