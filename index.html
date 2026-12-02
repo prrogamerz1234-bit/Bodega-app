@@ -25,9 +25,7 @@
       --shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
     }
 
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
@@ -62,23 +60,9 @@
       margin-bottom: 14px;
     }
 
-    .header-title h1 {
-      margin: 0;
-      font-size: 1.35rem;
-    }
-
-    .header-title .subtitle {
-      font-size: 0.88rem;
-      opacity: 0.92;
-      margin-top: 2px;
-    }
-
-    .header-controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
+    .header-title h1 { margin: 0; font-size: 1.35rem; }
+    .header-title .subtitle { font-size: 0.88rem; opacity: 0.92; margin-top: 2px; }
+    .header-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
     .rates-bar {
       display: grid;
@@ -99,8 +83,7 @@
       margin-bottom: 4px;
     }
 
-    .rate-box input,
-    .rate-box select {
+    .rate-box input, .rate-box select {
       width: 100%;
       padding: 8px 10px;
       border-radius: 8px;
@@ -125,14 +108,8 @@
       gap: 12px;
     }
 
-    .sync-status {
-      font-size: 0.88rem;
-      color: var(--muted);
-    }
-
-    .sync-status strong {
-      color: var(--text);
-    }
+    .sync-status { font-size: 0.88rem; color: var(--muted); }
+    .sync-status strong { color: var(--text); }
 
     .tabs-nav {
       display: grid;
@@ -161,13 +138,8 @@
       border-color: var(--primary);
     }
 
-    .tab-panel {
-      display: none;
-    }
-
-    .tab-panel.active {
-      display: block;
-    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
 
     .card {
       background: var(--surface);
@@ -189,11 +161,7 @@
       border-bottom: 1px solid var(--border);
     }
 
-    .card-header h2,
-    .card-header h3 {
-      margin: 0;
-      font-size: 1.08rem;
-    }
+    .card-header h2, .card-header h3 { margin: 0; font-size: 1.08rem; }
 
     .kpi-grid {
       display: grid;
@@ -209,22 +177,9 @@
       padding: 12px;
     }
 
-    .kpi .kpi-label {
-      font-size: 0.78rem;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-
-    .kpi .kpi-val {
-      font-size: 1.05rem;
-      font-weight: 700;
-    }
-
-    .kpi .kpi-sub {
-      font-size: 0.8rem;
-      color: var(--muted);
-      margin-top: 2px;
-    }
+    .kpi .kpi-label { font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+    .kpi .kpi-val { font-size: 1.05rem; font-weight: 700; }
+    .kpi .kpi-sub { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
 
     .form-grid {
       display: grid;
@@ -241,9 +196,7 @@
       color: #334155;
     }
 
-    .field input,
-    .field select,
-    .field textarea {
+    .field input, .field select, .field textarea {
       width: 100%;
       padding: 9px 10px;
       border: 1px solid var(--border);
@@ -269,57 +222,16 @@
       transition: background 0.15s ease;
     }
 
-    .btn:hover {
-      background: var(--surface-alt);
-    }
+    .btn:hover { background: var(--surface-alt); }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-accent { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-warn { background: var(--warn-soft); color: var(--warn); border-color: #fcd34d; }
+    .btn-danger { background: var(--danger-soft); color: var(--danger); border-color: #fca5a5; }
+    .btn-sm { padding: 5px 9px; font-size: 0.78rem; }
 
-    .btn-primary {
-      background: var(--primary);
-      color: #fff;
-      border-color: var(--primary);
-    }
-
-    .btn-primary:hover {
-      background: var(--primary-hover);
-    }
-
-    .btn-accent {
-      background: var(--accent);
-      color: #fff;
-      border-color: var(--accent);
-    }
-
-    .btn-warn {
-      background: var(--warn-soft);
-      color: var(--warn);
-      border-color: #fcd34d;
-    }
-
-    .btn-danger {
-      background: var(--danger-soft);
-      color: var(--danger);
-      border-color: #fca5a5;
-    }
-
-    .btn-sm {
-      padding: 5px 9px;
-      font-size: 0.78rem;
-    }
-
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      margin-bottom: 12px;
-    }
-
-    .chip-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 12px;
-    }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 
     .chip {
       padding: 6px 11px;
@@ -331,61 +243,21 @@
       cursor: pointer;
     }
 
-    .chip.active {
-      background: var(--accent);
-      color: #fff;
-      border-color: var(--accent);
-    }
+    .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
 
-    .table-wrap {
-      overflow-x: auto;
-    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+    th { background: var(--surface-alt); font-weight: 700; color: #334155; white-space: nowrap; }
+    tr:hover td { background: #f8fafc; }
 
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.88rem;
-    }
-
-    th,
-    td {
-      padding: 9px 10px;
-      border-bottom: 1px solid var(--border);
-      text-align: left;
-      vertical-align: middle;
-    }
-
-    th {
-      background: var(--surface-alt);
-      font-weight: 700;
-      color: #334155;
-      white-space: nowrap;
-    }
-
-    tr:hover td {
-      background: #f8fafc;
-    }
-
-    .badge {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 0.75rem;
-      font-weight: 700;
-    }
-
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
     .badge-w { background: #dbeafe; color: #1d4ed8; }
     .badge-y { background: #fef3c7; color: #b45309; }
     .badge-a { background: #dcfce7; color: #15803d; }
 
-    .hidden {
-      display: none !important;
-    }
-
-    .muted {
-      color: var(--muted);
-      font-size: 0.84rem;
-    }
+    .hidden { display: none !important; }
+    .muted { color: var(--muted); font-size: 0.84rem; }
 
     .decor-snow {
       position: fixed;
@@ -401,24 +273,9 @@
       z-index: 999;
     }
 
-    .inline-check {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.86rem;
-      margin-top: 8px;
-    }
-
-    .inline-check input {
-      width: auto;
-    }
-
-    .split-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 12px;
-      margin-top: 12px;
-    }
+    .inline-check { display: flex; align-items: center; gap: 8px; font-size: 0.86rem; margin-top: 8px; }
+    .inline-check input { width: auto; }
+    .split-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 12px; }
 
     .modal-backdrop {
       position: fixed;
@@ -547,11 +404,30 @@
             <button id="btnClearSearch" class="btn btn-sm" type="button">Limpiar</button>
           </div>
         </div>
-        <p class="muted" style="margin-top:0;">Filtra por categoría y observa el Total en Dólares ($) y Total en Bolívares (Bs.) justo debajo de la lupa.</p>
+        <p class="muted" style="margin-top:0;">Busca con la lupa y mira el Total en Dólares ($) y Bolívares (Bs.) al instante justo debajo.</p>
 
         <div class="field" style="margin-bottom:10px;">
           <label for="buscarPrecios">🔍 Buscar producto por nombre o dueño (W/Y/A)</label>
           <input id="buscarPrecios" type="search" placeholder="Ej. Harina, Refresco, Chocolate..." />
+        </div>
+
+        <!-- TOTALES JUSTO DESPUÉS DE LA LUPA -->
+        <div class="kpi-grid" style="background:#f0fdf4;border:1px solid #bbf7d0;padding:10px;border-radius:10px;">
+          <div class="kpi" style="background:#fff;">
+            <div class="kpi-label">Total en Dólares ($)</div>
+            <div class="kpi-val" id="quickTotalUsd">$0.00</div>
+            <div class="kpi-sub" id="quickUsdBcvSub">BCV: $0.00</div>
+          </div>
+          <div class="kpi" style="background:#fff;">
+            <div class="kpi-label">Total en Bolívares (Bs. Red.)</div>
+            <div class="kpi-val" id="quickTotalBs">Bs. 0.00</div>
+            <div class="kpi-sub" id="quickCountSub">0 artículos</div>
+          </div>
+          <div class="kpi" style="background:#fff;">
+            <div class="kpi-label">Detalle Cuenta Rápida</div>
+            <div id="quickDetailList" class="kpi-sub">Sin artículos sumados aún.</div>
+            <button id="btnVaciarCuenta" class="btn btn-warn btn-sm" style="margin-top:6px;" type="button">Vaciar Cuenta</button>
+          </div>
         </div>
 
         <div class="chip-row" id="categoryChips">
@@ -562,22 +438,6 @@
           <button class="chip" data-cat="Limpieza Líquidos" type="button">Limpieza Líquidos</button>
           <button class="chip" data-cat="Limpieza No líquidos" type="button">Limpieza No líquidos</button>
           <button class="chip" data-cat="Helados" type="button">Helados</button>
-        </div>
-
-        <div class="kpi-grid">
-          <div class="kpi">
-            <div class="kpi-label">Total en Dólares ($) Cuenta Rápida</div>
-            <div class="kpi-val" id="quickTotalUsd">$0.00</div>
-          </div>
-          <div class="kpi">
-            <div class="kpi-label">Total en Bolívares (Bs. Red.) Cuenta Rápida</div>
-            <div class="kpi-val" id="quickTotalBs">Bs. 0.00</div>
-          </div>
-          <div class="kpi">
-            <div class="kpi-label">Detalle Cuenta Rápida</div>
-            <div id="quickDetailList" class="kpi-sub">Sin artículos sumados aún.</div>
-            <button id="btnVaciarCuenta" class="btn btn-warn btn-sm" style="margin-top:6px;" type="button">Vaciar Cuenta</button>
-          </div>
         </div>
 
         <div id="tarjetasBody" class="table-wrap">
@@ -792,15 +652,16 @@
         <div class="card-header">
           <h2>Cuaderno Diario (W/Y/A) · Deudas / Créditos · Consumo Interno</h2>
           <div class="chip-row" style="margin-bottom:0;" id="cuadernoSubNav">
-            <button class="chip active" data-target="sec-consumo" type="button">Consumo Interno</button>
-            <button class="chip active" data-target="sec-diario" type="button">Cuaderno Diario</button>
-            <button class="chip active" data-target="sec-creditos" type="button">Deudas / Créditos</button>
+            <button class="chip active" data-subview="sec-diario" type="button">Cuaderno Diario</button>
+            <button class="chip" data-subview="sec-creditos" type="button">Deudas / Créditos</button>
+            <button class="chip" data-subview="sec-consumo" type="button">Consumo Interno</button>
+            <button class="chip" data-subview="all" type="button">Ver Todas Juntas</button>
           </div>
         </div>
       </div>
 
       <!-- CONSUMO INTERNO -->
-      <div id="sec-consumo" class="card">
+      <div id="sec-consumo" class="card hidden">
         <div class="card-header">
           <h3>Salida / Consumo Interno (Descuento en Inventario y Ganancia)</h3>
           <div class="toolbar" style="margin-bottom:0;">
@@ -983,7 +844,7 @@
       </div>
 
       <!-- CONTROL DE DEUDAS Y CRÉDITOS -->
-      <div id="sec-creditos" class="card">
+      <div id="sec-creditos" class="card hidden">
         <div class="card-header">
           <h3>Control de Deudas y Créditos de Clientes</h3>
           <button id="btnToggleCreditos" class="btn btn-sm" type="button">Cerrar</button>
@@ -1056,11 +917,15 @@
 
     <!-- HOJA 4: FACTURAS, CARGA Y CIERRE -->
     <section id="tab-facturas" class="tab-panel">
-      <div class="card">
+      <div id="sec-carga-factura" class="card">
         <div class="card-header">
           <h2>Facturas, Carga Rápida, Voz, Estimador y Cierre del Día</h2>
-          <div class="toolbar" style="margin-bottom:0;">
-            <button id="btnToggleFacturaAmpliada" class="btn btn-sm" type="button">Factura ampliada</button>
+          <div class="chip-row" style="margin-bottom:0;" id="facturasSubNav">
+            <button class="chip active" data-fview="carga" type="button">Carga / Foto / Voz</button>
+            <button class="chip" data-fview="sec-ganancia-dia" type="button">Cierre del Día</button>
+            <button class="chip" data-fview="sec-historial" type="button">Historial y Respaldo</button>
+            <button class="chip" data-fview="sec-estimador" type="button">Estimador de Costo</button>
+            <button class="chip" data-fview="all" type="button">Ver Todo</button>
           </div>
         </div>
 
@@ -1109,7 +974,7 @@
       </div>
 
       <!-- GANANCIA DEL DÍA POR CANTIDADES VENDIDAS -->
-      <div class="card">
+      <div id="sec-ganancia-dia" class="card hidden">
         <div class="card-header">
           <h3>Ganancia del Día por Cantidades Vendidas</h3>
           <button id="btnToggleGananciaDia" class="btn btn-sm" type="button">Cerrar</button>
@@ -1155,7 +1020,7 @@
       </div>
 
       <!-- HISTORIAL RESPALDADO -->
-      <div id="sec-historial" class="card">
+      <div id="sec-historial" class="card hidden">
         <div class="card-header">
           <h3>Historial Respaldado de Facturas y Movimientos</h3>
           <button id="btnToggleHistorial" class="btn btn-sm" type="button">Cerrar</button>
@@ -1188,7 +1053,7 @@
       </div>
 
       <!-- ESTIMADOR DE COSTO SIN FECHA NI TASA VIEJA -->
-      <div id="sec-estimador" class="card">
+      <div id="sec-estimador" class="card hidden">
         <div class="card-header">
           <h3>Estimador de Costo Sin Fecha ni Tasa Vieja</h3>
           <button id="btnToggleEstimador" class="btn btn-sm" type="button">Cerrar</button>
@@ -1260,12 +1125,6 @@
 
           <button id="btnPasarEstimadorLista" class="btn btn-primary" type="button">+ Pasar con su PVP Actual a la Lista</button>
         </div>
-      </div>
-
-      <div class="card">
-        <p class="muted" style="margin:0;">
-          Listo para controlar inventario mensual de Andrés, consumos internos, precios, cuaderno diario, créditos con lupa de cliente y sincronizar con Google Drive.
-        </p>
       </div>
     </section>
   </div>
@@ -1377,6 +1236,45 @@
       const baseName = prod.nombre.replace(/^[WYA]\s*[-:]\s*/i, "").trim();
       prod.nombre = `${newOwner} - ${baseName}`;
     }
+
+    // Sub-hojas en Cuaderno
+    function applyCuadernoSubView(target) {
+      const ids = ["sec-diario", "sec-creditos", "sec-consumo"];
+      ids.forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (target === "all") el.classList.remove("hidden");
+        else el.classList.toggle("hidden", id !== target);
+      });
+      document.querySelectorAll("#cuadernoSubNav .chip").forEach((c) => {
+        c.classList.toggle("active", c.dataset.subview === target);
+      });
+    }
+    document.querySelectorAll("#cuadernoSubNav .chip").forEach((chip) => {
+      chip.addEventListener("click", () => applyCuadernoSubView(chip.dataset.subview));
+    });
+
+    // Sub-hojas en Facturas y Cierre
+    function applyFacturasSubView(target) {
+      const cargaEl = document.getElementById("sec-carga-factura");
+      const sectionIds = ["sec-ganancia-dia", "sec-historial", "sec-estimador"];
+      if (target === "all") {
+        if (cargaEl) cargaEl.classList.remove("hidden");
+        sectionIds.forEach((id) => document.getElementById(id)?.classList.remove("hidden"));
+      } else if (target === "carga") {
+        if (cargaEl) cargaEl.classList.remove("hidden");
+        sectionIds.forEach((id) => document.getElementById(id)?.classList.add("hidden"));
+      } else {
+        if (cargaEl) cargaEl.classList.add("hidden");
+        sectionIds.forEach((id) => document.getElementById(id)?.classList.toggle("hidden", id !== target));
+      }
+      document.querySelectorAll("#facturasSubNav .chip").forEach((c) => {
+        c.classList.toggle("active", c.dataset.fview === target);
+      });
+    }
+    document.querySelectorAll("#facturasSubNav .chip").forEach((chip) => {
+      chip.addEventListener("click", () => applyFacturasSubView(chip.dataset.fview));
+    });
 
     // Tabs navigation
     document.querySelectorAll(".tab-btn").forEach((btn) => {
@@ -2139,6 +2037,10 @@
       e.target.textContent = el.classList.contains("hidden") ? "Abrir" : "Cerrar";
     });
 
+    document.getElementById("btnVerHistorial").addEventListener("click", () => {
+      applyFacturasSubView("sec-historial");
+    });
+
     document.getElementById("btnRespaldarListaActual").addEventListener("click", () => {
       const items = getActiveListProducts();
       const totalBs = items.reduce((s, p) => s + calcPvpBs(p.costoBs, p.margen), 0);
@@ -2191,8 +2093,8 @@
     });
 
     document.getElementById("btnIrEstimador").addEventListener("click", () => {
+      applyFacturasSubView("sec-estimador");
       document.getElementById("estimadorBody").classList.remove("hidden");
-      document.getElementById("sec-estimador").scrollIntoView({ behavior: "smooth" });
     });
 
     document.querySelectorAll("#estimadorMarginChips .chip").forEach((chip) => {
@@ -2417,8 +2319,16 @@
         parts.push(`${item.qty}x ${prod.nombre} (${fmtBs(subBs)})`);
       });
 
+      const tasaBcv = state.tasaBCV || 1;
+      const totalQty = state.quickAccount.reduce((s, item) => s + (Number(item.qty) || 0), 0);
       document.getElementById("quickTotalBs").textContent = fmtBs(totalBs);
       document.getElementById("quickTotalUsd").textContent = fmtUsd(totalBs / tasaRed);
+      if (document.getElementById("quickUsdBcvSub")) {
+        document.getElementById("quickUsdBcvSub").textContent = `BCV: ${fmtUsd(totalBs / tasaBcv)}`;
+      }
+      if (document.getElementById("quickCountSub")) {
+        document.getElementById("quickCountSub").textContent = `${totalQty} artículos`;
+      }
       document.getElementById("quickDetailList").textContent = parts.length ? parts.join(" · ") : "Sin artículos sumados aún.";
     }
 
