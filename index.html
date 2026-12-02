@@ -146,6 +146,12 @@
             <button id="btnToggleHistorial" type="button" class="px-3 py-1.5 bg-slate-700 text-white rounded-xl text-xs font-semibold">
               Historial y Respaldo
             </button>
+            <button id="btnToggleCatalogoPvp" type="button" class="px-3 py-1.5 bg-emerald-700 text-white rounded-xl text-xs font-semibold">
+              Precios Público + Calc.
+            </button>
+            <button id="btnToggleIniciales" type="button" class="px-3 py-1.5 bg-purple-700 text-white rounded-xl text-xs font-semibold">
+              Corregir Iniciales (Y/W/A)
+            </button>
           </div>
         </div>
 
@@ -778,6 +784,88 @@
             Cerrar Cámara
           </button>
         </div>
+      </div>
+
+      <!-- VISTA RÁPIDA: PRECIOS AL PÚBLICO + CALCULADORA POR CANTIDAD -->
+      <div id="catalogoPvpBox" class="hidden bg-emerald-50/90 border border-emerald-300 rounded-2xl p-3.5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xs font-bold text-emerald-950 uppercase">Precios al Público (Tasa Redondeada) y Calculadora</h2>
+            <p class="text-[11px] text-emerald-900">Vista de lectura rápida en <strong>$</strong> y <strong>Bs.</strong> con lupa, categorías y cálculo inmediato por cantidad.</p>
+          </div>
+          <button id="btnCerrarCatalogoPvp" type="button" class="text-xs font-semibold text-rose-700">Ocultar</button>
+        </div>
+
+        <div class="bg-white rounded-xl p-3 border border-emerald-200 space-y-2.5">
+          <div class="flex items-center gap-2 bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5">
+            <span class="text-sm select-none" aria-hidden="true">🔍</span>
+            <input id="pvpBuscarInput" type="search" placeholder="Buscar producto con la lupa..." class="flex-1 bg-transparent text-sm focus:outline-none" />
+            <button id="btnLimpiarLupaPvp" type="button" class="text-xs font-semibold text-slate-600 px-2 py-0.5 rounded hover:bg-slate-200">
+              Limpiar
+            </button>
+          </div>
+
+          <div id="pvpCategoriasBar" class="flex flex-wrap gap-1.5">
+            <button type="button" data-cat-pvp="Todos" class="cat-pvp-btn px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-700 text-white">Todos</button>
+            <button type="button" data-cat-pvp="Chucherías" class="cat-pvp-btn px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">Chucherías</button>
+            <button type="button" data-cat-pvp="Víveres" class="cat-pvp-btn px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">Víveres</button>
+            <button type="button" data-cat-pvp="Refrescos" class="cat-pvp-btn px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">Refrescos</button>
+            <button type="button" data-cat-pvp="Limpieza Líquidos" class="cat-pvp-btn px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">Limpieza Líquidos</button>
+            <button type="button" data-cat-pvp="Limpieza No líquidos" class="cat-pvp-btn px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">Limpieza No líquidos</button>
+            <button type="button" data-cat-pvp="Helados" class="cat-pvp-btn px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">Helados</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+          <div id="pvpCardsGrid" class="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+
+          <aside class="lg:col-span-4 bg-white rounded-2xl p-3 border border-emerald-300 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold text-slate-900 uppercase">Cuenta Rápida</h3>
+              <button id="btnVaciarCuentaPvp" type="button" class="text-[11px] font-semibold text-rose-600">Vaciar</button>
+            </div>
+            <div id="pvpCuentaLista" class="space-y-1.5 max-h-60 overflow-y-auto text-xs">
+              <div class="text-slate-400">Sin artículos sumados aún.</div>
+            </div>
+            <div class="bg-slate-900 text-white rounded-xl p-2.5 space-y-1">
+              <div class="text-[11px] text-emerald-300 font-semibold">Total en Dólares</div>
+              <div id="pvpCuentaTotalUsd" class="font-mono font-bold text-lg text-emerald-400">$0.00</div>
+              <div class="text-[11px] text-sky-200 font-semibold pt-1">Total en Bs. (Tasa Redondeada)</div>
+              <div id="pvpCuentaTotalBs" class="font-mono font-bold text-base text-sky-300">Bs. 0.00</div>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      <!-- CORRECTOR RÁPIDO DE INICIALES (Y / W / A) Y NOMBRES -->
+      <div id="inicialesBox" class="hidden bg-purple-50/90 border border-purple-300 rounded-2xl p-3.5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xs font-bold text-purple-950 uppercase">Corregir Iniciales (Y / W / A) y Nombres</h2>
+            <p class="text-[11px] text-purple-900">Filtra o busca con la lupa y cambia la letra inicial con un toque o edita el nombre completo del producto.</p>
+          </div>
+          <button id="btnCerrarIniciales" type="button" class="text-xs font-semibold text-rose-700">Ocultar</button>
+        </div>
+
+        <div class="bg-white rounded-xl p-3 border border-purple-200 space-y-2.5">
+          <div class="flex items-center gap-2 bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5">
+            <span class="text-sm select-none" aria-hidden="true">🔍</span>
+            <input id="initBuscarInput" type="search" placeholder="Buscar producto para corregir inicial o nombre..." class="flex-1 bg-transparent text-sm focus:outline-none" />
+            <button id="btnLimpiarLupaInit" type="button" class="text-xs font-semibold text-slate-600 px-2 py-0.5 rounded hover:bg-slate-200">
+              Limpiar
+            </button>
+          </div>
+
+          <div id="initFiltrosBar" class="flex flex-wrap gap-1.5">
+            <button type="button" data-init-filtro="ALL" class="init-filtro-btn px-2.5 py-1 rounded-full text-xs font-bold bg-purple-700 text-white">Todos</button>
+            <button type="button" data-init-filtro="YWA" class="init-filtro-btn px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">Revisar Y / W / A</button>
+            <button type="button" data-init-filtro="Y" class="init-filtro-btn px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">Inicial Y</button>
+            <button type="button" data-init-filtro="W" class="init-filtro-btn px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">Inicial W</button>
+            <button type="button" data-init-filtro="A" class="init-filtro-btn px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">Inicial A</button>
+          </div>
+        </div>
+
+        <div id="initListaProductos" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div>
       </div>
 
       <p id="estadoMsg" class="text-xs text-slate-600">Listo para controlar inventario mensual de Andrés, consumos internos, precios, cuaderno diario, créditos con lupa de cliente y sincronizar con Google Drive.</p>
@@ -1444,7 +1532,6 @@
       const p = productos[idx];
       if (!p) return;
 
-      // Asigna automáticamente a Andrés (A) al seleccionarlo desde la lupa del inventario de Andrés
       p.forzadoAndres = true;
       if (!p.fecha) {
         p.fecha = obtenerFechaUltimaFactura();
@@ -4228,16 +4315,335 @@
       actualizarVistaPreviaConsumo();
     };
 
+    /* ---------- VISTA PRECIOS AL PÚBLICO + CALCULADORA Y CORRECTOR DE INICIALES ---------- */
+    const catalogoPvpBox = document.getElementById('catalogoPvpBox');
+    const pvpBuscarInput = document.getElementById('pvpBuscarInput');
+    const pvpCardsGrid = document.getElementById('pvpCardsGrid');
+    const pvpCuentaLista = document.getElementById('pvpCuentaLista');
+    const pvpCuentaTotalUsd = document.getElementById('pvpCuentaTotalUsd');
+    const pvpCuentaTotalBs = document.getElementById('pvpCuentaTotalBs');
+
+    const inicialesBox = document.getElementById('inicialesBox');
+    const initBuscarInput = document.getElementById('initBuscarInput');
+    const initListaProductos = document.getElementById('initListaProductos');
+
+    let categoriaPvpActiva = 'Todos';
+    let filtroInicialActivo = 'ALL';
+    let cantidadesCalcPvp = {};
+    let cuentaRapidaPvp = [];
+
+    function clasificarCategoriaPvp(nombreProd) {
+      const t = String(nombreProd || '').toLowerCase();
+      if (/\b(helado|helados|paleta|paletas|tina\s*de\s*helado|barquilla|chupi)\b/.test(t)) {
+        return 'Helados';
+      }
+      if (/\b(refresco|refrescos|cola|pepsi|frescolita|chinotto|malta|jugo|agua\s*mineral|agua\s*potable|té|te\b)\b/.test(t)) {
+        return 'Refrescos';
+      }
+      if (/\b(cloro|desinfectante|suavizante|limpiador|lavaplatos|lava\s*platos|jab[oó]n\s*l[ií]quido|ambientador|cera)\b/.test(t)) {
+        return 'Limpieza Líquidos';
+      }
+      if (/\b(esponja|harina|arroz|az[uú]car|aceite|pasta|caf[eé]|leche|sal|pan|yogurt|mantequilla|queso|caraota|lenteja|avena|mayonesa|salsa)\b/.test(t)) {
+        if (/\b(esponja|cepillo|escoba|coleto|paño|guante|bolsa\s*de\s*basura)\b/.test(t)) {
+          return 'Limpieza No líquidos';
+        }
+        return 'Víveres';
+      }
+      if (/\b(esponja|cepillo|escoba|coleto|paño|guante|bolsa\s*de\s*basura|jab[oó]n\s*en\s*polvo|detergente|jab[oó]n\s*panela)\b/.test(t)) {
+        return 'Limpieza No líquidos';
+      }
+      return 'Chucherías';
+    }
+
+    function renderCatalogoPvp() {
+      if (!pvpCardsGrid) return;
+      const tasaRed = parseFloat(tasaRedInput.value) || 0;
+      const q = (pvpBuscarInput?.value || '').trim().toLowerCase();
+
+      const lista = productos
+        .map((p, idx) => ({ p, idx, cat: clasificarCategoriaPvp(p.nombre) }))
+        .filter(({ p, cat }) => {
+          const okCat = categoriaPvpActiva === 'Todos' || cat === categoriaPvpActiva;
+          const okBusq = !q || String(p.nombre || '').toLowerCase().includes(q) || cat.toLowerCase().includes(q);
+          return okCat && okBusq;
+        });
+
+      if (!lista.length) {
+        pvpCardsGrid.innerHTML = `<div class="col-span-full bg-white rounded-xl p-3 border border-emerald-200 text-xs text-slate-500">No hay productos con ese filtro en Precios al Público.</div>`;
+        renderCuentaRapidaPvp();
+        return;
+      }
+
+      pvpCardsGrid.innerHTML = lista.map(({ p, idx, cat }) => {
+        const c = calcularFila(p, tasaRed);
+        const unitUsd = c.pvpUsd;
+        const unitBs = c.pvpNeto;
+        const cant = cantidadesCalcPvp[idx] ?? 1;
+        const totUsd = unitUsd * cant;
+        const totBs = unitBs * cant;
+
+        return `
+          <article class="bg-white rounded-2xl p-3.5 border border-emerald-200 shadow-sm flex flex-col justify-between gap-2.5">
+            <div>
+              <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-900 mb-1">${escaparHtml(cat)}</span>
+              <h3 class="text-base font-extrabold text-slate-900 leading-snug break-words">${escaparHtml(p.nombre || `Producto #${idx + 1}`)}</h3>
+            </div>
+
+            <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200">
+              <div class="font-mono font-black text-xl text-emerald-700 leading-tight">$${unitUsd.toFixed(2)}</div>
+              <div class="font-mono font-extrabold text-lg text-blue-700 leading-tight mt-0.5">Bs. ${unitBs.toFixed(2)}</div>
+            </div>
+
+            <div class="border-t border-dashed border-slate-200 pt-2 space-y-1.5">
+              <div class="flex items-center gap-2 text-xs">
+                <label class="font-bold text-slate-700">Cantidad:</label>
+                <input type="number" min="0.1" step="any" value="${cant}" oninput="actualizarCalcPvp(${idx}, this.value)" class="w-20 border-2 border-slate-300 rounded-lg px-2 py-1 font-mono font-bold text-sm text-center" />
+              </div>
+              <div id="pvp-calc-res-${idx}" class="bg-emerald-100/80 text-emerald-950 rounded-lg px-2.5 py-1.5 font-mono font-bold text-xs">
+                Total (${cant}): $${totUsd.toFixed(2)} · Bs. ${totBs.toFixed(2)}
+              </div>
+              <button type="button" onclick="sumarCuentaPvp(${idx})" class="w-full py-1.5 px-2.5 bg-blue-700 hover:bg-blue-800 text-white rounded-xl text-xs font-bold">
+                + Sumar a la cuenta rápida
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      renderCuentaRapidaPvp();
+    }
+
+    window.actualizarCalcPvp = (idx, rawVal) => {
+      const p = productos[idx];
+      if (!p) return;
+      const cant = Math.max(0, parseFloat(rawVal) || 0);
+      cantidadesCalcPvp[idx] = cant;
+      const tasaRed = parseFloat(tasaRedInput.value) || 0;
+      const c = calcularFila(p, tasaRed);
+      const el = document.getElementById(`pvp-calc-res-${idx}`);
+      if (el) {
+        el.textContent = `Total (${cant}): $${(c.pvpUsd * cant).toFixed(2)} · Bs. ${(c.pvpNeto * cant).toFixed(2)}`;
+      }
+    };
+
+    window.sumarCuentaPvp = (idx) => {
+      const p = productos[idx];
+      if (!p) return;
+      const cant = cantidadesCalcPvp[idx] ?? 1;
+      if (cant <= 0) return;
+      const tasaRed = parseFloat(tasaRedInput.value) || 0;
+      const c = calcularFila(p, tasaRed);
+
+      const existente = cuentaRapidaPvp.find(x => x.idx === idx);
+      if (existente) {
+        existente.cant += cant;
+        existente.unitUsd = c.pvpUsd;
+        existente.unitBs = c.pvpNeto;
+      } else {
+        cuentaRapidaPvp.push({
+          idx,
+          nombre: p.nombre || `Producto #${idx + 1}`,
+          cant,
+          unitUsd: c.pvpUsd,
+          unitBs: c.pvpNeto
+        });
+      }
+      renderCuentaRapidaPvp();
+    };
+
+    window.quitarCuentaPvp = (pos) => {
+      cuentaRapidaPvp.splice(pos, 1);
+      renderCuentaRapidaPvp();
+    };
+
+    function renderCuentaRapidaPvp() {
+      if (!pvpCuentaLista) return;
+      if (!cuentaRapidaPvp.length) {
+        pvpCuentaLista.innerHTML = `<div class="text-slate-400">Sin artículos sumados aún.</div>`;
+        pvpCuentaTotalUsd.textContent = '$0.00';
+        pvpCuentaTotalBs.textContent = 'Bs. 0.00';
+        return;
+      }
+
+      let sumUsd = 0;
+      let sumBs = 0;
+      pvpCuentaLista.innerHTML = cuentaRapidaPvp.map((it, pos) => {
+        const lineUsd = it.cant * it.unitUsd;
+        const lineBs = it.cant * it.unitBs;
+        sumUsd += lineUsd;
+        sumBs += lineBs;
+        return `
+          <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-1">
+            <div class="min-w-0 flex-1">
+              <div class="font-semibold text-slate-900 break-words">${it.cant}x ${escaparHtml(it.nombre)}</div>
+              <div class="font-mono text-[11px] text-slate-500">$${lineUsd.toFixed(2)} · Bs. ${lineBs.toFixed(2)}</div>
+            </div>
+            <button type="button" onclick="quitarCuentaPvp(${pos})" class="text-rose-600 font-bold text-sm px-1">×</button>
+          </div>
+        `;
+      }).join('');
+
+      pvpCuentaTotalUsd.textContent = `$${sumUsd.toFixed(2)}`;
+      pvpCuentaTotalBs.textContent = `Bs. ${sumBs.toFixed(2)}`;
+    }
+
+    document.getElementById('btnToggleCatalogoPvp').addEventListener('click', () => {
+      catalogoPvpBox.classList.toggle('hidden');
+      renderCatalogoPvp();
+    });
+    document.getElementById('btnCerrarCatalogoPvp').addEventListener('click', () => {
+      catalogoPvpBox.classList.add('hidden');
+    });
+    pvpBuscarInput.addEventListener('input', renderCatalogoPvp);
+    document.getElementById('btnLimpiarLupaPvp').addEventListener('click', () => {
+      pvpBuscarInput.value = '';
+      renderCatalogoPvp();
+      pvpBuscarInput.focus();
+    });
+    document.getElementById('btnVaciarCuentaPvp').addEventListener('click', () => {
+      cuentaRapidaPvp = [];
+      renderCuentaRapidaPvp();
+    });
+    document.querySelectorAll('.cat-pvp-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        categoriaPvpActiva = btn.getAttribute('data-cat-pvp') || 'Todos';
+        document.querySelectorAll('.cat-pvp-btn').forEach(b => {
+          const activa = b === btn;
+          b.className = `cat-pvp-btn px-2.5 py-1 rounded-full text-xs font-bold ${activa ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-700'}`;
+        });
+        renderCatalogoPvp();
+      });
+    });
+
+    /* ---------- CORRECTOR RÁPIDO DE INICIALES (Y / W / A) Y NOMBRES ---------- */
+    function obtenerInicialActualProducto(p) {
+      const n = String(p?.nombre || '').trim();
+      if (!n) return '';
+      return n.charAt(0).toUpperCase();
+    }
+
+    function renderCorrectorIniciales() {
+      if (!initListaProductos) return;
+      const q = (initBuscarInput?.value || '').trim().toLowerCase();
+
+      const filtrados = productos
+        .map((p, idx) => ({ p, idx, ini: obtenerInicialActualProducto(p) }))
+        .filter(({ p, ini }) => {
+          const okBusq = !q || String(p.nombre || '').toLowerCase().includes(q);
+          if (!okBusq) return false;
+          if (filtroInicialActivo === 'ALL') return true;
+          if (filtroInicialActivo === 'YWA') return ['Y', 'W', 'A'].includes(ini);
+          return ini === filtroInicialActivo;
+        });
+
+      if (!filtrados.length) {
+        initListaProductos.innerHTML = `<div class="bg-white rounded-xl p-3 border border-purple-200 text-xs text-slate-500">No se encontraron productos con ese filtro de iniciales.</div>`;
+        return;
+      }
+
+      initListaProductos.innerHTML = filtrados.map(({ p, idx, ini }) => {
+        const respAuto = p.forzadoAndres ? 'A' : detectarPersonaPorProducto(p.nombre);
+        return `
+          <div class="bg-white rounded-xl p-3 border border-purple-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-sm">
+            <div class="flex items-center gap-2 flex-1 min-w-0">
+              <span class="w-8 h-8 rounded-lg bg-purple-100 text-purple-950 font-mono font-extrabold text-sm flex items-center justify-center shrink-0">
+                ${escaparHtml(ini || '?')}
+              </span>
+              <input type="text" value="${escaparHtml(p.nombre || '')}" onchange="editarNombreProductoInicial(${idx}, this.value)" class="flex-1 min-w-0 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-900 bg-slate-50 focus:bg-white" />
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+              <span class="text-[11px] text-slate-500 mr-1">Cambiar letra:</span>
+              <button type="button" onclick="cambiarInicialProducto(${idx}, 'Y')" class="px-2.5 py-1 rounded-lg text-xs font-bold ${ini === 'Y' ? 'bg-sky-700 text-white' : 'bg-sky-100 text-sky-900'}">Y</button>
+              <button type="button" onclick="cambiarInicialProducto(${idx}, 'W')" class="px-2.5 py-1 rounded-lg text-xs font-bold ${ini === 'W' ? 'bg-amber-600 text-white' : 'bg-amber-100 text-amber-950'}">W</button>
+              <button type="button" onclick="cambiarInicialProducto(${idx}, 'A')" class="px-2.5 py-1 rounded-lg text-xs font-bold ${ini === 'A' ? 'bg-purple-700 text-white' : 'bg-purple-100 text-purple-950'}">A</button>
+              <button type="button" onclick="asignarResponsableDesdeCorrector(${idx}, 'A')" title="Asignar al inventario de Andrés (A)" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-teal-100 text-teal-950">
+                Resp: ${respAuto}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.cambiarInicialProducto = (idx, nuevaLetra) => {
+      const p = productos[idx];
+      if (!p) return;
+      const actual = String(p.nombre || '').trim();
+      if (!actual) {
+        p.nombre = nuevaLetra;
+      } else {
+        p.nombre = nuevaLetra + actual.slice(1);
+      }
+      guardarEstado(false);
+      render();
+      renderCorrectorIniciales();
+      renderCatalogoPvp();
+      estadoMsg.textContent = `Inicial cambiada a "${nuevaLetra}": ${p.nombre}`;
+    };
+
+    window.editarNombreProductoInicial = (idx, nuevoNombre) => {
+      const p = productos[idx];
+      if (!p) return;
+      p.nombre = String(nuevoNombre || '').trim();
+      guardarEstado(false);
+      render();
+      renderCorrectorIniciales();
+      renderCatalogoPvp();
+    };
+
+    window.asignarResponsableDesdeCorrector = (idx, cod) => {
+      const p = productos[idx];
+      if (!p) return;
+      if (cod === 'A') {
+        p.forzadoAndres = !p.forzadoAndres;
+      }
+      guardarEstado(false);
+      render();
+      renderCorrectorIniciales();
+      renderInventario();
+    };
+
+    document.getElementById('btnToggleIniciales').addEventListener('click', () => {
+      inicialesBox.classList.toggle('hidden');
+      renderCorrectorIniciales();
+    });
+    document.getElementById('btnCerrarIniciales').addEventListener('click', () => {
+      inicialesBox.classList.add('hidden');
+    });
+    initBuscarInput.addEventListener('input', renderCorrectorIniciales);
+    document.getElementById('btnLimpiarLupaInit').addEventListener('click', () => {
+      initBuscarInput.value = '';
+      renderCorrectorIniciales();
+      initBuscarInput.focus();
+    });
+    document.querySelectorAll('.init-filtro-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        filtroInicialActivo = btn.getAttribute('data-init-filtro') || 'ALL';
+        document.querySelectorAll('.init-filtro-btn').forEach(b => {
+          const activa = b === btn;
+          b.className = `init-filtro-btn px-2.5 py-1 rounded-full text-xs font-bold ${activa ? 'bg-purple-700 text-white' : 'bg-slate-100 text-slate-700'}`;
+        });
+        renderCorrectorIniciales();
+      });
+    });
+
+    const _prevActualizarPrecios = actualizarPreciosEnPantalla;
+    actualizarPreciosEnPantalla = function() {
+      _prevActualizarPrecios();
+      if (!catalogoPvpBox.classList.contains('hidden')) {
+        renderCatalogoPvp();
+      }
+      if (!inicialesBox.classList.contains('hidden')) {
+        renderCorrectorIniciales();
+      }
+    };
+
     cargarEstado();
     renderPreview();
     render();
     renderInventario();
-    renderResultadosLupaFaltante();
-    renderResultadosLupaConsumo();
     renderConsumoDia();
-    actualizarVistaPreviaConsumo();
-    renderDeudas();
-    renderCuadernoDraft();
     renderCuadernoDia();
     intentarRestaurarSesionAlCargar();
   </script>
