@@ -59,7 +59,7 @@
               🎄 ¡Feliz Navidad! ❄️
             </span>
           </div>
-          <p class="text-xs text-emerald-100 mt-1">Catálogo y Facturas Permanentes · Porcentajes Guardados en Recompras · PVP Neto Editable · Sincronización Drive</p>
+          <p class="text-xs text-emerald-100 mt-1">Catálogo y Facturas Permanentes · Porcentajes Guardados en Recompras · Abonos a Crédito Conectados al Diario · Sincronización Drive</p>
         </div>
         <button id="btnToggleNavidad" type="button" class="px-2.5 py-1 bg-white/15 hover:bg-white/25 text-amber-100 border border-amber-200/40 rounded-lg text-[11px] font-semibold">
           🎄 Adornos: ON
@@ -400,8 +400,8 @@
       <div id="cuadernoBox" class="hidden bg-emerald-50/80 border border-emerald-200 rounded-2xl p-3.5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-xs font-bold text-emerald-950 uppercase">Cuaderno Diario de Ventas y Créditos</h2>
-            <p class="text-[11px] text-emerald-900">Anota cliente, revisa la cuenta arriba, resta o agrega con la lupa, divide pagos si hace falta y revisa totales de <strong>W</strong>, <strong>Y</strong> y <strong>A</strong>.</p>
+            <h2 class="text-xs font-bold text-emerald-950 uppercase">Cuaderno Diario de Ventas, Abonos y Créditos</h2>
+            <p class="text-[11px] text-emerald-900">Anota lo que saca hoy el cliente y, si además <strong>abona deuda vieja</strong> ese mismo día, súmalo directo abajo sin tocar el inventario.</p>
           </div>
           <div class="flex items-center gap-2">
             <input id="cuadernoFechaInput" type="date" class="border rounded-lg px-2 py-1 text-xs bg-white font-mono" />
@@ -413,7 +413,8 @@
           <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
             <div class="sm:col-span-4">
               <label class="block text-xs text-slate-600 mb-1">Nombre del Cliente</label>
-              <input id="cuadernoClienteInput" type="text" placeholder="Ej. Cliente / Sra. Ana" class="w-full border rounded-lg px-2.5 py-1.5 text-sm" />
+              <input id="cuadernoClienteInput" list="clientesCuadernoList" type="text" placeholder="Ej. Cliente / Sra. Ana" class="w-full border rounded-lg px-2.5 py-1.5 text-sm" />
+              <datalist id="clientesCuadernoList"></datalist>
             </div>
             <div class="sm:col-span-4">
               <label class="block text-xs text-slate-600 mb-1">Tipo de Pago</label>
@@ -421,14 +422,45 @@
                 <option value="efectivo">Efectivo</option>
                 <option value="punto">Punto (con número en círculo)</option>
                 <option value="pago_movil">Pago Móvil</option>
-                <option value="credito">Crédito</option>
-                <option value="mixto">Pago Mixto (Dividido)</option>
+                <option value="credito">Crédito (Todo fiado)</option>
+                <option value="mixto">Pago Mixto (Abona una parte y fía o divide)</option>
               </select>
             </div>
             <div class="sm:col-span-4">
               <label class="block text-xs text-slate-600 mb-1">Cantidad a sumar / restar</label>
               <input id="cuadernoCantInput" type="number" min="1" step="1" value="1" class="w-full border rounded-lg px-2.5 py-1.5 font-mono text-sm" />
             </div>
+          </div>
+
+          <!-- ALERTA AUTOMÁTICA SI EL CLIENTE YA TIENE DEUDA ANTERIOR -->
+          <div id="cuadernoDeudaExistenteBanner" class="hidden bg-rose-50 border border-rose-300 rounded-xl p-2.5 space-y-2 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="font-bold text-rose-950 uppercase">⚠️ Este cliente tiene deuda pendiente:</span>
+                <span id="cuadernoDeudaSaldoLbl" class="font-mono font-bold text-rose-900 ml-1">$0.00 (Bs. 0.00 Red. | Bs. 0.00 BCV)</span>
+              </div>
+              <button type="button" id="btnSumarAbonoDeudaEnCuenta" class="px-2.5 py-1 bg-rose-700 hover:bg-rose-800 text-white rounded-lg text-[11px] font-bold">
+                + Sumar Abono de Deuda Vieja a esta Cuenta
+              </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+              <div class="sm:col-span-5">
+                <input id="cuadernoAbonoDeudaMonto" type="number" step="0.01" min="0" placeholder="Monto que abona a su deuda vieja..." class="w-full border border-rose-300 rounded-lg px-2 py-1 text-xs font-mono bg-white" />
+              </div>
+              <div class="sm:col-span-4">
+                <select id="cuadernoAbonoDeudaMoneda" class="w-full border border-rose-300 rounded-lg px-2 py-1 text-xs bg-white font-semibold">
+                  <option value="red">En Bs. (Tasa Redondeada)</option>
+                  <option value="usd">En Dólares ($)</option>
+                  <option value="bcv">En Bs. (Tasa BCV)</option>
+                </select>
+              </div>
+              <div class="sm:col-span-3">
+                <button type="button" id="btnPonerTodaDeudaEnAbono" class="w-full py-1 px-2 bg-rose-100 text-rose-900 border border-rose-300 rounded-lg text-[11px] font-semibold">
+                  Poner Saldo Total
+                </button>
+              </div>
+            </div>
+            <p class="text-[11px] text-rose-900">Úsalo cuando el cliente abona una parte de lo que debía antes y además hoy lleva mercancía nueva (o fía de nuevo).</p>
           </div>
 
           <!-- Panel de Pago en Efectivo (Dólares a Tasa Redondeada + Bolívares) -->
@@ -455,7 +487,7 @@
           <!-- Panel de Pago Mixto / Dividido (4 opciones con Efectivo en $ y Bs.) -->
           <div id="cuadernoPagoMixtoBox" class="hidden bg-amber-50/90 border border-amber-300 rounded-xl p-2.5 space-y-2 text-xs">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="font-bold text-amber-950 uppercase">Dividir Pago Entre Métodos ($ a Tasa Redondeada y Bs.)</span>
+              <span class="font-bold text-amber-950 uppercase">Dividir Pago Entre Métodos (Lo que paga hoy + lo que queda a Crédito)</span>
               <button id="btnRepartirRestoMixto" type="button" class="px-2 py-1 bg-amber-700 text-white rounded-lg text-[11px] font-semibold">
                 Autocompletar resto al último usado
               </button>
@@ -478,7 +510,7 @@
                 <input id="mixtoMovilBs" type="number" step="0.01" min="0" placeholder="0.00" class="w-full border rounded-lg px-2 py-1 font-mono bg-white" />
               </div>
               <div>
-                <label class="block text-[11px] text-rose-900 mb-0.5 font-semibold">Crédito (Bs.)</label>
+                <label class="block text-[11px] text-rose-900 mb-0.5 font-semibold">Crédito / Fiado (Bs.)</label>
                 <input id="mixtoCreditoBs" type="number" step="0.01" min="0" placeholder="0.00" class="w-full border rounded-lg px-2 py-1 font-mono bg-white" />
               </div>
             </div>
@@ -490,7 +522,7 @@
           <!-- 1. CUENTA DE PRODUCTOS ARRIBA (CON BOTONES - Y ×) -->
           <div class="bg-emerald-50/60 border border-emerald-200 rounded-xl p-2.5 space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-emerald-950">
-              <span>Productos en esta anotación:</span>
+              <span>Productos / Abonos en esta anotación:</span>
               <span id="cuadernoDraftTotalLbl" class="font-mono font-bold text-sm text-emerald-950">Bs. 0.00 ($0.00)</span>
             </div>
             <div id="cuadernoDraftItems" class="space-y-1.5 text-xs">
@@ -557,7 +589,7 @@
             <div id="diaPagoMovilUsd" class="font-mono text-[11px] text-indigo-800">$0.00</div>
           </div>
           <div class="bg-white rounded-xl p-2.5 border border-rose-200">
-            <div class="text-rose-800 font-semibold">Créditos</div>
+            <div class="text-rose-800 font-semibold">Créditos del Día</div>
             <div id="diaPagoCreditoBs" class="font-mono font-bold text-sm text-rose-950">Bs. 0.00</div>
             <div id="diaPagoCreditoUsd" class="font-mono text-[11px] text-rose-800">$0.00</div>
           </div>
@@ -599,7 +631,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-xs font-bold text-rose-950 uppercase">Control de Deudas y Créditos de Clientes</h2>
-            <p class="text-[11px] text-rose-900">Anota el cliente y elige un producto de tu catálogo; el saldo se calcula en $, Bs. BCV y Bs. Redondeada.</p>
+            <p class="text-[11px] text-rose-900">Cuando un cliente abone o pague aquí, elige el <strong>Método de Pago</strong> y se registrará automáticamente en el <strong>Cuaderno Diario</strong> del día seleccionado sin descontar stock doble.</p>
           </div>
           <button id="btnCerrarDeudas" type="button" class="text-xs font-semibold text-rose-700">Cerrar</button>
         </div>
@@ -1007,7 +1039,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'bodega_estado_v39';
+    const STORAGE_KEY = 'bodega_estado_v40';
     const DRIVE_SESSION_KEY = 'bodega_google_session_v1';
     const DRIVE_FILE_NAME = 'bodega_sync_data.json';
     const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
@@ -1205,6 +1237,10 @@
     const cuadernoClienteInput = document.getElementById('cuadernoClienteInput');
     const cuadernoPagoSelect = document.getElementById('cuadernoPagoSelect');
     const cuadernoCantInput = document.getElementById('cuadernoCantInput');
+    const cuadernoDeudaExistenteBanner = document.getElementById('cuadernoDeudaExistenteBanner');
+    const cuadernoDeudaSaldoLbl = document.getElementById('cuadernoDeudaSaldoLbl');
+    const cuadernoAbonoDeudaMonto = document.getElementById('cuadernoAbonoDeudaMonto');
+    const cuadernoAbonoDeudaMoneda = document.getElementById('cuadernoAbonoDeudaMoneda');
     const cuadernoEfectivoBox = document.getElementById('cuadernoEfectivoBox');
     const efectivoTasaAplicadaLbl = document.getElementById('efectivoTasaAplicadaLbl');
     const efectivoSoloUsd = document.getElementById('efectivoSoloUsd');
@@ -1952,7 +1988,7 @@
 
     /* ---------- ASIGNACIÓN AUTOMÁTICA DE INICIALES W / Y / A ---------- */
     function detectarPersonaPorProducto(nombreProd) {
-      const t = String(nombreProd || '').toLowerCase();
+      const t = ` ${String(nombreProd || '').toLowerCase()} `;
 
       if (/\b(helado|helados|paleta|paletas|tina\s*de\s*helado|barquilla|chupi)\b/.test(t)) {
         return 'W';
@@ -1967,7 +2003,7 @@
       }
 
       if (
-        /\b(refresco|refrescos|cola|pepsi|frescolita|chinotto|malta|jugo|agua|té|te\b|aceite\s*(de\s*)?(motor|caja|carro|20w50|15w40|hidr[aá]ulico)|liga\s*(de\s*)?freno|ligas\s*(de\s*)?freno|grasa|lavaplatos|lava\s*platos|jab[oó]n\s*l[ií]quido|cloro|desinfectante|suavizante|limpiador|pan|panes|canilla|catalinas|catalina|pudin|pud[ií]n|ponqu[eé])\b/.test(t)
+        /\b(refresco|refrescos|cola|pepsi|frescolita|chinotto|malta|jugo|agua|té|te|aceite\s*(de\s*)?(motor|caja|carro|20w50|15w40|hidr[aá]ulico)|liga\s*(de\s*)?freno|ligas\s*(de\s*)?freno|grasa|lavaplatos|lava\s*platos|jab[oó]n\s*l[ií]quido|cloro|desinfectante|suavizante|limpiador|pan|panes|canilla|catalinas|catalina|pudin|pud[ií]n|ponqu[eé])\b/.test(t)
       ) {
         return 'Y';
       }
@@ -1986,6 +2022,110 @@
       if (tasaRed > 0) return tasaRed;
       return Math.max(0.01, parseFloat(tasaBcvInput.value) || 1);
     }
+
+    /* ---------- DETECCIÓN DE DEUDA EXISTENTE AL ESCRIBIR CLIENTE EN CUADERNO DIARIO ---------- */
+    function obtenerSaldoClienteDeuda(nombreCli) {
+      const limpio = String(nombreCli || '').trim().toLowerCase();
+      if (!limpio) return null;
+      const reg = deudas.find(d => String(d.cliente || '').trim().toLowerCase() === limpio);
+      if (!reg) return null;
+      const brutoUsd = reg.items.reduce((s, it) => s + (Number(it.subtotalUsd) || 0), 0);
+      const abonosUsd = Number(reg.abonosUsd) || 0;
+      const saldoUsd = Math.max(0, Number((brutoUsd - abonosUsd).toFixed(4)));
+      if (saldoUsd <= 0.0001) return null;
+      const tasaBcv = Math.max(0.01, parseFloat(tasaBcvInput.value) || 1);
+      const tasaRed = parseFloat(tasaRedInput.value) || tasaBcv;
+      return {
+        reg,
+        saldoUsd,
+        saldoBcv: Number((saldoUsd * tasaBcv).toFixed(2)),
+        saldoRed: Number((saldoUsd * tasaRed).toFixed(2))
+      };
+    }
+
+    function actualizarBannerDeudaClienteCuaderno() {
+      const info = obtenerSaldoClienteDeuda(cuadernoClienteInput.value);
+      if (!info) {
+        cuadernoDeudaExistenteBanner.classList.add('hidden');
+        return;
+      }
+      cuadernoDeudaExistenteBanner.classList.remove('hidden');
+      cuadernoDeudaSaldoLbl.textContent = `$${info.saldoUsd.toFixed(2)} (Bs. ${info.saldoRed.toFixed(2)} Red. | Bs. ${info.saldoBcv.toFixed(2)} BCV)`;
+    }
+
+    cuadernoClienteInput.addEventListener('input', actualizarBannerDeudaClienteCuaderno);
+    cuadernoClienteInput.addEventListener('change', actualizarBannerDeudaClienteCuaderno);
+
+    document.getElementById('btnPonerTodaDeudaEnAbono').addEventListener('click', () => {
+      const info = obtenerSaldoClienteDeuda(cuadernoClienteInput.value);
+      if (!info) return;
+      const mon = cuadernoAbonoDeudaMoneda.value;
+      if (mon === 'usd') {
+        cuadernoAbonoDeudaMonto.value = info.saldoUsd.toFixed(2);
+      } else if (mon === 'bcv') {
+        cuadernoAbonoDeudaMonto.value = info.saldoBcv.toFixed(2);
+      } else {
+        cuadernoAbonoDeudaMonto.value = info.saldoRed.toFixed(2);
+      }
+    });
+
+    document.getElementById('btnSumarAbonoDeudaEnCuenta').addEventListener('click', () => {
+      const info = obtenerSaldoClienteDeuda(cuadernoClienteInput.value);
+      if (!info) {
+        estadoMsg.textContent = 'Este cliente no tiene deuda pendiente registrada.';
+        return;
+      }
+      const monto = Math.max(0, parseFloat(cuadernoAbonoDeudaMonto.value) || 0);
+      if (monto <= 0) {
+        estadoMsg.textContent = 'Escribe cuánto va a abonar a su deuda vieja (o toca "Poner Saldo Total").';
+        cuadernoAbonoDeudaMonto.focus();
+        return;
+      }
+
+      const tasaBcv = Math.max(0.01, parseFloat(tasaBcvInput.value) || 1);
+      const tasaRed = Math.max(0.01, parseFloat(tasaRedInput.value) || tasaBcv);
+      const mon = cuadernoAbonoDeudaMoneda.value;
+
+      let abonoUsd = monto;
+      let abonoBsParaDiario = monto * tasaRed;
+      if (mon === 'bcv') {
+        abonoUsd = monto / tasaBcv;
+        abonoBsParaDiario = monto;
+      } else if (mon === 'red') {
+        abonoUsd = monto / tasaRed;
+        abonoBsParaDiario = monto;
+      }
+
+      if (abonoUsd > info.saldoUsd + 0.02) {
+        estadoMsg.textContent = `El abono ($${abonoUsd.toFixed(2)}) supera la deuda pendiente ($${info.saldoUsd.toFixed(2)}). Ajústalo o pon el saldo total.`;
+        return;
+      }
+
+      const esPagoTotal = Math.abs(abonoUsd - info.saldoUsd) <= 0.02;
+      const etiquetaItem = esPagoTotal
+        ? `Cancelación deuda anterior ($${abonoUsd.toFixed(2)})`
+        : `Abono a deuda anterior ($${abonoUsd.toFixed(2)})`;
+
+      cuadernoDraft.push({
+        id: Date.now() + Math.random(),
+        prodId: null,
+        esAbonoDeuda: true,
+        deudaClienteId: info.reg.id,
+        abonoDeudaUsd: Number(abonoUsd.toFixed(4)),
+        nombre: etiquetaItem,
+        cant: 1,
+        precioUnitBs: Number(abonoBsParaDiario.toFixed(2)),
+        persona: 'A'
+      });
+
+      cuadernoAbonoDeudaMonto.value = '';
+      if (cuadernoPagoSelect.value === 'credito') {
+        cuadernoPagoSelect.value = 'mixto';
+        actualizarVisibilidadPanelesPagoCuaderno();
+      }
+      renderCuadernoDraft();
+      estadoMsg.textContent = `Abono sumado a la cuenta de hoy (Bs. ${abonoBsParaDiario.toFixed(2)}). Ahora puedes agregar productos nuevos si lleva más y guardar.`;
+    });
 
     function actualizarResumenEfectivoSolo() {
       const totalBs = obtenerTotalDraftBs();
@@ -2150,7 +2290,7 @@
         const c = calcularFila(p, tasaRed);
         const personaAuto = obtenerResponsableProducto(p);
         const stock = obtenerStockActualProducto(p);
-        const enDraft = cuadernoDraft.find(d => d.prodId === p.id || String(d.nombre || '').trim().toLowerCase() === String(p.nombre || '').trim().toLowerCase());
+        const enDraft = cuadernoDraft.find(d => !d.esAbonoDeuda && (d.prodId === p.id || String(d.nombre || '').trim().toLowerCase() === String(p.nombre || '').trim().toLowerCase()));
         const cantEnDraft = enDraft ? (Number(enDraft.cant) || 0) : 0;
 
         return `
@@ -2178,8 +2318,9 @@
       const persona = obtenerResponsableProducto(p);
 
       const existente = cuadernoDraft.find(x =>
-        (p.id && x.prodId === p.id) ||
-        String(x.nombre || '').trim().toLowerCase() === String(p.nombre || '').trim().toLowerCase()
+        !x.esAbonoDeuda &&
+        ((p.id && x.prodId === p.id) ||
+        String(x.nombre || '').trim().toLowerCase() === String(p.nombre || '').trim().toLowerCase())
       );
       if (existente) {
         existente.cant = Number(((Number(existente.cant) || 0) + cant).toFixed(2));
@@ -2188,6 +2329,7 @@
         cuadernoDraft.push({
           id: Date.now() + Math.random(),
           prodId: p.id,
+          esAbonoDeuda: false,
           nombre: p.nombre || 'Producto',
           cant,
           precioUnitBs: Number(c.pvpNeto.toFixed(2)),
@@ -2204,8 +2346,9 @@
       if (!p) return;
       const paso = Math.max(1, parseFloat(cuadernoCantInput.value) || 1);
       const existente = cuadernoDraft.find(x =>
-        (p.id && x.prodId === p.id) ||
-        String(x.nombre || '').trim().toLowerCase() === String(p.nombre || '').trim().toLowerCase()
+        !x.esAbonoDeuda &&
+        ((p.id && x.prodId === p.id) ||
+        String(x.nombre || '').trim().toLowerCase() === String(p.nombre || '').trim().toLowerCase())
       );
       if (!existente) return;
       const nuevaCant = (Number(existente.cant) || 0) - paso;
@@ -2221,7 +2364,7 @@
 
     window.ajustarCantDraft = (draftId, delta) => {
       const item = cuadernoDraft.find(x => String(x.id) === String(draftId));
-      if (!item) return;
+      if (!item || item.esAbonoDeuda) return;
       const nuevaCant = (Number(item.cant) || 0) + delta;
       if (nuevaCant <= 0) {
         cuadernoDraft = cuadernoDraft.filter(x => String(x.id) !== String(draftId));
@@ -2252,6 +2395,7 @@
       cuadernoDraft.push({
         id: Date.now() + Math.random(),
         prodId: null,
+        esAbonoDeuda: false,
         nombre,
         cant,
         precioUnitBs: Number(precioBs.toFixed(2)),
@@ -2283,6 +2427,7 @@
       if (!cuadernoDraft.length) {
         cuadernoDraftItems.innerHTML = `<div class="text-slate-500">Usa la lupa abajo para sumar productos o agrega un ítem manual.</div>`;
         cuadernoDraftTotalLbl.textContent = `Bs. 0.00 ($0.00)`;
+        actualizarResumenEfectivoSolo();
         actualizarResumenMixto();
         return;
       }
@@ -2291,20 +2436,21 @@
       cuadernoDraftItems.innerHTML = cuadernoDraft.map(it => {
         const subBs = (Number(it.precioUnitBs) || 0) * (Number(it.cant) || 1);
         totalBs += subBs;
+        const esAbono = Boolean(it.esAbonoDeuda);
         return `
-          <div class="flex items-center justify-between gap-2 bg-white rounded-lg px-2 py-1.5 border border-emerald-200">
+          <div class="flex items-center justify-between gap-2 ${esAbono ? 'bg-rose-50 border-rose-300' : 'bg-white border-emerald-200'} rounded-lg px-2 py-1.5 border">
             <div class="min-w-0 flex-1 break-words">
-              <span class="font-semibold">${it.cant}x ${escaparHtml(it.nombre)}</span>
+              <span class="font-semibold ${esAbono ? 'text-rose-950' : ''}">${esAbono ? '💳 ' : `${it.cant}x `}${escaparHtml(it.nombre)}</span>
               <span class="font-mono text-[11px] text-slate-600 ml-1">(Bs. ${subBs.toFixed(2)})</span>
             </div>
             <div class="flex items-center gap-1 shrink-0">
-              <button type="button" onclick="ajustarCantDraft('${it.id}', -1)" title="Restar 1" class="w-6 h-6 rounded bg-rose-100 text-rose-800 font-bold text-xs flex items-center justify-center">-</button>
+              ${!esAbono ? `<button type="button" onclick="ajustarCantDraft('${it.id}', -1)" title="Restar 1" class="w-6 h-6 rounded bg-rose-100 text-rose-800 font-bold text-xs flex items-center justify-center">-</button>` : ''}
               <select onchange="cambiarPersonaDraft('${it.id}', this.value)" class="border rounded px-1.5 py-0.5 text-[11px] font-bold bg-slate-50">
                 <option value="W" ${it.persona === 'W' ? 'selected' : ''}>W</option>
                 <option value="Y" ${it.persona === 'Y' ? 'selected' : ''}>Y</option>
                 <option value="A" ${it.persona === 'A' ? 'selected' : ''}>A</option>
               </select>
-              <button type="button" onclick="quitarItemDraft('${it.id}')" title="Quitar producto" class="w-6 h-6 rounded bg-slate-100 text-rose-600 font-bold text-xs flex items-center justify-center">×</button>
+              <button type="button" onclick="quitarItemDraft('${it.id}')" title="Quitar" class="w-6 h-6 rounded bg-slate-100 text-rose-600 font-bold text-xs flex items-center justify-center">×</button>
             </div>
           </div>
         `;
@@ -2331,7 +2477,7 @@
 
     document.getElementById('btnGuardarAnotacionCuaderno').addEventListener('click', () => {
       if (!cuadernoDraft.length) {
-        estadoMsg.textContent = 'Primero selecciona o suma al menos un producto para anotar en el cuaderno.';
+        estadoMsg.textContent = 'Primero selecciona o suma al menos un producto o abono para anotar en el cuaderno.';
         return;
       }
 
@@ -2342,6 +2488,9 @@
       const itemsCopia = cuadernoDraft.map(it => ({
         id: it.id,
         prodId: it.prodId || null,
+        esAbonoDeuda: Boolean(it.esAbonoDeuda),
+        deudaClienteId: it.deudaClienteId || null,
+        abonoDeudaUsd: Number(it.abonoDeudaUsd) || 0,
         nombre: it.nombre,
         cant: Number(it.cant) || 1,
         precioUnitBs: Number(it.precioUnitBs) || 0,
@@ -2402,8 +2551,10 @@
         totalBs
       });
 
+      /* 1. Descontar stock SOLO de los productos reales (NO de líneas de abono a deuda vieja) */
       if (invAutoDescuento) {
         itemsCopia.forEach(it => {
+          if (it.esAbonoDeuda) return;
           const prodMatch = productos.find(p =>
             (it.prodId && String(p.id) === String(it.prodId)) ||
             String(p.nombre || '').trim().toLowerCase() === String(it.nombre || '').trim().toLowerCase()
@@ -2415,6 +2566,23 @@
         });
       }
 
+      /* 2. Si incluyó un ABONO A DEUDA ANTERIOR en la misma operación, rebajar o saldar esa deuda */
+      itemsCopia.forEach(it => {
+        if (!it.esAbonoDeuda || !(it.abonoDeudaUsd > 0)) return;
+        const regDeuda = deudas.find(d =>
+          (it.deudaClienteId && String(d.id) === String(it.deudaClienteId)) ||
+          String(d.cliente || '').trim().toLowerCase() === cliente.toLowerCase()
+        );
+        if (regDeuda) {
+          regDeuda.abonosUsd = Number(((Number(regDeuda.abonosUsd) || 0) + it.abonoDeudaUsd).toFixed(4));
+          const brutoUsd = regDeuda.items.reduce((s, x) => s + (Number(x.subtotalUsd) || 0), 0);
+          if (brutoUsd - regDeuda.abonosUsd <= 0.01) {
+            deudas = deudas.filter(d => String(d.id) !== String(regDeuda.id));
+          }
+        }
+      });
+
+      /* 3. Si dejó una parte o todo a CRÉDITO hoy, sumarlo a la cuenta de Deudas del cliente */
       const montoCreditoBs = metodoPago === 'credito'
         ? totalBs
         : (metodoPago === 'mixto' ? (Number(pagosMixtos?.credito) || 0) : 0);
@@ -2426,9 +2594,13 @@
           regCliente = { id: Date.now() + Math.random(), cliente, items: [], abonosUsd: 0 };
           deudas.unshift(regCliente);
         }
-        const proporcion = totalBs > 0 ? (montoCreditoBs / totalBs) : 1;
-        itemsCopia.forEach(it => {
-          const subCreditoBs = it.subtotalBs * proporcion;
+        const itemsNuevosSinAbono = itemsCopia.filter(x => !x.esAbonoDeuda);
+        const baseParaReparto = itemsNuevosSinAbono.length ? itemsNuevosSinAbono : itemsCopia;
+        const sumaBaseBs = baseParaReparto.reduce((s, x) => s + x.subtotalBs, 0);
+
+        baseParaReparto.forEach(it => {
+          const factor = sumaBaseBs > 0 ? (it.subtotalBs / sumaBaseBs) : (1 / baseParaReparto.length);
+          const subCreditoBs = montoCreditoBs * factor;
           if (subCreditoBs <= 0) return;
           const subUsd = Number((subCreditoBs / tasaBcv).toFixed(4));
           regCliente.items.push({
@@ -2444,6 +2616,8 @@
 
       cuadernoDraft = [];
       cuadernoClienteInput.value = '';
+      cuadernoAbonoDeudaMonto.value = '';
+      cuadernoDeudaExistenteBanner.classList.add('hidden');
       efectivoSoloUsd.value = '';
       efectivoSoloBs.value = '';
       mixtoEfectivoUsd.value = '';
@@ -2478,6 +2652,7 @@
       const ent = cuadernoEntradas.find(e => String(e.id) === String(entradaId));
       if (ent && invAutoDescuento) {
         (ent.items || []).forEach(it => {
+          if (it.esAbonoDeuda) return;
           const prodMatch = productos.find(p =>
             (it.prodId && String(p.id) === String(it.prodId)) ||
             String(p.nombre || '').trim().toLowerCase() === String(it.nombre || '').trim().toLowerCase()
@@ -2626,10 +2801,11 @@
         const filasProd = (ent.items || []).map(it => {
           const sub = Number(it.subtotalBs) || ((Number(it.precioUnitBs) || 0) * (Number(it.cant) || 1));
           const pCod = ['W', 'Y', 'A'].includes(it.persona) ? it.persona : detectarPersonaPorProducto(it.nombre);
+          const esAbono = Boolean(it.esAbonoDeuda);
           return `
             <div class="flex items-center justify-between gap-2 py-1 border-b border-slate-100 last:border-b-0 text-xs">
               <div class="min-w-0 flex-1 break-words">
-                <span class="font-semibold text-slate-900">${it.cant}x ${escaparHtml(it.nombre)}</span>
+                <span class="font-semibold ${esAbono ? 'text-rose-900' : 'text-slate-900'}">${esAbono ? '💳 ' : `${it.cant}x `}${escaparHtml(it.nombre)}</span>
                 <span class="font-mono text-[11px] text-slate-600 ml-1">· Bs. ${sub.toFixed(2)} ($${(sub / tasaBcv).toFixed(2)})</span>
               </div>
               <select onchange="cambiarPersonaItemCuaderno('${ent.id}', '${it.id}', this.value)" title="Cambiar responsable W / Y / A" class="border rounded px-1.5 py-0.5 text-[11px] font-bold bg-slate-50 shrink-0">
@@ -2676,6 +2852,8 @@
     document.getElementById('btnToggleCuaderno').addEventListener('click', () => {
       cuadernoBox.classList.toggle('hidden');
       actualizarVisibilidadPanelesPagoCuaderno();
+      actualizarSelectorProductosDeuda();
+      actualizarBannerDeudaClienteCuaderno();
       renderResultadosLupaCuaderno();
       renderCuadernoDraft();
       renderCuadernoDia();
@@ -2693,7 +2871,7 @@
     /* ---------- FIN CUADERNO DIARIO ---------- */
 
     function parsearClavesGemini(raw) {
-      const partes = String(raw || '').split(/[\s,;\n]+/);
+      const partes = String(raw || '').split(/[\s,;]+/);
       const lista = [];
       partes.forEach((p) => {
         const limpia = p.trim();
@@ -3045,7 +3223,7 @@
     });
     /* ---------- FIN SINCRONIZACIÓN GOOGLE DRIVE ---------- */
 
-    /* ---------- MÓDULO DE DEUDAS / CRÉDITOS DE CLIENTES ---------- */
+    /* ---------- MÓDULO DE DEUDAS / CRÉDITOS DE CLIENTES (CONECTADO AL CUADERNO DIARIO) ---------- */
     function actualizarSelectorProductosDeuda() {
       const tasaRed = parseFloat(tasaRedInput.value) || 0;
       const prevVal = deudaProductoSelect.value;
@@ -3062,9 +3240,59 @@
       }
 
       const clientesUnicos = [...new Set(deudas.map(d => d.cliente.trim()).filter(Boolean))];
-      document.getElementById('clientesDeudaList').innerHTML = clientesUnicos
+      const opcionesClientesHtml = clientesUnicos
         .map(c => `<option value="${escaparHtml(c)}">`)
         .join('');
+      document.getElementById('clientesDeudaList').innerHTML = opcionesClientesHtml;
+      const dlCuaderno = document.getElementById('clientesCuadernoList');
+      if (dlCuaderno) dlCuaderno.innerHTML = opcionesClientesHtml;
+    }
+
+    function registrarPagoDeudaEnCuadernoDiario(nombreCliente, montoBs, metodoPago, esCancelacionTotal, montoUsdRef = 0, montoEfectivoUsd = 0) {
+      const fecha = cuadernoFechaInput.value || fechaHoyIso();
+      const metodoNorm = normalizarMetodoPago(metodoPago || 'efectivo');
+      const tasaRec = obtenerTasaRecepcionEfectivo();
+      const montoBsFinal = Number((Number(montoBs) || 0).toFixed(2));
+      if (montoBsFinal <= 0) return;
+
+      const usaPunto = metodoNorm === 'punto';
+      const numeroPunto = usaPunto ? obtenerSiguienteNumeroPuntoDia(fecha) : null;
+      const detalleUsdTxt = montoUsdRef > 0 ? ` ($${Number(montoUsdRef).toFixed(2)})` : '';
+      const concepto = esCancelacionTotal
+        ? `Cancelación deuda anterior${detalleUsdTxt}`
+        : `Abono a deuda anterior${detalleUsdTxt}`;
+
+      let pagoEfectivoDetalle = null;
+      if (metodoNorm === 'efectivo') {
+        pagoEfectivoDetalle = {
+          usd: Number((Number(montoEfectivoUsd) || 0).toFixed(2)),
+          bs: montoBsFinal,
+          tasaAplicada: Number(tasaRec.toFixed(2))
+        };
+      }
+
+      cuadernoEntradas.unshift({
+        id: Date.now() + Math.random(),
+        fecha,
+        cliente: nombreCliente || 'Cliente',
+        metodoPago: metodoNorm,
+        pagoEfectivoDetalle,
+        pagosMixtos: null,
+        numeroPunto,
+        items: [{
+          id: Date.now() + Math.random(),
+          prodId: null,
+          esAbonoDeuda: true,
+          nombre: concepto,
+          cant: 1,
+          precioUnitBs: montoBsFinal,
+          subtotalBs: montoBsFinal,
+          persona: 'A'
+        }],
+        totalBs: montoBsFinal
+      });
+
+      return { fecha, numeroPunto };
     }
 
     deudaProductoSelect.addEventListener('change', () => {
@@ -3155,6 +3383,8 @@
       const reg = deudas.find(d => String(d.id) === String(clienteId));
       if (!reg) return;
       const inputEl = document.getElementById(`abono-input-${clienteId}`);
+      const metodoEl = document.getElementById(`abono-metodo-${clienteId}`);
+      const metodoPago = metodoEl ? metodoEl.value : 'efectivo';
       const monto = parseFloat(inputEl?.value || '0') || 0;
       if (monto <= 0) {
         estadoMsg.textContent = 'Escribe un monto de abono mayor a 0.';
@@ -3165,17 +3395,49 @@
       const tasaRed = Math.max(0.01, parseFloat(tasaRedInput.value) || 1);
 
       let abonoEnUsd = monto;
-      if (moneda === 'bcv') {
+      let montoBsDiario = monto * tasaRed;
+      let montoEfectivoUsd = 0;
+
+      if (moneda === 'usd') {
+        abonoEnUsd = monto;
+        montoBsDiario = monto * tasaRed;
+        if (metodoPago === 'efectivo') montoEfectivoUsd = monto;
+      } else if (moneda === 'bcv') {
         abonoEnUsd = monto / tasaBcv;
+        montoBsDiario = monto;
       } else if (moneda === 'red') {
         abonoEnUsd = monto / tasaRed;
+        montoBsDiario = monto;
       }
 
+      const brutoUsd = reg.items.reduce((s, it) => s + (Number(it.subtotalUsd) || 0), 0);
       reg.abonosUsd = Number(((Number(reg.abonosUsd) || 0) + abonoEnUsd).toFixed(4));
+      const saldoRestanteUsd = Math.max(0, brutoUsd - reg.abonosUsd);
+      const quedoSaldado = saldoRestanteUsd <= 0.01;
+
+      if (quedoSaldado) {
+        deudas = deudas.filter(d => String(d.id) !== String(clienteId));
+      }
+
+      const infoDiario = registrarPagoDeudaEnCuadernoDiario(
+        reg.cliente,
+        montoBsDiario,
+        metodoPago,
+        quedoSaldado,
+        abonoEnUsd,
+        montoEfectivoUsd
+      );
+
       if (inputEl) inputEl.value = '';
       guardarEstado(false);
+      actualizarSelectorProductosDeuda();
       renderDeudas();
-      estadoMsg.textContent = `Abono registrado a ${reg.cliente}: -$${abonoEnUsd.toFixed(2)} USD.`;
+      renderCuadernoDia();
+
+      const extraPunto = infoDiario?.numeroPunto ? ` Punto ${formatoCirculoNumero(infoDiario.numeroPunto)}` : '';
+      estadoMsg.textContent = quedoSaldado
+        ? `Deuda de ${reg.cliente} saldada por completo ($${abonoEnUsd.toFixed(2)}) y anotada en el Cuaderno Diario (${infoDiario?.fecha}) como ${metodoPago.replace('_', ' ')}${extraPunto}.`
+        : `Abono registrado a ${reg.cliente}: -$${abonoEnUsd.toFixed(2)} (Bs. ${montoBsDiario.toFixed(2)}) anotado en el Cuaderno Diario (${infoDiario?.fecha}) como ${metodoPago.replace('_', ' ')}${extraPunto}.`;
     };
 
     window.quitarItemDeuda = (clienteId, itemId) => {
@@ -3193,11 +3455,34 @@
     window.saldarDeudaCliente = (clienteId) => {
       const reg = deudas.find(d => String(d.id) === String(clienteId));
       if (!reg) return;
+
+      const metodoEl = document.getElementById(`abono-metodo-${clienteId}`);
+      const metodoPago = metodoEl ? metodoEl.value : 'efectivo';
+      const tasaRed = Math.max(0.01, parseFloat(tasaRedInput.value) || 1);
+
+      const brutoUsd = reg.items.reduce((s, it) => s + (Number(it.subtotalUsd) || 0), 0);
+      const abonosUsd = Number(reg.abonosUsd) || 0;
+      const saldoUsd = Math.max(0, Number((brutoUsd - abonosUsd).toFixed(4)));
+      const saldoBsRed = Number((saldoUsd * tasaRed).toFixed(2));
+      const montoEfectivoUsd = metodoPago === 'efectivo' ? saldoUsd : 0;
+
       deudas = deudas.filter(d => String(d.id) !== String(clienteId));
+      const infoDiario = registrarPagoDeudaEnCuadernoDiario(
+        reg.cliente,
+        saldoBsRed,
+        metodoPago,
+        true,
+        saldoUsd,
+        montoEfectivoUsd
+      );
+
       guardarEstado(false);
       actualizarSelectorProductosDeuda();
       renderDeudas();
-      estadoMsg.textContent = `Crédito de ${reg.cliente} marcado como pagado y cerrado.`;
+      renderCuadernoDia();
+
+      const extraPunto = infoDiario?.numeroPunto ? ` Punto ${formatoCirculoNumero(infoDiario.numeroPunto)}` : '';
+      estadoMsg.textContent = `Crédito de ${reg.cliente} marcado como pagado ($${saldoUsd.toFixed(2)} / Bs. ${saldoBsRed.toFixed(2)}) y registrado en el Cuaderno Diario (${infoDiario?.fecha}) como ${metodoPago.replace('_', ' ')}${extraPunto}.`;
     };
 
     window.enviarDeudaWhatsapp = (clienteId) => {
@@ -3291,7 +3576,12 @@
                 <div class="font-bold text-sm text-slate-900">${escaparHtml(reg.cliente)}</div>
                 <div class="text-[11px] text-slate-500">${reg.items.length} ítem(s) a crédito ${abonosUsd > 0 ? `· Abonado: $${abonosUsd.toFixed(2)}` : ''}</div>
               </div>
-              <div class="flex flex-wrap gap-1.5">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <select id="abono-metodo-${reg.id}" title="Método con el que paga hoy" class="border border-emerald-300 rounded-lg px-2 py-1 text-[11px] font-bold bg-emerald-50 text-emerald-950">
+                  <option value="efectivo">Pago: Efectivo</option>
+                  <option value="punto">Pago: Punto</option>
+                  <option value="pago_movil">Pago: Pago Móvil</option>
+                </select>
                 <button type="button" onclick="enviarDeudaWhatsapp('${reg.id}')" class="px-2.5 py-1 bg-green-600 text-white rounded-lg text-[11px] font-semibold">WhatsApp</button>
                 <button type="button" onclick="saldarDeudaCliente('${reg.id}')" class="px-2.5 py-1 bg-emerald-700 text-white rounded-lg text-[11px] font-semibold">Marcar Pagado</button>
               </div>
@@ -3906,7 +4196,7 @@
     function cargarEstado() {
       try {
         googleClientIdInput.value = localStorage.getItem('bodega_google_client_id') || '';
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('bodega_estado_v38') || localStorage.getItem('bodega_estado_v37') || localStorage.getItem('bodega_estado_v36') || localStorage.getItem('bodega_estado_v35') || localStorage.getItem('bodega_estado_v34') || localStorage.getItem('bodega_estado_v33') || localStorage.getItem('bodega_estado_v32') || localStorage.getItem('bodega_estado_v31') || localStorage.getItem('bodega_estado_v30') || localStorage.getItem('bodega_estado_v29') || localStorage.getItem('bodega_estado_v28') || localStorage.getItem('bodega_estado_v27') || localStorage.getItem('bodega_estado_v26') || localStorage.getItem('bodega_estado_v25') || localStorage.getItem('bodega_estado_v24') || localStorage.getItem('bodega_estado_v23') || localStorage.getItem('bodega_estado_v22') || localStorage.getItem('bodega_estado_v21') || localStorage.getItem('bodega_estado_v20');
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('bodega_estado_v39') || localStorage.getItem('bodega_estado_v38') || localStorage.getItem('bodega_estado_v37') || localStorage.getItem('bodega_estado_v36') || localStorage.getItem('bodega_estado_v35') || localStorage.getItem('bodega_estado_v34') || localStorage.getItem('bodega_estado_v33') || localStorage.getItem('bodega_estado_v32') || localStorage.getItem('bodega_estado_v31') || localStorage.getItem('bodega_estado_v30') || localStorage.getItem('bodega_estado_v29') || localStorage.getItem('bodega_estado_v28') || localStorage.getItem('bodega_estado_v27') || localStorage.getItem('bodega_estado_v26') || localStorage.getItem('bodega_estado_v25') || localStorage.getItem('bodega_estado_v24') || localStorage.getItem('bodega_estado_v23') || localStorage.getItem('bodega_estado_v22') || localStorage.getItem('bodega_estado_v21') || localStorage.getItem('bodega_estado_v20');
         const keyRespaldo = localStorage.getItem('bodega_gemini_key') || '';
         if (!raw) {
           apiKeyInput.value = keyRespaldo;
@@ -3997,44 +4287,42 @@
         }
       } else if (/\b(harina|arroz|az[uú]car|huevo|huevos|aceite|pasta|caf[eé]|leche|sal)\b/.test(limpio)) {
         margen = 25;
-      } else if (/\b(chucher[ií]a|chucher[ií]as|galleta|galletas|refresco|caramelo|pepito|dorito|snack)\b/.test(limpio)) {
+      } else if (/\b(refresco|cola|galleta|chucher[ií]a|chocolate|caramelo|pepito|dorito|chizito|jugo|malta)\b/.test(limpio)) {
         margen = 40;
       }
 
       let empaque = 1;
-      const matchEmp = limpio.match(/\b(?:paquete|empaque|bulto|caja|dividido\s*en|divide\s*en|entre)\s*(?:de\s*|en\s*)?(\d+(?:\.\d+)?)\b/);
+      const matchEmp = limpio.match(/\b(?:empaque|paquete|bulto|caja|fardo|presentaci[oó]n)\s*(?:de\s*|en\s*)?(\d+)\b/);
       if (matchEmp) {
         empaque = Math.max(1, Number(matchEmp[1]) || 1);
       }
 
-      let costo = 0;
-      const matchCosto = limpio.match(/\b(?:costo|cuesta|precio|a)\s*(?:de\s*)?(\d+(?:\.\d+)?)\b/);
-      if (matchCosto) {
-        costo = Math.max(0, Number(matchCosto[1]) || 0);
-      }
-
       let cant = 1;
       const matchCantInicio = limpio.match(/^(\d+(?:\.\d+)?)\s+/);
+      const matchCantPalabra = limpio.match(/\b(?:cantidad|cant|llevo|compro|son)\s+(\d+(?:\.\d+)?)\b/);
       if (matchCantInicio) {
         cant = Math.max(1, Number(matchCantInicio[1]) || 1);
+      } else if (matchCantPalabra) {
+        cant = Math.max(1, Number(matchCantPalabra[1]) || 1);
+      }
+
+      let costo = 0;
+      const matchCosto = limpio.match(/\b(?:costo|cuesta|precio|vale)\s*(?:de\s*|en\s*)?(\d+(?:\.\d+)?)\b/);
+      if (matchCosto) {
+        costo = Number(matchCosto[1]) || 0;
       } else {
-        const matchCantPalabra = limpio.match(/\b(?:cantidad|cant|llevo|son)\s*(?:de\s*)?(\d+(?:\.\d+)?)\b/);
-        if (matchCantPalabra) {
-          cant = Math.max(1, Number(matchCantPalabra[1]) || 1);
+        const nums = limpio.match(/\d+(?:\.\d+)?/g) || [];
+        const candidatos = nums.map(Number).filter(n => n > 0);
+        if (candidatos.length >= 2) {
+          costo = candidatos.slice(1).find(n => n !== empaque && n !== margen) ?? candidatos[candidatos.length - 1];
+        } else if (candidatos.length === 1 && !matchCantInicio) {
+          costo = candidatos[0];
         }
       }
 
-      const numeros = limpio.match(/\d+(?:\.\d+)?/g) || [];
-      if (!matchCosto && numeros.length >= 2) {
-        costo = Math.max(0, Number(numeros[1]) || 0);
-      } else if (!matchCosto && numeros.length === 1 && !matchCantInicio) {
-        costo = Math.max(0, Number(numeros[0]) || 0);
-      }
-
-      let nombre = rawTexto
-        .replace(/\b(costo|cuesta|precio|paquete|empaque|bulto|caja|dividido\s*en|divide\s*en|entre|margen|ganancia|con\s*iva|sin\s*iva|iva\s*incluido|ya\s*tiene\s*iva|exento|exenta|iva|16%|bol[ií]vares?|bs\.?)\b/gi, ' ')
-        .replace(/^\s*\d+(?:[.,]\d+)?\s*/, '')
-        .replace(/\s*\d+(?:[.,]\d+)?\s*/g, ' ')
+      let nombre = limpio
+        .replace(/\b(?:cantidad|cant|llevo|compro|son|costo|cuesta|precio|vale|empaque|paquete|bulto|caja|fardo|presentaci[oó]n|margen|ganancia|con\s*iva|iva\s*16|iva\s*incluido|ya\s*tiene\s*iva|con\s*el\s*iva\s*incluido|sin\s*iva|exento|exenta|no\s*lleva\s*iva|de|en|por|iva)\b/g, ' ')
+        .replace(/\b\d+(?:\.\d+)?\b/g, ' ')
         .replace(/\s+/g, ' ')
         .trim();
 
@@ -4062,353 +4350,99 @@
       };
     }
 
-    function agregarProductoDesdeDictado(rawTexto) {
-      const prod = interpretarProductoDesdeVoz(rawTexto);
-      if (!prod) {
-        estadoMsg.textContent = 'No se detectó ningún texto para crear el producto.';
+    function prepararReconocimientoVoz() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) return null;
+      const rec = new SpeechRecognition();
+      rec.lang = 'es-VE';
+      rec.interimResults = true;
+      rec.continuous = false;
+
+      rec.onresult = (event) => {
+        let transcripcion = '';
+        for (let i = 0; i < event.results.length; i++) {
+          transcripcion += event.results[i][0].transcript + ' ';
+        }
+        textoDictado.value = transcripcion.trim();
+      };
+
+      rec.onerror = (event) => {
+        escuchandoVoz = false;
+        btnDictar.textContent = 'Dictar Voz';
+        estadoMsg.textContent = `Error de micrófono (${event.error}). También puedes escribir el dictado y tocar "Agregar Texto".`;
+      };
+
+      rec.onend = () => {
+        escuchandoVoz = false;
+        btnDictar.textContent = 'Dictar Voz';
+        if (textoDictado.value.trim()) {
+          procesarTextoDictado(textoDictado.value.trim());
+        }
+      };
+
+      return rec;
+    }
+
+    function procesarTextoDictado(texto) {
+      const nuevo = interpretarProductoDesdeVoz(texto);
+      if (!nuevo) {
+        estadoMsg.textContent = 'No entendí datos de producto en el dictado.';
         return;
       }
-      productos.push(prod);
+      const res = integrarProductosSinDuplicar([nuevo]);
       guardarEstado(false);
       render();
       renderInventario();
-      const tasaRed = parseFloat(tasaRedInput.value) || 0;
-      const c = calcularFila(prod, tasaRed);
-      estadoMsg.textContent = `Agregado por voz al catálogo permanente: "${prod.nombre}" → PVP Neto Bs. ${c.pvpNeto.toFixed(2)} | $${c.pvpUsd.toFixed(2)}.`;
+      const margenMsg = res.margenesConservados > 0
+        ? ` · Se conservó tu margen guardado de ${productos.find(p => normalizarClaveProducto(p.nombre) === normalizarClaveProducto(nuevo.nombre))?.margen}%`
+        : '';
+      estadoMsg.textContent = `Dictado agregado: ${nuevo.cant}x ${nuevo.nombre} · Costo Bs. ${nuevo.costo.toFixed(2)} · Emp. ${nuevo.empaque} · Margen ${nuevo.margen}%${margenMsg}.`;
+      textoDictado.value = '';
     }
 
-    function detenerVoz() {
-      escuchandoVoz = false;
-      btnDictar.textContent = 'Dictar Voz';
-      btnDictar.classList.remove('bg-rose-600');
-      btnDictar.classList.add('bg-indigo-700');
-      if (reconocimientoVoz) {
-        try { reconocimientoVoz.stop(); } catch (_) {}
-      }
-    }
-
-    function iniciarDictadoVoz() {
+    btnDictar.addEventListener('click', () => {
       vozBox.classList.remove('hidden');
-      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRec) {
-        estadoMsg.textContent = 'Tu navegador no tiene micrófono de voz directo aquí; escribe o pega el dictado y pulsa "Agregar Texto".';
+      if (!reconocimientoVoz) {
+        reconocimientoVoz = prepararReconocimientoVoz();
+      }
+      if (!reconocimientoVoz) {
+        estadoMsg.textContent = 'Tu navegador no soporta dictado directo; escribe lo que dirías y toca "Agregar Texto".';
         textoDictado.focus();
         return;
       }
-      if (escuchandoVoz) {
-        detenerVoz();
-        estadoMsg.textContent = 'Dictado detenido.';
-        return;
+      if (!escuchandoVoz) {
+        try {
+          escuchandoVoz = true;
+          btnDictar.textContent = 'Escuchando...';
+          estadoMsg.textContent = 'Habla claro indicando producto, costo, empaque y margen...';
+          reconocimientoVoz.start();
+        } catch (_) {
+          escuchandoVoz = false;
+          btnDictar.textContent = 'Dictar Voz';
+          textoDictado.focus();
+        }
+      } else {
+        reconocimientoVoz.stop();
       }
+    });
 
-      reconocimientoVoz = new SpeechRec();
-      reconocimientoVoz.lang = 'es-VE';
-      reconocimientoVoz.interimResults = true;
-      reconocimientoVoz.maxAlternatives = 1;
-
-      escuchandoVoz = true;
-      btnDictar.textContent = 'Escuchando... (Toca para parar)';
-      btnDictar.classList.remove('bg-indigo-700');
-      btnDictar.classList.add('bg-rose-600');
-      estadoMsg.textContent = 'Habla ahora: di cantidad, producto, costo, empaque y margen...';
-
-      reconocimientoVoz.onresult = (event) => {
-        let finalTxt = '';
-        let interimTxt = '';
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          const transcript = event.results[i][0].transcript;
-          if (event.results[i].isFinal) {
-            finalTxt += transcript;
-          } else {
-            interimTxt += transcript;
-          }
-        }
-        textoDictado.value = (finalTxt || interimTxt).trim();
-        if (finalTxt.trim()) {
-          agregarProductoDesdeDictado(finalTxt.trim());
-        }
-      };
-
-      reconocimientoVoz.onerror = (err) => {
-        detenerVoz();
-        estadoMsg.textContent = `No se pudo capturar el audio (${err.error || 'error'}). Puedes escribir el dictado arriba y tocar "Agregar Texto".`;
-      };
-
-      reconocimientoVoz.onend = () => {
-        if (escuchandoVoz) {
-          detenerVoz();
-        }
-      };
-
-      try {
-        reconocimientoVoz.start();
-      } catch (err) {
-        detenerVoz();
-        estadoMsg.textContent = `Error al iniciar el micrófono: ${err.message}`;
-      }
-    }
-
-    btnDictar.addEventListener('click', iniciarDictadoVoz);
     document.getElementById('btnCerrarVoz').addEventListener('click', () => {
-      detenerVoz();
+      if (reconocimientoVoz && escuchandoVoz) {
+        try { reconocimientoVoz.stop(); } catch (_) {}
+      }
       vozBox.classList.add('hidden');
     });
+
     document.getElementById('btnAplicarDictado').addEventListener('click', () => {
-      agregarProductoDesdeDictado(textoDictado.value);
+      if (!textoDictado.value.trim()) return;
+      procesarTextoDictado(textoDictado.value.trim());
     });
 
-    apiKeyInput.addEventListener('input', () => guardarEstadoLocalSolo(false));
-
-    document.getElementById('btnSubirTasa').addEventListener('click', () => {
-      const actual = parseFloat(tasaRedInput.value) || 0;
-      tasaRedInput.value = (actual + 5).toFixed(2);
-      guardarEstado(false);
-      actualizarPreciosEnPantalla();
-    });
-
-    [tasaBcvInput, tasaRedInput].forEach(el => {
-      el.addEventListener('input', () => {
-        guardarEstado(false);
-        actualizarPreciosEnPantalla();
-        actualizarResumenEfectivoSolo();
-        actualizarResumenMixto();
-      });
-    });
-
-    document.getElementById('btnAgregar').addEventListener('click', () => {
-      productos.push({ id: Date.now() + Math.random(), nombre: '', cant: 1, costo: 0, iva: true, ivaIncluido: false, empaque: 1, margen: 30, margenPersonalizado: false, pvpNetoManual: null, pvpUsdManual: null, stockActual: 1, vendidoHoy: 0, fecha: fechaHoyIso() });
-      guardarEstado(false);
-      render();
-      renderInventario();
-    });
-
-    document.getElementById('btnLimpiarTodo').addEventListener('click', () => {
-      detenerVoz();
-      facturas = [];
-      consumoSeleccionadoIdx = null;
-      consumoProdSeleccionadoLbl.value = '';
-      faltanteSeleccionadoIdx = null;
-      textoDictado.value = '';
-      buscadorInput.value = '';
-      filtroBusqueda = '';
-      buscarVentaDiaInput.value = '';
-      filtroVentaDia = '';
-      invBuscadorInput.value = '';
-      filtroInventario = '';
-      cuadernoBuscarClienteInput.value = '';
-      filtroClienteCuaderno = '';
-      deudaBuscarClienteInput.value = '';
-      filtroClienteDeuda = '';
-      respaldoWhatsapp.classList.add('hidden');
-      respaldoWhatsapp.value = '';
-      renderPreview();
-      guardarEstado(true);
-      render();
-      renderInventario();
-      renderResultadosLupaConsumo();
-      actualizarVistaPreviaConsumo();
-      estadoMsg.textContent = `Vista y fotos temporales limpiadas. Se conservan guardados todos los ${productos.length} producto(s) del catálogo, las ${facturasArchivo.length} factura(s) archivadas, inventario, cuaderno, créditos y tasas.`;
-    });
-
-    function renderPreview() {
-      if (!facturas.length) {
-        previewBox.innerHTML = '';
-        previewBox.classList.add('hidden');
-        btnQuitarFotos.classList.add('hidden');
-        return;
+    textoDictado.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && textoDictado.value.trim()) {
+        e.preventDefault();
+        procesarTextoDictado(textoDictado.value.trim());
       }
-      previewBox.classList.remove('hidden');
-      btnQuitarFotos.classList.remove('hidden');
-      previewBox.innerHTML = `
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-          ${facturas.map((f, idx) => `
-            <div class="border border-slate-200 rounded-xl p-2 bg-slate-50 flex flex-col justify-between gap-2">
-              <div>
-                <div class="flex items-center justify-between gap-1 mb-1">
-                  <span class="text-[11px] font-bold text-slate-700 truncate">Factura #${idx + 1}: ${escaparHtml(f.etiqueta || '')}</span>
-                  <button type="button" onclick="quitarFactura(${idx})" class="text-[11px] text-rose-600 font-semibold shrink-0">Quitar</button>
-                </div>
-                <input type="date" value="${f.fecha || fechaHoyIso()}" onchange="updFechaFactura(${idx}, this.value)" class="w-full border rounded px-1.5 py-0.5 text-[11px] font-mono bg-white mb-1.5" />
-                <img src="${f.dataUrl}" alt="Factura ${idx + 1}" onclick="ampliarFactura(${idx})" class="h-32 w-full rounded-lg border object-contain bg-white cursor-zoom-in" />
-                <button type="button" onclick="ampliarFactura(${idx})" class="mt-1 w-full py-0.5 bg-slate-200 text-slate-800 rounded text-[10px] font-semibold">Ampliar Foto</button>
-              </div>
-              <div class="text-[11px] ${f.leida ? 'text-emerald-700 font-semibold' : 'text-amber-700 font-semibold'}">
-                ${f.leida ? '✓ Extraída y guardada en archivo' : '• Pendiente por leer'}
-              </div>
-            </div>
-          `).join('')}
-        </div>
-      `;
-    }
-
-    window.updFechaFactura = (idx, nuevaFecha) => {
-      if (facturas[idx]) {
-        const fechaVal = nuevaFecha || fechaHoyIso();
-        facturas[idx].fecha = fechaVal;
-        guardarFacturaEnArchivoPermanente(facturas[idx]);
-        guardarEstadoLocalSolo(true);
-      }
-    };
-
-    window.quitarFactura = (idx) => {
-      const fac = facturas[idx];
-      if (fac) guardarFacturaEnArchivoPermanente(fac);
-      facturas.splice(idx, 1);
-      renderPreview();
-      guardarEstadoLocalSolo(true);
-      estadoMsg.textContent = `Factura #${idx + 1} quitada de la bandeja (permanece en el archivo de facturas y los productos se conservan).`;
-    };
-
-    function agregarImagenFactura(dataUrl, mimeType, etiqueta) {
-      if (!dataUrl || !dataUrl.startsWith('data:image/')) {
-        estadoMsg.textContent = 'No se pudo cargar una imagen válida.';
-        return;
-      }
-      const img = new Image();
-      const finalizarCarga = (finalUrl, finalMime) => {
-        const base64 = finalUrl.includes(',') ? finalUrl.split(',')[1] : '';
-        const nuevaFac = {
-          id: Date.now() + Math.random(),
-          etiqueta: etiqueta || `Factura ${facturas.length + 1}`,
-          fecha: fechaHoyIso(),
-          mime: finalMime || 'image/jpeg',
-          dataUrl: finalUrl,
-          base64,
-          leida: false
-        };
-        facturas.push(nuevaFac);
-        guardarFacturaEnArchivoPermanente(nuevaFac);
-        renderPreview();
-        guardarEstadoLocalSolo(true);
-        const pendientes = facturas.filter(x => !x.leida).length;
-        estadoMsg.textContent = `Factura agregada y guardada en el archivo (${facturas.length} en bandeja, ${pendientes} sin leer).`;
-      };
-
-      img.onload = () => {
-        const maxAncho = 1100;
-        let w = img.width || 1100;
-        let h = img.height || 825;
-        if (w > maxAncho) {
-          h = Math.round((h * maxAncho) / w);
-          w = maxAncho;
-        }
-        const canvas = document.createElement('canvas');
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext('2d');
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(img, 0, 0, w, h);
-        const salidaMime = 'image/jpeg';
-        const comprimida = canvas.toDataURL(salidaMime, 0.75);
-        finalizarCarga(comprimida, salidaMime);
-      };
-      img.onerror = () => {
-        finalizarCarga(dataUrl, mimeType || 'image/jpeg');
-      };
-      img.src = dataUrl;
-    }
-
-    function detenerCamara() {
-      if (streamCamara) {
-        streamCamara.getTracks().forEach(t => t.stop());
-        streamCamara = null;
-      }
-      videoCamara.srcObject = null;
-      camaraBox.classList.add('hidden');
-    }
-
-    function abrirCamaraTelefonoRespaldo() {
-      detenerCamara();
-      estadoMsg.textContent = 'Abriendo cámara del teléfono...';
-      camaraNativaInput.value = '';
-      camaraNativaInput.click();
-    }
-
-    async function iniciarCamara() {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        abrirCamaraTelefonoRespaldo();
-        return;
-      }
-      detenerCamara();
-      try {
-        streamCamara = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: usarCamaraTrasera ? { ideal: 'environment' } : 'user' },
-          audio: false
-        });
-        videoCamara.srcObject = streamCamara;
-        camaraBox.classList.remove('hidden');
-        estadoMsg.textContent = 'Cámara activa. Enfoca y toca "Capturar y Sumar Factura".';
-      } catch (_) {
-        abrirCamaraTelefonoRespaldo();
-      }
-    }
-
-    camaraNativaInput.addEventListener('change', (e) => {
-      const file = (e.target.files && e.target.files[0]) || null;
-      if (!file) {
-        estadoMsg.textContent = 'No se capturó ninguna foto desde la cámara.';
-        return;
-      }
-      const mime = file.type && file.type.startsWith('image/') ? file.type : 'image/jpeg';
-      const reader = new FileReader();
-      reader.onload = () => agregarImagenFactura(String(reader.result || ''), mime, file.name || `Cámara ${facturas.length + 1}`);
-      reader.onerror = () => { estadoMsg.textContent = 'No se pudo leer la foto tomada con la cámara.'; };
-      reader.readAsDataURL(file);
-      e.target.value = '';
-    });
-
-    document.getElementById('btnCamara').addEventListener('click', iniciarCamara);
-    document.getElementById('btnCerrarCamara').addEventListener('click', () => {
-      detenerCamara();
-      estadoMsg.textContent = 'Cámara cerrada.';
-    });
-    document.getElementById('btnCambiarCamara').addEventListener('click', () => {
-      usarCamaraTrasera = !usarCamaraTrasera;
-      iniciarCamara();
-    });
-
-    document.getElementById('btnCapturar').addEventListener('click', () => {
-      if (!videoCamara.videoWidth || !videoCamara.videoHeight) {
-        estadoMsg.textContent = 'Espera un momento a que cargue la cámara.';
-        return;
-      }
-      const canvas = document.createElement('canvas');
-      canvas.width = videoCamara.videoWidth;
-      canvas.height = videoCamara.videoHeight;
-      canvas.getContext('2d').drawImage(videoCamara, 0, 0);
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-      detenerCamara();
-      agregarImagenFactura(dataUrl, 'image/jpeg', `Cámara ${facturas.length + 1}`);
-    });
-
-    document.getElementById('fotoInput').addEventListener('change', (e) => {
-      const files = Array.from(e.target.files || []);
-      if (!files.length) return;
-      files.forEach((file, i) => {
-        const mime = file.type && file.type.startsWith('image/') ? file.type : 'image/jpeg';
-        const reader = new FileReader();
-        reader.onload = () => agregarImagenFactura(String(reader.result || ''), mime, file.name || `Factura ${facturas.length + i + 1}`);
-        reader.readAsDataURL(file);
-      });
-      e.target.value = '';
-    });
-
-    btnQuitarFotos.addEventListener('click', () => {
-      facturas.forEach(f => guardarFacturaEnArchivoPermanente(f));
-      facturas = [];
-      renderPreview();
-      guardarEstadoLocalSolo(true);
-      estadoMsg.textContent = 'Fotos quitadas de la bandeja (permanecen en el archivo de facturas).';
-    });
-
-    btnCancelarIa.addEventListener('click', () => {
-      canceladoPorUsuario = true;
-      if (abortControllerIa) {
-        abortControllerIa.abort();
-      }
-      btnCancelarIa.classList.add('hidden');
-      estadoMsg.textContent = 'Lectura con IA cancelada.';
     });
 
     function calcularFila(p, tasaRed) {
@@ -4418,39 +4452,35 @@
       const margen = Number(p.margen) || 0;
       const tasaBcv = Math.max(0.01, parseFloat(tasaBcvInput.value) || 1);
 
-      const ivaIncluido = Boolean(p.ivaIncluido);
-      const aplicaIva = ivaIncluido ? false : Boolean(p.iva);
+      const costoUnitarioFactura = costoTotal / cant;
+      const baseUnitaria = p.ivaIncluido
+        ? (costoUnitarioFactura / 1.16)
+        : (p.iva ? costoUnitarioFactura * 1.16 : costoUnitarioFactura);
 
-      const costoUnitBruto = costoTotal / empaque;
-      const costoBaseUnit = ivaIncluido ? (costoUnitBruto / 1.16) : costoUnitBruto;
-      const ivaUnit = aplicaIva ? costoBaseUnit * 0.16 : 0;
-      const costoConIvaUnit = costoBaseUnit + ivaUnit;
+      const pvpCalculado = baseUnitaria * (1 + margen / 100);
+      const tienePvpManual = typeof p.pvpNetoManual === 'number' && Number.isFinite(p.pvpNetoManual) && p.pvpNetoManual >= 0;
+      const pvpNeto = tienePvpManual ? p.pvpNetoManual : pvpCalculado;
 
-      const pvpNetoCalculado = costoConIvaUnit * (1 + margen / 100);
-      const tienePvpNetoManual = p.pvpNetoManual !== null && p.pvpNetoManual !== undefined && Number.isFinite(Number(p.pvpNetoManual));
-      const pvpNeto = tienePvpNetoManual ? Number(p.pvpNetoManual) : pvpNetoCalculado;
-      const gananciaUnit = pvpNeto - costoConIvaUnit;
+      const tieneUsdManual = typeof p.pvpUsdManual === 'number' && Number.isFinite(p.pvpUsdManual) && p.pvpUsdManual >= 0;
+      const pvpUsd = tieneUsdManual ? p.pvpUsdManual : (pvpNeto / tasaBcv);
 
-      const pvpUsdCalculado = tasaRed > 0 ? pvpNeto / tasaRed : 0;
-      const tienePvpUsdManual = p.pvpUsdManual !== null && p.pvpUsdManual !== undefined && Number.isFinite(Number(p.pvpUsdManual));
-      const pvpUsd = tienePvpUsdManual ? Number(p.pvpUsdManual) : pvpUsdCalculado;
+      const pvpEmpaque = pvpNeto * empaque;
+      const pvpUsdEmpaque = pvpUsd * empaque;
 
-      const costoTotalCatalogoBs = costoTotal;
-      const costoTotalCatalogoUsd = costoTotalCatalogoBs / tasaBcv;
-      const gananciaTotalCatalogoBs = gananciaUnit * empaque * cant;
-      const gananciaTotalCatalogoUsd = gananciaTotalCatalogoBs / tasaBcv;
+      const costoUnitarioReal = costoTotal / empaque;
+      const gananciaUnitaria = pvpNeto - costoUnitarioReal;
+      const gananciaTotal = gananciaUnitaria * empaque * cant;
+      const costoTotalCatalogo = costoTotal * cant;
 
       return {
-        costoBaseUnit,
-        ivaUnit,
-        costoConIvaUnit,
         pvpNeto,
         pvpUsd,
-        gananciaUnit,
-        costoTotalCatalogoBs,
-        costoTotalCatalogoUsd,
-        gananciaTotalCatalogoBs,
-        gananciaTotalCatalogoUsd
+        pvpEmpaque,
+        pvpUsdEmpaque,
+        costoTotalCatalogo,
+        gananciaTotal,
+        tienePvpManual,
+        tieneUsdManual
       };
     }
 
@@ -4459,8 +4489,8 @@
       let gananciaBs = 0;
       lista.forEach(p => {
         const c = calcularFila(p, tasaRed);
-        costoBs += c.costoTotalCatalogoBs;
-        gananciaBs += c.gananciaTotalCatalogoBs;
+        costoBs += c.costoTotalCatalogo;
+        gananciaBs += c.gananciaTotal;
       });
       return {
         costoBs,
@@ -4473,257 +4503,335 @@
     function actualizarResumenGeneral() {
       const tasaRed = parseFloat(tasaRedInput.value) || 0;
       const tasaBcv = Math.max(0.01, parseFloat(tasaBcvInput.value) || 1);
-      const gen = calcularTotalesGenerales(tasaRed, tasaBcv, productos);
+      const t = calcularTotalesGenerales(tasaRed, tasaBcv, productos);
 
       document.getElementById('resumenConteo').textContent =
         `${productos.length} ${productos.length === 1 ? 'producto' : 'productos'}`;
-      document.getElementById('totalCostoBs').textContent = `Bs. ${gen.costoBs.toFixed(2)}`;
-      document.getElementById('totalCostoUsd').textContent = `$${gen.costoUsd.toFixed(2)} (BCV)`;
-      document.getElementById('totalGananciaBs').textContent = `Bs. ${gen.gananciaBs.toFixed(2)}`;
-      document.getElementById('totalGananciaUsd').textContent = `$${gen.gananciaUsd.toFixed(2)} (BCV)`;
+      document.getElementById('totalCostoBs').textContent = `Bs. ${t.costoBs.toFixed(2)}`;
+      document.getElementById('totalCostoUsd').textContent = `$${t.costoUsd.toFixed(2)} (BCV)`;
+      document.getElementById('totalGananciaBs').textContent = `Bs. ${t.gananciaBs.toFixed(2)}`;
+      document.getElementById('totalGananciaUsd').textContent = `$${t.gananciaUsd.toFixed(2)} (BCV)`;
 
       actualizarResumenMensual();
     }
 
-    function actualizarPreciosEnPantalla() {
-      const tasaRed = parseFloat(tasaRedInput.value) || 0;
-      productos.forEach((p, i) => {
-        const c = calcularFila(p, tasaRed);
-        const pvpNetoEl = document.getElementById(`pvp-neto-${i}`);
-        const pvpUsdEl = document.getElementById(`pvp-usd-${i}`);
-        const ganUnitEl = document.getElementById(`gan-unit-${i}`);
-        if (pvpNetoEl && document.activeElement !== pvpNetoEl) {
-          pvpNetoEl.value = c.pvpNeto.toFixed(2);
-        }
-        if (pvpUsdEl && document.activeElement !== pvpUsdEl) {
-          pvpUsdEl.value = c.pvpUsd.toFixed(2);
-        }
-        if (ganUnitEl) ganUnitEl.textContent = `Bs. ${c.gananciaUnit.toFixed(2)}`;
+    function renderPreviews() {
+      if (!facturas.length) {
+        previewBox.innerHTML = '';
+        previewBox.classList.add('hidden');
+        btnQuitarFotos.classList.add('hidden');
+        return;
+      }
+      previewBox.classList.remove('hidden');
+      btnQuitarFotos.classList.remove('hidden');
+      previewBox.innerHTML = `
+        <div class="text-[11px] font-semibold text-slate-600 mb-1.5">Facturas cargadas (${facturas.length}) — toca una foto para ampliarla o quitarla:</div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          ${facturas.map((f, idx) => `
+            <div class="relative bg-slate-100 rounded-xl p-1.5 border ${f.leida ? 'border-emerald-400' : 'border-slate-200'}">
+              <img src="${f.dataUrl}" alt="${escaparHtml(f.etiqueta || `Factura ${idx + 1}`)}" onclick="ampliarFactura(${idx})" class="w-full h-24 object-cover rounded-lg cursor-zoom-in" />
+              <div class="flex items-center justify-between gap-1 mt-1 px-0.5">
+                <span class="text-[10px] font-mono truncate text-slate-700">#${idx + 1} ${f.leida ? '✓ Leída' : 'Pendiente'}</span>
+                <button type="button" onclick="quitarFactura(${idx})" class="text-[10px] font-bold text-rose-600 px-1">✕</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    window.quitarFactura = (idx) => {
+      facturas.splice(idx, 1);
+      guardarEstado(true);
+      renderPreviews();
+      estadoMsg.textContent = facturas.length
+        ? `Factura eliminada. Quedan ${facturas.length} en la vista.`
+        : 'Sin fotos en la vista actual (tu catálogo, inventario y facturas guardadas siguen intactos).';
+    };
+
+    function leerArchivoComoDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
       });
+    }
+
+    function comprimirImagenDataUrl(dataUrl, maxAncho = 1280, calidad = 0.78) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width || maxAncho;
+          let h = img.height || maxAncho;
+          if (w > maxAncho) {
+            h = Math.round((h * maxAncho) / w);
+            w = maxAncho;
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          const out = canvas.toDataURL('image/jpeg', calidad);
+          resolve(out);
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+
+    async function agregarArchivosFacturas(fileList) {
+      const archivos = Array.from(fileList || []).filter(f => f.type.startsWith('image/'));
+      if (!archivos.length) return;
+
+      for (const file of archivos) {
+        const rawUrl = await leerArchivoComoDataUrl(file);
+        const compUrl = await comprimirImagenDataUrl(rawUrl, 1280, 0.78);
+        const base64 = compUrl.includes(',') ? compUrl.split(',')[1] : '';
+        const nuevaFac = {
+          id: Date.now() + Math.random(),
+          etiqueta: file.name || 'Factura',
+          fecha: fechaHoyIso(),
+          mime: 'image/jpeg',
+          dataUrl: compUrl,
+          base64,
+          leida: false
+        };
+        facturas.push(nuevaFac);
+        guardarFacturaEnArchivoPermanente(nuevaFac);
+      }
+
+      guardarEstado(true);
+      renderPreviews();
+      renderHistorial();
+      estadoMsg.textContent = `${facturas.length} ${facturas.length === 1 ? 'factura lista' : 'facturas listas'}. Toca "Leer con IA" para extraer y sumar productos.`;
+    }
+
+    document.getElementById('fotoInput').addEventListener('change', async (e) => {
+      await agregarArchivosFacturas(e.target.files);
+      e.target.value = '';
+    });
+
+    document.getElementById('btnCamara').addEventListener('click', async () => {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        camaraNativaInput.click();
+        return;
+      }
+      try {
+        if (streamCamara) {
+          streamCamara.getTracks().forEach(t => t.stop());
+        }
+        streamCamara = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: usarCamaraTrasera ? { ideal: 'environment' } : 'user' },
+          audio: false
+        });
+        videoCamara.srcObject = streamCamara;
+        camaraBox.classList.remove('hidden');
+        estadoMsg.textContent = 'Cámara activa. Enfoca la factura y toca "Capturar y Sumar Factura".';
+      } catch (_) {
+        camaraNativaInput.click();
+      }
+    });
+
+    camaraNativaInput.addEventListener('change', async (e) => {
+      await agregarArchivosFacturas(e.target.files);
+      e.target.value = '';
+    });
+
+    document.getElementById('btnCambiarCamara').addEventListener('click', async () => {
+      usarCamaraTrasera = !usarCamaraTrasera;
+      document.getElementById('btnCamara').click();
+    });
+
+    function detenerCamara() {
+      if (streamCamara) {
+        streamCamara.getTracks().forEach(t => t.stop());
+        streamCamara = null;
+      }
+      videoCamara.srcObject = null;
+      camaraBox.classList.add('hidden');
+    }
+
+    document.getElementById('btnCerrarCamara').addEventListener('click', detenerCamara);
+
+    document.getElementById('btnCapturar').addEventListener('click', async () => {
+      if (!videoCamara.videoWidth) return;
+      const canvas = document.createElement('canvas');
+      canvas.width = videoCamara.videoWidth;
+      canvas.height = videoCamara.videoHeight;
+      canvas.getContext('2d').drawImage(videoCamara, 0, 0);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+      const base64 = dataUrl.split(',')[1] || '';
+      const nuevaFac = {
+        id: Date.now() + Math.random(),
+        etiqueta: `Captura ${new Date().toLocaleTimeString()}`,
+        fecha: fechaHoyIso(),
+        mime: 'image/jpeg',
+        dataUrl,
+        base64,
+        leida: false
+      };
+      facturas.push(nuevaFac);
+      guardarFacturaEnArchivoPermanente(nuevaFac);
+      guardarEstado(true);
+      renderPreviews();
+      renderHistorial();
+      detenerCamara();
+      estadoMsg.textContent = `Foto #${facturas.length} agregada. Toca "Leer con IA" para procesar.`;
+    });
+
+    btnQuitarFotos.addEventListener('click', () => {
+      facturas = [];
+      guardarEstado(true);
+      renderPreviews();
+      estadoMsg.textContent = 'Fotos quitadas de la vista actual (tu catálogo, inventario y facturas guardadas permanecen intactos).';
+    });
+
+    document.getElementById('btnSubirTasa').addEventListener('click', () => {
+      const actual = parseFloat(tasaRedInput.value) || 0;
+      tasaRedInput.value = (actual + 5).toFixed(2);
+      guardarEstado(false);
+      render();
+      renderInventario();
+    });
+
+    [tasaBcvInput, tasaRedInput].forEach(inp => {
+      inp.addEventListener('input', () => {
+        guardarEstado(false);
+        render();
+        renderInventario();
+        if (!inversaBox.classList.contains('hidden')) calcularInversa('usd');
+      });
+    });
+
+    apiKeyInput.addEventListener('input', () => {
+      const val = apiKeyInput.value.trim();
+      if (val) localStorage.setItem('bodega_gemini_key', val);
+      guardarEstado(false);
+    });
+
+    document.getElementById('btnAgregar').addEventListener('click', () => {
+      productos.push({
+        id: Date.now() + Math.random(),
+        nombre: '',
+        cant: 1,
+        costo: 0,
+        iva: true,
+        ivaIncluido: false,
+        empaque: 1,
+        margen: 30,
+        margenPersonalizado: false,
+        pvpNetoManual: null,
+        pvpUsdManual: null,
+        stockActual: 1,
+        vendidoHoy: 0,
+        fecha: fechaHoyIso()
+      });
+      guardarEstado(false);
+      render();
+      renderInventario();
+    });
+
+    document.getElementById('btnLimpiarTodo').addEventListener('click', () => {
+      if (abortControllerIa) {
+        canceladoPorUsuario = true;
+        abortControllerIa.abort();
+      }
+      facturas = [];
+      filtroBusqueda = '';
+      buscadorInput.value = '';
+      respaldoWhatsapp.classList.add('hidden');
+      respaldoWhatsapp.value = '';
+      guardarEstado(true);
+      renderPreviews();
+      render();
+      renderInventario();
+      estadoMsg.textContent = 'Vista y fotos limpiadas. Tu catálogo permanente, inventario, cuaderno, deudas y archivo de facturas se conservan intactos.';
+    });
+
+    window.upd = (idx, campo, val) => {
+      const p = productos[idx];
+      if (!p) return;
+      if (campo === 'nombre') {
+        p.nombre = val;
+      } else if (campo === 'iva') {
+        p.iva = Boolean(val);
+        if (p.iva) p.ivaIncluido = false;
+        p.pvpNetoManual = null;
+        p.pvpUsdManual = null;
+      } else if (campo === 'ivaIncluido') {
+        p.ivaIncluido = Boolean(val);
+        if (p.ivaIncluido) p.iva = false;
+        p.pvpNetoManual = null;
+        p.pvpUsdManual = null;
+      } else if (campo === 'margen') {
+        p.margen = Number(val) || 0;
+        p.margenPersonalizado = true;
+        p.pvpNetoManual = null;
+        p.pvpUsdManual = null;
+      } else if (campo === 'pvpNetoManual') {
+        const limpio = String(val ?? '').trim();
+        if (limpio === '') {
+          p.pvpNetoManual = null;
+          p.pvpUsdManual = null;
+        } else {
+          const num = parseFloat(limpio);
+          if (Number.isFinite(num) && num >= 0) {
+            p.pvpNetoManual = Number(num.toFixed(2));
+            const tasaBcv = Math.max(0.01, parseFloat(tasaBcvInput.value) || 1);
+            p.pvpUsdManual = Number((p.pvpNetoManual / tasaBcv).toFixed(2));
+          }
+        }
+      } else if (campo === 'pvpUsdManual') {
+        const limpio = String(val ?? '').trim();
+        if (limpio === '') {
+          p.pvpUsdManual = null;
+          p.pvpNetoManual = null;
+        } else {
+          const num = parseFloat(limpio);
+          if (Number.isFinite(num) && num >= 0) {
+            p.pvpUsdManual = Number(num.toFixed(2));
+            const tasaBcv = Math.max(0.01, parseFloat(tasaBcvInput.value) || 1);
+            p.pvpNetoManual = Number((p.pvpUsdManual * tasaBcv).toFixed(2));
+          }
+        }
+      } else {
+        const anteriorCant = Math.max(1, Number(p.cant) || 1);
+        const anteriorEmp = Math.max(1, Number(p.empaque) || 1);
+        const anteriorStock = obtenerStockActualProducto(p);
+        const eraStockIntacto = anteriorStock === anteriorCant * anteriorEmp;
+
+        p[campo] = Number(val) || 0;
+        if (campo === 'cant' || campo === 'empaque') {
+          p.pvpNetoManual = null;
+          p.pvpUsdManual = null;
+          if (eraStockIntacto) {
+            p.stockActual = Math.max(1, Number(p.cant) || 1) * Math.max(1, Number(p.empaque) || 1);
+          }
+        }
+        if (campo === 'costo') {
+          p.pvpNetoManual = null;
+          p.pvpUsdManual = null;
+        }
+      }
+      guardarEstado(false);
       actualizarResumenGeneral();
+      renderInventario();
+      renderResultadosLupaCuaderno();
+      renderResultadosLupaConsumo();
+      actualizarVistaPreviaConsumo();
       if (!ventasDiaBox.classList.contains('hidden')) {
         renderVentasDia();
       }
-      if (!deudasBox.classList.contains('hidden')) {
-        actualizarSelectorProductosDeuda();
-        renderDeudas();
-      }
-      if (!cuadernoBox.classList.contains('hidden')) {
-        renderResultadosLupaCuaderno();
-        renderCuadernoDraft();
-        renderCuadernoDia();
-      }
-      if (!consumoBox.classList.contains('hidden')) {
-        renderResultadosLupaConsumo();
-        renderConsumoDia();
-        actualizarVistaPreviaConsumo();
-      }
-      if (!inventarioBox.classList.contains('hidden')) {
-        renderInventario();
-      }
-      if (!catalogoPvpBox.classList.contains('hidden')) {
-        renderCatalogoPvp();
-      }
-      if (!inicialesBox.classList.contains('hidden')) {
-        renderCorrectorIniciales();
-      }
-    }
-
-    function render() {
-      const tasaRed = parseFloat(tasaRedInput.value) || 0;
-      actualizarResumenGeneral();
-
-      if (!productos.length) {
-        listaEl.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-sm text-slate-500 shadow">Agrega productos, dicta por voz o toma/sube fotos de facturas para calcular.</div>`;
-        return;
-      }
-
-      const filtrados = productos
-        .map((p, i) => ({ p, i }))
-        .filter(({ p }) => !filtroBusqueda || String(p.nombre || '').toLowerCase().includes(filtroBusqueda));
-
-      if (!filtrados.length) {
-        listaEl.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-sm text-slate-500 shadow">No se encontraron productos con "${escaparHtml(filtroBusqueda)}".</div>`;
-        return;
-      }
-
-      listaEl.innerHTML = filtrados.map(({ p, i }) => {
-        const c = calcularFila(p, tasaRed);
-        const empActual = Number(p.empaque) || 1;
-        const margenActual = Number(p.margen) || 30;
-        const tieneMargenFijo = Boolean(p.margenPersonalizado);
-        const ivaIncluidoActual = Boolean(p.ivaIncluido);
-        const aplicaIvaActual = ivaIncluidoActual ? false : Boolean(p.iva);
-
-        return `
-          <div class="bg-white rounded-2xl p-3.5 shadow space-y-3 border border-emerald-100">
-            <div class="flex items-center gap-2">
-              <span class="text-xs font-mono font-bold text-slate-400">#${i + 1}</span>
-              <input type="text" value="${escaparHtml(p.nombre || '')}" placeholder="Nombre del producto"
-                oninput="upd(${i},'nombre',this.value)"
-                class="flex-1 font-semibold border rounded-lg px-2.5 py-1.5 text-sm" />
-              <span class="text-[11px] font-mono text-slate-400 hidden sm:inline">${escaparHtml(p.fecha || '')}</span>
-              <button type="button" onclick="delProd(${i})" class="text-xs text-rose-600 font-semibold px-2 py-1">Borrar</button>
-            </div>
-
-            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-sm">
-              <div>
-                <label class="block text-xs text-slate-500 mb-1">Cant.</label>
-                <input type="number" min="1" value="${p.cant}" oninput="upd(${i},'cant',this.value)" class="w-full border rounded-lg px-2 py-1.5 font-mono" />
-              </div>
-              <div>
-                <label class="block text-xs text-slate-500 mb-1">Costo Total Bs.</label>
-                <input type="number" step="0.01" value="${p.costo}" oninput="upd(${i},'costo',this.value)" class="w-full border rounded-lg px-2 py-1.5 font-mono" />
-              </div>
-              <div>
-                <label class="block text-xs text-slate-500 mb-1">Empaque (uds)</label>
-                <input list="empList" type="number" min="1" value="${empActual}" oninput="upd(${i},'empaque',this.value)" class="w-full border rounded-lg px-2 py-1.5 font-mono" />
-              </div>
-              <div>
-                <label class="block text-xs text-slate-500 mb-1">Margen % ${tieneMargenFijo ? '<span class="text-emerald-700 font-bold">(Guardado)</span>' : ''}</label>
-                <select onchange="updMargenFijo(${i},this.value)" class="w-full border rounded-lg px-2 py-1.5 bg-white">
-                  ${MARGENES.map(m => `<option value="${m}" ${margenActual === m ? 'selected' : ''}>${m}%</option>`).join('')}
-                </select>
-              </div>
-              <div class="col-span-2 sm:col-span-1 flex flex-col justify-end gap-1 pb-1">
-                <label class="flex items-center gap-1.5 text-xs font-medium">
-                  <input type="checkbox" ${aplicaIvaActual ? 'checked' : ''} ${ivaIncluidoActual ? 'disabled' : ''} onchange="updIva(${i},this.checked)" />
-                  IVA 16%
-                </label>
-                <label class="flex items-center gap-1.5 text-[11px] font-medium text-amber-900">
-                  <input type="checkbox" ${ivaIncluidoActual ? 'checked' : ''} onchange="updIvaIncluido(${i},this.checked)" />
-                  Ya trae IVA
-                </label>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t text-xs">
-              <div class="bg-slate-50 rounded-xl p-2">
-                <div class="text-slate-500">Costo Unit. c/IVA</div>
-                <div class="font-mono font-bold text-slate-800 mt-0.5">Bs. ${c.costoConIvaUnit.toFixed(2)}</div>
-              </div>
-              <div class="bg-emerald-50 rounded-xl p-2 border border-emerald-200">
-                <label for="pvp-neto-${i}" class="block text-emerald-800 font-semibold">PVP Neto (Bs.) ${p.pvpNetoManual !== null ? '<span class="text-[10px] text-amber-800">(Manual)</span>' : ''}</label>
-                <input id="pvp-neto-${i}" type="number" step="0.01" min="0" value="${c.pvpNeto.toFixed(2)}"
-                  oninput="updPvpNetoManual(${i}, this.value)"
-                  class="w-full mt-0.5 border border-emerald-300 rounded-lg px-2 py-1 font-mono font-bold text-sm text-emerald-950 bg-white" />
-              </div>
-              <div class="bg-blue-50 rounded-xl p-2 border border-blue-200">
-                <label for="pvp-usd-${i}" class="block text-blue-800 font-semibold">PVP Ref. ($) ${p.pvpUsdManual !== null ? '<span class="text-[10px] text-amber-800">(Manual)</span>' : ''}</label>
-                <input id="pvp-usd-${i}" type="number" step="0.01" min="0" value="${c.pvpUsd.toFixed(2)}"
-                  oninput="updPvpUsdManual(${i}, this.value)"
-                  class="w-full mt-0.5 border border-blue-300 rounded-lg px-2 py-1 font-mono font-bold text-sm text-blue-950 bg-white" />
-              </div>
-              <div class="bg-amber-50 rounded-xl p-2">
-                <div class="text-amber-800">Ganancia / ud.</div>
-                <div id="gan-unit-${i}" class="font-mono font-bold text-amber-950 mt-0.5">Bs. ${c.gananciaUnit.toFixed(2)}</div>
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    window.upd = (i, k, v) => {
-      if (k === 'nombre') {
-        productos[i][k] = v;
-        if (productos[i].forzadoAndres !== true && !['Y', 'W', 'A'].includes(productos[i].responsable)) {
-          productos[i].responsable = detectarPersonaPorProducto(v);
-        }
-      } else {
-        productos[i][k] = parseFloat(v) || 0;
-        if (k === 'cant' || k === 'empaque') {
-          productos[i].stockActual = unidadesInicialesProducto(productos[i]);
-        }
-        if (k === 'costo' || k === 'empaque') {
-          productos[i].pvpNetoManual = null;
-          productos[i].pvpUsdManual = null;
-        }
-      }
-      guardarEstado(false);
-      actualizarPreciosEnPantalla();
     };
 
-    window.updMargenFijo = (i, v) => {
-      productos[i].margen = parseFloat(v) || 30;
-      productos[i].margenPersonalizado = true;
-      productos[i].pvpNetoManual = null;
-      productos[i].pvpUsdManual = null;
-      guardarEstado(false);
-      render();
-      renderInventario();
-    };
-
-    window.updPvpNetoManual = (i, v) => {
-      const limpia = String(v ?? '').trim();
-      if (limpia === '') {
-        productos[i].pvpNetoManual = null;
-      } else {
-        const num = parseFloat(limpia);
-        productos[i].pvpNetoManual = Number.isFinite(num) && num >= 0 ? num : null;
-      }
-      guardarEstado(false);
-      const tasaRed = parseFloat(tasaRedInput.value) || 0;
-      const c = calcularFila(productos[i], tasaRed);
-      const pvpUsdEl = document.getElementById(`pvp-usd-${i}`);
-      if (pvpUsdEl && document.activeElement !== pvpUsdEl && productos[i].pvpUsdManual === null) {
-        pvpUsdEl.value = c.pvpUsd.toFixed(2);
-      }
-      const ganUnitEl = document.getElementById(`gan-unit-${i}`);
-      if (ganUnitEl) ganUnitEl.textContent = `Bs. ${c.gananciaUnit.toFixed(2)}`;
-      actualizarResumenGeneral();
-      if (!ventasDiaBox.classList.contains('hidden')) renderVentasDia();
-      if (!inventarioBox.classList.contains('hidden')) renderInventario();
-    };
-
-    window.updPvpUsdManual = (i, v) => {
-      const limpia = String(v ?? '').trim();
-      if (limpia === '') {
-        productos[i].pvpUsdManual = null;
-      } else {
-        const num = parseFloat(limpia);
-        productos[i].pvpUsdManual = Number.isFinite(num) && num >= 0 ? num : null;
-      }
-      guardarEstado(false);
-      const tasaRed = parseFloat(tasaRedInput.value) || 0;
-      const c = calcularFila(productos[i], tasaRed);
-      const pvpNetoEl = document.getElementById(`pvp-neto-${i}`);
-      if (pvpNetoEl && document.activeElement !== pvpNetoEl && productos[i].pvpNetoManual === null) {
-        pvpNetoEl.value = c.pvpNeto.toFixed(2);
-      }
-      const ganUnitEl = document.getElementById(`gan-unit-${i}`);
-      if (ganUnitEl) ganUnitEl.textContent = `Bs. ${c.gananciaUnit.toFixed(2)}`;
-      actualizarResumenGeneral();
-      if (!ventasDiaBox.classList.contains('hidden')) renderVentasDia();
-      if (!inventarioBox.classList.contains('hidden')) renderInventario();
-    };
-
-    window.updIva = (i, checked) => {
-      productos[i].iva = Boolean(checked);
-      if (checked) productos[i].ivaIncluido = false;
-      productos[i].pvpNetoManual = null;
-      productos[i].pvpUsdManual = null;
-      guardarEstado(false);
-      render();
-      renderInventario();
-    };
-
-    window.updIvaIncluido = (i, checked) => {
-      productos[i].ivaIncluido = Boolean(checked);
-      if (checked) productos[i].iva = false;
-      productos[i].pvpNetoManual = null;
-      productos[i].pvpUsdManual = null;
-      guardarEstado(false);
-      render();
-      renderInventario();
-    };
-
-    window.delProd = (i) => {
-      productos.splice(i, 1);
-      if (consumoSeleccionadoIdx === i) {
+    window.delProd = (idx) => {
+      productos.splice(idx, 1);
+      if (consumoSeleccionadoIdx === idx) {
         consumoSeleccionadoIdx = null;
         consumoProdSeleccionadoLbl.value = '';
-      } else if (consumoSeleccionadoIdx !== null && consumoSeleccionadoIdx > i) {
+      } else if (consumoSeleccionadoIdx !== null && consumoSeleccionadoIdx > idx) {
         consumoSeleccionadoIdx -= 1;
       }
       guardarEstado(false);
@@ -4733,246 +4841,343 @@
       actualizarVistaPreviaConsumo();
     };
 
-    function construirTextoWhatsapp() {
+    function render() {
       const tasaRed = parseFloat(tasaRedInput.value) || 0;
       const tasaBcv = Math.max(0.01, parseFloat(tasaBcvInput.value) || 1);
-      const lineas = productos.map((p, idx) => {
+      actualizarResumenGeneral();
+      actualizarSelectorProductosDeuda();
+
+      if (!productos.length) {
+        listaEl.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-sm text-slate-500 shadow">Toca <strong>Tomar Foto</strong>, <strong>+ Foto / Galería</strong>, <strong>Dictar Voz</strong> o <strong>+ Producto</strong> para comenzar.</div>`;
+        return;
+      }
+
+      const indicesVisibles = productos
+        .map((p, idx) => ({ p, idx }))
+        .filter(({ p }) => !filtroBusqueda || String(p.nombre || '').toLowerCase().includes(filtroBusqueda));
+
+      if (!indicesVisibles.length) {
+        listaEl.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-sm text-slate-500 shadow">No se encontraron productos con "${escaparHtml(filtroBusqueda)}".</div>`;
+        return;
+      }
+
+      listaEl.innerHTML = indicesVisibles.map(({ p, idx }) => {
         const c = calcularFila(p, tasaRed);
-        return `${idx + 1}. ${p.nombre || 'Producto'} — Bs. ${c.pvpNeto.toFixed(2)} | $${c.pvpUsd.toFixed(2)}`;
+        const costoUnit = (Number(p.costo) || 0) / Math.max(1, Number(p.cant) || 1);
+        const empaqueActual = Math.max(1, Number(p.empaque) || 1);
+        const empOptions = [...new Set([...EMPAQUES, empaqueActual])].sort((a, b) => a - b);
+
+        return `
+          <div class="bg-white rounded-2xl p-4 shadow space-y-3 border border-emerald-100">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-mono font-bold text-slate-400">#${idx + 1}</span>
+              <input type="text" value="${escaparHtml(p.nombre || '')}" placeholder="Nombre del producto"
+                oninput="upd(${idx}, 'nombre', this.value)"
+                class="flex-1 font-semibold border-b pb-1 focus:outline-none focus:border-emerald-600" />
+              <button type="button" onclick="delProd(${idx})" class="text-xs text-rose-600 font-semibold px-2 py-1">Borrar</button>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-6 gap-2.5 text-sm">
+              <div>
+                <label class="block text-xs text-slate-500 mb-1">Cant. fact.</label>
+                <input type="number" min="1" value="${p.cant}" onchange="upd(${idx}, 'cant', this.value); render();" class="w-full border rounded-lg px-2.5 py-1.5 font-mono" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-500 mb-1">Costo (Bs.)</label>
+                <input type="number" step="0.01" value="${p.costo}" onchange="upd(${idx}, 'costo', this.value); render();" class="w-full border rounded-lg px-2.5 py-1.5 font-mono" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-500 mb-1">Empaque</label>
+                <select onchange="upd(${idx}, 'empaque', this.value); render();" class="w-full border rounded-lg px-2 py-1.5 font-mono bg-white">
+                  ${empOptions.map(e => `<option value="${e}" ${empaqueActual === e ? 'selected' : ''}>${e} ud${e > 1 ? 's' : ''}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-slate-500 mb-1">Margen % ${p.margenPersonalizado ? '<span class="text-emerald-700 font-bold">(Fijo)</span>' : ''}</label>
+                <select onchange="upd(${idx}, 'margen', this.value); render();" class="w-full border rounded-lg px-2 py-1.5 bg-white">
+                  ${MARGENES.map(m => `<option value="${m}" ${Number(p.margen) === m ? 'selected' : ''}>${m}%</option>`).join('')}
+                </select>
+              </div>
+              <div class="flex flex-col justify-end gap-1 pb-1">
+                <label class="flex items-center gap-1.5 text-xs font-medium">
+                  <input type="checkbox" ${p.iva ? 'checked' : ''} onchange="upd(${idx}, 'iva', this.checked); render();" />
+                  IVA 16%
+                </label>
+                <label class="flex items-center gap-1.5 text-xs font-medium text-amber-900">
+                  <input type="checkbox" ${p.ivaIncluido ? 'checked' : ''} onchange="upd(${idx}, 'ivaIncluido', this.checked); render();" />
+                  Ya incluye IVA
+                </label>
+              </div>
+              <div class="bg-slate-50 rounded-xl p-2 text-xs flex flex-col justify-center">
+                <span class="text-slate-500">Costo/ud fact.</span>
+                <span class="font-mono font-semibold">Bs. ${costoUnit.toFixed(2)}</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs text-emerald-800 font-semibold">PVP Unitario (Bs.) ${c.tienePvpManual ? '<span class="text-[10px] text-amber-800 font-bold">(Editado)</span>' : ''}</span>
+                  <input type="number" step="0.01" min="0" value="${c.pvpNeto.toFixed(2)}"
+                    onchange="upd(${idx}, 'pvpNetoManual', this.value); render();"
+                    class="w-28 border border-emerald-300 rounded-lg px-2 py-1 font-mono font-bold text-sm text-emerald-950 bg-white text-right" />
+                </div>
+                <div class="text-[11px] text-emerald-800 font-mono mt-1">Empaque (${empaqueActual} uds): Bs. ${c.pvpEmpaque.toFixed(2)}</div>
+              </div>
+              <div class="bg-amber-50 border border-amber-200 rounded-xl p-3">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs text-amber-900 font-semibold">PVP Unitario ($) ${c.tieneUsdManual ? '<span class="text-[10px] text-amber-800 font-bold">(Editado)</span>' : ''}</span>
+                  <input type="number" step="0.01" min="0" value="${c.pvpUsd.toFixed(2)}"
+                    onchange="upd(${idx}, 'pvpUsdManual', this.value); render();"
+                    class="w-24 border border-amber-300 rounded-lg px-2 py-1 font-mono font-bold text-sm text-amber-950 bg-white text-right" />
+                </div>
+                <div class="text-[11px] text-amber-800 font-mono mt-1">Empaque (${empaqueActual} uds): $${c.pvpUsdEmpaque.toFixed(2)}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function construirTextoWhatsapp() {
+      const tasaBcv = parseFloat(tasaBcvInput.value) || 0;
+      const tasaRed = parseFloat(tasaRedInput.value) || 0;
+      const lineas = productos.map((p, i) => {
+        const c = calcularFila(p, tasaRed);
+        const emp = Math.max(1, Number(p.empaque) || 1);
+        const nom = (p.nombre || `Producto #${i + 1}`).trim();
+        const extraEmp = emp > 1 ? ` | Emp. ${emp}: Bs. ${c.pvpEmpaque.toFixed(2)} ($${c.pvpUsdEmpaque.toFixed(2)})` : '';
+        return `${i + 1}. *${nom}* — Bs. *${c.pvpNeto.toFixed(2)}* | *$${c.pvpUsd.toFixed(2)}*${extraEmp}`;
       });
-      const gen = calcularTotalesGenerales(tasaRed, tasaBcv, productos);
+
       return [
         `*LISTA DE PRECIOS - BODEGA*`,
-        `Tasa BCV: ${tasaBcv.toFixed(2)} | Tasa Red.: ${tasaRed.toFixed(2)}`,
-        ...lineas,
-        `Costo total prod.: Bs. ${gen.costoBs.toFixed(2)} ($${gen.costoUsd.toFixed(2)})`,
-        `Ganancia est. prod.: Bs. ${gen.gananciaBs.toFixed(2)} ($${gen.gananciaUsd.toFixed(2)})`
+        `Tasa BCV: *${tasaBcv.toFixed(2)}* | Tasa Red.: *${tasaRed.toFixed(2)}*`,
+        ``,
+        ...lineas
       ].join('\n');
     }
 
-    document.getElementById('btnCompartirWhatsapp').addEventListener('click', () => {
-      if (!productos.length) {
-        estadoMsg.textContent = 'No hay productos en la lista para compartir.';
-        return;
-      }
-      const txt = construirTextoWhatsapp();
-      respaldoWhatsapp.value = txt;
-      respaldoWhatsapp.classList.remove('hidden');
-      window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank', 'noopener,noreferrer');
-    });
-
     document.getElementById('btnCopiarWhatsapp').addEventListener('click', async () => {
       if (!productos.length) {
-        estadoMsg.textContent = 'No hay productos en la lista para copiar.';
+        estadoMsg.textContent = 'No hay productos para copiar.';
         return;
       }
-      const txt = construirTextoWhatsapp();
-      respaldoWhatsapp.value = txt;
+      const texto = construirTextoWhatsapp();
+      respaldoWhatsapp.value = texto;
       respaldoWhatsapp.classList.remove('hidden');
       try {
-        await navigator.clipboard.writeText(txt);
-        estadoMsg.textContent = 'Lista copiada al portapapeles.';
+        await navigator.clipboard.writeText(texto);
+        estadoMsg.textContent = 'Lista copiada al portapapeles lista para pegar en WhatsApp.';
       } catch (_) {
         respaldoWhatsapp.select();
-        document.execCommand('copy');
-        estadoMsg.textContent = 'Lista seleccionada y copiada.';
+        estadoMsg.textContent = 'Lista lista en el cuadro de texto para copiar manualmente.';
       }
     });
 
-    async function solicitarGeminiConReintento(url, bodyObj, signal) {
-      const maxIntentos = 3;
-      let ultimoError = 'Error al consultar Gemini.';
-      for (let intento = 1; intento <= maxIntentos; intento++) {
-        if (signal?.aborted) {
-          throw new DOMException('Cancelado por el usuario', 'AbortError');
-        }
-        const resp = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(bodyObj),
-          signal
-        });
-        if (resp.ok) {
-          return await resp.json();
-        }
-        let detalle = `HTTP ${resp.status}`;
-        try {
-          const errJson = await resp.json();
-          if (errJson?.error?.message) detalle = errJson.error.message;
-        } catch (_) {}
-        ultimoError = detalle;
-
-        const esTemporal = resp.status === 429 || resp.status === 500 || resp.status === 502 || resp.status === 503 || resp.status === 504 || /high demand|overloaded|try again|unavailable|quota/i.test(detalle);
-        if (esTemporal && intento < maxIntentos) {
-          const esperaMs = intento * 1500;
-          estadoMsg.textContent = `Servidor de IA ocupado (${detalle}). Reintentando en ${esperaMs / 1000}s (${intento}/${maxIntentos})...`;
-          await new Promise((resolve, reject) => {
-            const t = setTimeout(resolve, esperaMs);
-            signal?.addEventListener('abort', () => {
-              clearTimeout(t);
-              reject(new DOMException('Cancelado por el usuario', 'AbortError'));
-            }, { once: true });
-          });
-          continue;
-        }
-        throw new Error(detalle);
+    document.getElementById('btnCompartirWhatsapp').addEventListener('click', () => {
+      if (!productos.length) {
+        estadoMsg.textContent = 'No hay productos para compartir.';
+        return;
       }
-      throw new Error(ultimoError);
+      const texto = construirTextoWhatsapp();
+      respaldoWhatsapp.value = texto;
+      respaldoWhatsapp.classList.remove('hidden');
+      const url = `https://wa.me/?text=${encodeURIComponent(texto)}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+    });
+
+    function limpiarJsonIa(raw) {
+      let txt = String(raw || '').trim();
+      txt = txt.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+      const inicio = txt.indexOf('{');
+      const fin = txt.lastIndexOf('}');
+      if (inicio !== -1 && fin !== -1 && fin > inicio) {
+        txt = txt.slice(inicio, fin + 1);
+      }
+      return JSON.parse(txt);
     }
 
-    async function llamarGeminiFactura(facturaObj, apiKey, signal) {
-      const prompt = `Lee esta factura de compra y devuelve ÚNICAMENTE un JSON válido (sin markdown ni texto extra) con este formato exacto:
-{"items":[{"nombre":"string","cant":1,"costo":0,"iva":true,"ivaIncluido":false,"empaque":1,"margen":30}]}
-Reglas:
-- "nombre": nombre corto y claro del producto.
-- "cant": cantidad comprada (número >= 1).
-- "costo": monto total en bolívares de ese renglón en la factura (número >= 0).
-- "iva": true si el producto lleva IVA 16% y el monto indicado NO lo incluye; false si es exento o ya lo incluye.
-- "ivaIncluido": true solo si el monto indicado en la factura ya incluye IVA.
-- "empaque": unidades por paquete/bulto/caja si se indica (por defecto 1).
-- "margen": 25 para básicos (harina, arroz, azúcar, aceite, pasta, café), 40 para chucherías/refrescos/golosinas, o 30 en general.`;
+    async function llamarGeminiConFallback(claves, partes, signal) {
+      const modelos = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+      let ultimoError = '';
 
-      const modelos = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest'];
-      const payload = {
-        contents: [{
-          parts: [
-            { text: prompt },
-            { inline_data: { mime_type: facturaObj.mime || 'image/jpeg', data: facturaObj.base64 } }
-          ]
-        }],
-        generationConfig: { temperature: 0.1 }
-      };
+      for (const apiKey of claves) {
+        for (const modelo of modelos) {
+          if (signal.aborted) {
+            throw new DOMException('Cancelado', 'AbortError');
+          }
+          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${encodeURIComponent(apiKey)}`;
+          try {
+            const resp = await fetch(endpoint, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              signal,
+              body: JSON.stringify({
+                contents: [{ parts }],
+                generationConfig: { temperature: 0.1 }
+              })
+            });
 
-      let ultimoErr = null;
-      for (const modelo of modelos) {
-        if (signal?.aborted) {
-          throw new DOMException('Cancelado por el usuario', 'AbortError');
-        }
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        try {
-          const data = await solicitarGeminiConReintento(endpoint, payload, signal);
-          const rawText = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
-          const cleaned = rawText.replace(/```json|```/gi, '').trim();
-          const match = cleaned.match(/\{[\s\S]*\}/);
-          const parsed = JSON.parse(match ? match[0] : cleaned);
-          const items = Array.isArray(parsed.items) ? parsed.items : [];
-          return items.map(it => {
-            const cant = Math.max(1, Number(it.cant) || 1);
-            const empaque = Math.max(1, Number(it.empaque) || 1);
-            const ivaIncluido = Boolean(it.ivaIncluido);
-            return {
-              id: Date.now() + Math.random(),
-              nombre: String(it.nombre || 'Producto').trim(),
-              cant,
-              costo: Math.max(0, Number(it.costo) || 0),
-              iva: ivaIncluido ? false : (it.iva !== false),
-              ivaIncluido,
-              empaque,
-              margen: MARGENES.includes(Number(it.margen)) ? Number(it.margen) : 30,
-              stockActual: cant * empaque,
-              vendidoHoy: 0,
-              fecha: facturaObj.fecha || fechaHoyIso()
-            };
-          });
-        } catch (err) {
-          if (err?.name === 'AbortError') throw err;
-          ultimoErr = err;
-          if (/api key not valid|api_key_invalid|key invalid/i.test(err?.message || '')) {
-            throw err;
+            if (resp.ok) {
+              const data = await resp.json();
+              const texto = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+              if (texto) return texto;
+              ultimoError = `Respuesta vacía de ${modelo}`;
+              continue;
+            }
+
+            const errData = await resp.json().catch(() => ({}));
+            const msg = errData?.error?.message || `HTTP ${resp.status}`;
+            ultimoError = `${modelo}: ${msg}`;
+
+            if (resp.status === 429) {
+              continue;
+            }
+            if (resp.status === 400 || resp.status === 403 || resp.status === 404) {
+              break;
+            }
+          } catch (err) {
+            if (err.name === 'AbortError') throw err;
+            ultimoError = `${modelo}: ${err.message || 'Error de red'}`;
           }
         }
       }
-      throw ultimoErr || new Error('No se pudo leer la factura con ningún modelo Gemini.');
+
+      throw new Error(ultimoError || 'No se pudo consultar Gemini con ninguna clave/modelo.');
     }
+
+    btnCancelarIa.addEventListener('click', () => {
+      if (abortControllerIa) {
+        canceladoPorUsuario = true;
+        abortControllerIa.abort();
+      }
+    });
 
     document.getElementById('btnLeerIa').addEventListener('click', async () => {
       const claves = obtenerClavesGeminiDisponibles(apiKeyInput.value);
       if (!claves.length) {
-        estadoMsg.textContent = 'Pega primero tu clave API de Gemini arriba (o varias separadas por coma).';
+        estadoMsg.textContent = 'Pega primero tu clave API de Gemini arriba (puedes poner varias separadas por coma).';
         apiKeyInput.focus();
         return;
       }
-      apiKeyInput.value = claves.join(', ');
-      localStorage.setItem('bodega_gemini_key', claves.join(', '));
 
-      const pendientes = facturas
-        .map((f, idx) => ({ f, idx }))
-        .filter(({ f }) => !f.leida && f.base64);
-
-      if (!pendientes.length) {
-        estadoMsg.textContent = facturas.length
-          ? 'Todas las fotos cargadas ya fueron leídas. Agrega una foto nueva o captura otra factura.'
-          : 'Primero toma o sube al menos una foto de factura.';
+      const pendientes = facturas.filter(f => !f.leida);
+      const objetivo = pendientes.length ? pendientes : facturas;
+      if (!objetivo.length) {
+        estadoMsg.textContent = 'Primero toma o sube al menos una foto de factura.';
         return;
       }
 
+      const btnLeerIa = document.getElementById('btnLeerIa');
       abortControllerIa = new AbortController();
       canceladoPorUsuario = false;
+      btnLeerIa.disabled = true;
+      btnLeerIa.textContent = 'Leyendo...';
       btnCancelarIa.classList.remove('hidden');
 
       let totalAgregados = 0;
       let totalActualizados = 0;
       let totalMargenesConservados = 0;
-      let leidasOk = 0;
-      let errorMsg = '';
+      let facturasProcesadas = 0;
 
       try {
-        for (let k = 0; k < pendientes.length; k++) {
-          if (canceladoPorUsuario) break;
-          const { f, idx } = pendientes[k];
-          estadoMsg.textContent = `Leyendo factura ${k + 1} de ${pendientes.length} (${f.etiqueta || 'Factura'})...`;
-          let extraidos = null;
-          let ultimoErrorClave = null;
-
-          for (let cIdx = 0; cIdx < claves.length; cIdx++) {
-            const claveActual = claves[cIdx];
-            try {
-              extraidos = await llamarGeminiFactura(f, claveActual, abortControllerIa.signal);
-              break;
-            } catch (err) {
-              if (err?.name === 'AbortError') throw err;
-              ultimoErrorClave = err;
-              if (cIdx < claves.length - 1) {
-                estadoMsg.textContent = `Clave #${cIdx + 1} falló (${err.message}). Probando clave #${cIdx + 2}...`;
-              }
-            }
+        for (let i = 0; i < objetivo.length; i++) {
+          if (abortControllerIa.signal.aborted) {
+            throw new DOMException('Cancelado', 'AbortError');
           }
+          const fac = objetivo[i];
+          estadoMsg.textContent = `Leyendo factura ${i + 1} de ${objetivo.length} (${fac.etiqueta || 'Factura'})...`;
 
-          if (!extraidos) {
-            throw ultimoErrorClave || new Error('No se pudo procesar con ninguna clave.');
-          }
+          const prompt = `Analiza esta imagen de factura comercial en Venezuela.
+Devuelve SOLO un objeto JSON válido con esta estructura exacta:
+{
+  "fecha_factura": "YYYY-MM-DD",
+  "productos": [
+    {
+      "nombre": "string",
+      "cant": 1,
+      "costo": 0,
+      "iva": true,
+      "ivaIncluido": false,
+      "empaque": 1,
+      "margen": 30
+    }
+  ]
+}
+Reglas:
+- Si la factura muestra una fecha válida, ponla en formato YYYY-MM-DD en "fecha_factura"; si no se ve fecha, usa "${fechaHoyIso()}".
+- "costo" es el monto total de esa línea o producto en bolívares (sin comas).
+- Si el producto es víveres básicos (harina, arroz, azúcar, aceite, pasta, café, leche, sal), margen 25; si es chuchería/refresco/golosina, margen 40; si no, 30.
+- Si el precio ya incluye IVA o es exento, ajusta "iva" e "ivaIncluido" según corresponda.`;
 
-          f.leida = true;
-          leidasOk += 1;
-          const resIntegracion = integrarProductosSinDuplicar(extraidos);
+          const partes = [
+            { text: prompt },
+            { inlineData: { mimeType: fac.mime || 'image/jpeg', data: fac.base64 } }
+          ];
+
+          const textoRespuesta = await llamarGeminiConFallback(claves, partes, abortControllerIa.signal);
+          const parsed = limpiarJsonIa(textoRespuesta);
+          const fechaFac = /^\d{4}-\d{2}-\d{2}$/.test(String(parsed?.fecha_factura || '').trim())
+            ? String(parsed.fecha_factura).trim()
+            : (fac.fecha || fechaHoyIso());
+          fac.fecha = fechaFac;
+
+          const extraidos = Array.isArray(parsed?.productos) ? parsed.productos : [];
+          const normalizados = extraidos.map(item => {
+            const cant = Math.max(1, Number(item.cant) || 1);
+            const costo = Number(item.costo) || 0;
+            const empaque = Math.max(1, Number(item.empaque) || 1);
+            const margen = MARGENES.includes(Number(item.margen)) ? Number(item.margen) : 30;
+            const ivaIncluido = Boolean(item.ivaIncluido);
+            const iva = ivaIncluido ? false : (item.iva !== false);
+            return {
+              id: Date.now() + Math.random(),
+              nombre: String(item.nombre || '').trim(),
+              cant,
+              costo,
+              iva,
+              ivaIncluido,
+              empaque,
+              margen,
+              margenPersonalizado: false,
+              pvpNetoManual: null,
+              pvpUsdManual: null,
+              stockActual: cant * empaque,
+              vendidoHoy: 0,
+              fecha: fechaFac
+            };
+          }).filter(x => x.nombre || x.costo > 0);
+
+          const resIntegracion = integrarProductosSinDuplicar(normalizados);
           totalAgregados += resIntegracion.agregados;
           totalActualizados += resIntegracion.actualizados;
           totalMargenesConservados += resIntegracion.margenesConservados;
-          registrarFacturaEnHistorial(f, resIntegracion.tocadosEnEstaCarga);
-          renderPreview();
+          fac.leida = true;
+          facturasProcesadas += 1;
+
+          registrarFacturaEnHistorial(fac, resIntegracion.tocadosEnEstaCarga);
+          guardarEstado(true);
+          render();
+          renderInventario();
+          renderPreviews();
+          renderHistorial();
         }
+
+        const margenesTxt = totalMargenesConservados > 0 ? ` · ${totalMargenesConservados} margen(es) guardado(s) conservado(s)` : '';
+        estadoMsg.textContent = `Listo: ${facturasProcesadas} factura(s) leída(s) · ${totalAgregados} nuevo(s) y ${totalActualizados} actualizado(s) sin duplicar${margenesTxt}.`;
       } catch (err) {
-        if (err?.name === 'AbortError' || canceladoPorUsuario) {
-          errorMsg = 'Lectura cancelada.';
+        if (err.name === 'AbortError' && canceladoPorUsuario) {
+          estadoMsg.textContent = 'Lectura con IA cancelada.';
         } else {
-          errorMsg = err.message || 'Error al leer con IA.';
+          estadoMsg.textContent = `No se pudo leer con IA: ${err.message}`;
         }
       } finally {
+        btnLeerIa.disabled = false;
+        btnLeerIa.textContent = 'Leer con IA';
         btnCancelarIa.classList.add('hidden');
         abortControllerIa = null;
-      }
-
-      guardarEstado(true);
-      render();
-      renderInventario();
-      renderHistorial();
-
-      if (errorMsg && !leidasOk) {
-        estadoMsg.textContent = `Error al leer con IA: ${errorMsg}`;
-      } else if (errorMsg && leidasOk > 0) {
-        estadoMsg.textContent = `Se leyeron ${leidasOk} factura(s) (${totalAgregados} nuevos, ${totalActualizados} actualizados, ${totalMargenesConservados} márgenes conservados), pero ocurrió un aviso: ${errorMsg}`;
-      } else {
-        estadoMsg.textContent = `Listo: ${leidasOk} factura(s) leída(s) · ${totalAgregados} nuevo(s), ${totalActualizados} actualizado(s), ${totalMargenesConservados} margen(es) conservado(s).`;
+        canceladoPorUsuario = false;
       }
     });
 
@@ -4985,64 +5190,42 @@ Reglas:
     const pvpCuentaTotalUsd = document.getElementById('pvpCuentaTotalUsd');
 
     let categoriaPvpActiva = 'Todos';
-    let busquedaPvpActiva = '';
-    let cuentaPvpItems = [];
+    let filtroPvpTexto = '';
+    let cuentaPvp = [];
 
     function detectarCategoriaPvp(nombreProd) {
-      const t = String(nombreProd || '').toLowerCase();
-      if (/\b(helado|helados|paleta|paletas|tina|barquilla|chupi)\b/.test(t)) return 'Helados';
-      if (/\b(refresco|refrescos|cola|pepsi|frescolita|chinotto|malta|jugo|agua|té|te\b)\b/.test(t)) return 'Refrescos';
-      if (/\b(cloro|desinfectante|suavizante|lavaplatos|lava\s*platos|jab[oó]n\s*l[ií]quido|limpiador|liga\s*(de\s*)?freno|ligas\s*(de\s*)?freno|aceite\s*(de\s*)?(motor|caja|carro|20w50|15w40|hidr[aá]ulico))\b/.test(t)) return 'Limpieza Líquidos';
-      if (/\b(jab[oó]n|detergente|esponja|cepillo|escoba|coleto|paño|bolsa|fósforo|vel[aó]n|toalla|papel)\b/.test(t)) return 'Limpieza No líquidos';
-      if (/\b(chucher[ií]a|chucher[ií]as|galleta|galletas|pepito|dorito|caramelo|chocolate|chicle|chupeta|snack|mani|man[ií]|torta|catalinas|catalina|pudin|pud[ií]n|ponqu[eé])\b/.test(t)) return 'Chucherías';
+      const t = ` ${String(nombreProd || '').toLowerCase()} `;
+      if (/\b(helado|helados|paleta|paletas|tina\s*de\s*helado|barquilla|chupi)\b/.test(t)) {
+        return 'Helados';
+      }
+      if (/\b(refresco|refrescos|cola|pepsi|frescolita|chinotto|malta|jugo|agua|té|te)\b/.test(t)) {
+        return 'Refrescos';
+      }
+      if (/\b(lavaplatos|lava\s*platos|jab[oó]n\s*l[ií]quido|cloro|desinfectante|suavizante|limpiador|desengrasante)\b/.test(t)) {
+        return 'Limpieza Líquidos';
+      }
+      if (/\b(jab[oó]n\s*panela|panela|jab[oó]n\s*(en\s*)?polvo|detergente|esponja|cepillo|escoba|coleto|bolsa|papel\s*higi[eé]nico|servilleta)\b/.test(t)) {
+        return 'Limpieza No líquidos';
+      }
+      if (/\b(galleta|galletas|chucher[ií]a|chucher[ií]as|chocolate|chocolates|caramelo|caramelos|pepito|pepitos|dorito|doritos|chizito|chizitos|snack|snacks|chicle|chicles|gomita|gomitas|torta|ponqu[eé]|catalinas|catalina|pan)\b/.test(t)) {
+        return 'Chucherías';
+      }
       return 'Víveres';
     }
 
-    function renderCatalogoPvp() {
-      const tasaRed = parseFloat(tasaRedInput.value) || 0;
+    function obtenerPrecioRedondeadoPvp(prod, tasaRed) {
+      const c = calcularFila(prod, tasaRed);
       const tasaBcv = Math.max(0.01, parseFloat(tasaBcvInput.value) || 1);
+      const precioBsRed = (c.pvpUsd * tasaRed) > 0 ? (c.pvpUsd * tasaRed) : c.pvpNeto;
+      const precioUsd = precioBsRed / Math.max(0.01, tasaRed || tasaBcv);
+      return {
+        pvpBsRed: Number(precioBsRed.toFixed(2)),
+        pvpUsd: Number(precioUsd.toFixed(2))
+      };
+    }
 
-      const filtrados = productos
-        .map((p, idx) => ({ p, idx, cat: detectarCategoriaPvp(p.nombre) }))
-        .filter(({ p, cat }) => {
-          const matchCat = categoriaPvpActiva === 'Todos' || cat === categoriaPvpActiva;
-          const matchTxt = !busquedaPvpActiva || String(p.nombre || '').toLowerCase().includes(busquedaPvpActiva);
-          return matchCat && matchTxt;
-        });
-
-      if (!filtrados.length) {
-        pvpCardsGrid.innerHTML = `<div class="col-span-full bg-white rounded-xl p-4 border border-emerald-200 text-xs text-slate-500 text-center">No hay productos en esta categoría o búsqueda.</div>`;
-      } else {
-        pvpCardsGrid.innerHTML = filtrados.map(({ p, idx, cat }) => {
-          const c = calcularFila(p, tasaRed);
-          const pvpBsRed = c.pvpNeto;
-          const pvpUsd = c.pvpUsd;
-          const stock = obtenerStockActualProducto(p);
-          return `
-            <div class="bg-white rounded-xl p-3 border border-emerald-200 flex flex-col justify-between gap-2 shadow-sm">
-              <div>
-                <div class="flex items-start justify-between gap-2">
-                  <span class="font-bold text-sm text-slate-900 leading-snug">${escaparHtml(p.nombre || `Producto #${idx + 1}`)}</span>
-                  <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[10px] font-bold shrink-0">${escaparHtml(cat)}</span>
-                </div>
-                <div class="text-[11px] text-slate-500 mt-0.5">Stock: <span class="font-mono font-semibold text-slate-700">${stock}</span></div>
-              </div>
-
-              <div class="flex items-end justify-between gap-2 pt-1.5 border-t border-slate-100">
-                <div>
-                  <div class="font-mono font-bold text-base text-sky-900">Bs. ${pvpBsRed.toFixed(2)}</div>
-                  <div class="font-mono text-xs font-bold text-emerald-700">$${pvpUsd.toFixed(2)}</div>
-                </div>
-                <button type="button" onclick="sumarProductoCuentaPvp(${idx})" class="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold shrink-0">
-                  + Sumar
-                </button>
-              </div>
-            </div>
-          `;
-        }).join('');
-      }
-
-      if (!cuentaPvpItems.length) {
+    function renderPvpCuenta() {
+      if (!cuentaPvp.length) {
         pvpCuentaLista.innerHTML = `<div class="text-slate-400">Sin artículos sumados aún.</div>`;
         pvpCuentaTotalBs.textContent = 'Bs. 0.00';
         pvpCuentaTotalUsd.textContent = '$0.00';
@@ -5050,72 +5233,130 @@ Reglas:
       }
 
       let totalBs = 0;
-      pvpCuentaLista.innerHTML = cuentaPvpItems.map((item, k) => {
-        const p = productos[item.prodIdx];
-        const unitBs = p ? calcularFila(p, tasaRed).pvpNeto : (item.precioBsUnit || 0);
-        const subBs = unitBs * item.cant;
+      let totalUsd = 0;
+
+      pvpCuentaLista.innerHTML = cuentaPvp.map(item => {
+        const subBs = item.pvpBsRed * item.cant;
+        const subUsd = item.pvpUsd * item.cant;
         totalBs += subBs;
+        totalUsd += subUsd;
         return `
-          <div class="flex items-center justify-between gap-1.5 bg-slate-50 rounded-lg px-2 py-1.5 border border-slate-200">
+          <div class="flex items-center justify-between gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5">
             <div class="min-w-0 flex-1">
               <div class="font-semibold text-slate-900 truncate">${escaparHtml(item.nombre)}</div>
-              <div class="font-mono text-[11px] text-slate-600">Bs. ${subBs.toFixed(2)} ($${(subBs / tasaBcv).toFixed(2)})</div>
+              <div class="font-mono text-[11px] text-slate-600">Bs. ${subBs.toFixed(2)} · $${subUsd.toFixed(2)}</div>
             </div>
             <div class="flex items-center gap-1 shrink-0">
-              <button type="button" onclick="ajustarCantCuentaPvp(${k}, -1)" title="Restar 1" class="w-6 h-6 rounded bg-rose-100 text-rose-800 font-bold text-xs flex items-center justify-center">-</button>
-              <span class="font-mono font-bold text-xs px-1">${item.cant}</span>
-              <button type="button" onclick="ajustarCantCuentaPvp(${k}, 1)" title="Sumar 1" class="w-6 h-6 rounded bg-emerald-100 text-emerald-900 font-bold text-xs flex items-center justify-center">+</button>
-              <button type="button" onclick="quitarItemCuentaPvp(${k})" title="Quitar artículo" class="w-6 h-6 rounded bg-slate-200 text-rose-700 font-bold text-xs flex items-center justify-center">×</button>
+              <button type="button" onclick="ajustarCantPvp('${item.key}', -1)" title="Restar 1" class="w-6 h-6 rounded bg-amber-100 text-amber-900 font-bold text-xs">-</button>
+              <span class="font-mono font-bold text-xs px-1">${item.cant}×</span>
+              <button type="button" onclick="ajustarCantPvp('${item.key}', 1)" title="Sumar 1" class="w-6 h-6 rounded bg-emerald-100 text-emerald-900 font-bold text-xs">+</button>
+              <button type="button" onclick="quitarItemPvp('${item.key}')" title="Quitar" class="w-6 h-6 rounded bg-rose-100 text-rose-700 font-bold text-xs">×</button>
             </div>
           </div>
         `;
       }).join('');
 
       pvpCuentaTotalBs.textContent = `Bs. ${totalBs.toFixed(2)}`;
-      pvpCuentaTotalUsd.textContent = `$${(totalBs / tasaBcv).toFixed(2)}`;
+      pvpCuentaTotalUsd.textContent = `$${totalUsd.toFixed(2)}`;
     }
 
-    window.sumarProductoCuentaPvp = (prodIdx) => {
-      const p = productos[prodIdx];
+    window.sumarProductoPvp = (idx) => {
+      const p = productos[idx];
       if (!p) return;
       const tasaRed = parseFloat(tasaRedInput.value) || 0;
-      const pvpBs = calcularFila(p, tasaRed).pvpNeto;
-      const existente = cuentaPvpItems.find(x => x.prodIdx === prodIdx);
+      const precios = obtenerPrecioRedondeadoPvp(p, tasaRed);
+      const nombre = (p.nombre || `Producto #${idx + 1}`).trim();
+      const key = normalizarClaveProducto(nombre) || String(idx);
+
+      const existente = cuentaPvp.find(x => x.key === key);
       if (existente) {
         existente.cant += 1;
-        existente.precioBsUnit = pvpBs;
+        existente.pvpBsRed = precios.pvpBsRed;
+        existente.pvpUsd = precios.pvpUsd;
       } else {
-        cuentaPvpItems.push({
-          prodIdx,
-          nombre: p.nombre || `Producto #${prodIdx + 1}`,
+        cuentaPvp.push({
+          key,
+          nombre,
           cant: 1,
-          precioBsUnit: pvpBs
+          pvpBsRed: precios.pvpBsRed,
+          pvpUsd: precios.pvpUsd
         });
       }
-      renderCatalogoPvp();
+      renderPvpCuenta();
     };
 
-    window.ajustarCantCuentaPvp = (k, delta) => {
-      const item = cuentaPvpItems[k];
+    window.ajustarCantPvp = (key, delta) => {
+      const item = cuentaPvp.find(x => x.key === key);
       if (!item) return;
-      const nuevaCant = (Number(item.cant) || 0) + delta;
-      if (nuevaCant <= 0) {
-        cuentaPvpItems.splice(k, 1);
-      } else {
-        item.cant = nuevaCant;
+      item.cant += delta;
+      if (item.cant <= 0) {
+        cuentaPvp = cuentaPvp.filter(x => x.key !== key);
       }
-      renderCatalogoPvp();
+      renderPvpCuenta();
     };
 
-    window.quitarItemCuentaPvp = (k) => {
-      cuentaPvpItems.splice(k, 1);
-      renderCatalogoPvp();
+    window.quitarItemPvp = (key) => {
+      cuentaPvp = cuentaPvp.filter(x => x.key !== key);
+      renderPvpCuenta();
     };
 
     document.getElementById('btnVaciarCuentaPvp').addEventListener('click', () => {
-      cuentaPvpItems = [];
-      renderCatalogoPvp();
+      cuentaPvp = [];
+      renderPvpCuenta();
     });
+
+    function renderCatalogoPvp() {
+      const tasaRed = parseFloat(tasaRedInput.value) || 0;
+
+      if (!productos.length) {
+        pvpCardsGrid.innerHTML = `<div class="col-span-full bg-white rounded-xl p-4 border border-emerald-200 text-xs text-slate-500">No hay productos cargados todavía.</div>`;
+        renderPvpCuenta();
+        return;
+      }
+
+      const filtrados = productos
+        .map((p, idx) => ({
+          p,
+          idx,
+          cat: detectarCategoriaPvp(p.nombre || '')
+        }))
+        .filter(({ p, cat }) => {
+          const pasaCat = categoriaPvpActiva === 'Todos' || cat === categoriaPvpActiva;
+          const pasaTxt = !filtroPvpTexto || String(p.nombre || '').toLowerCase().includes(filtroPvpTexto);
+          return pasaCat && pasaTxt;
+        });
+
+      if (!filtrados.length) {
+        pvpCardsGrid.innerHTML = `<div class="col-span-full bg-white rounded-xl p-4 border border-emerald-200 text-xs text-slate-500">No hay productos en "${escaparHtml(categoriaPvpActiva)}"${filtroPvpTexto ? ` con "${escaparHtml(filtroPvpTexto)}"` : ''}.</div>`;
+        renderPvpCuenta();
+        return;
+      }
+
+      pvpCardsGrid.innerHTML = filtrados.map(({ p, idx, cat }) => {
+        const precios = obtenerPrecioRedondeadoPvp(p, tasaRed);
+        const emp = Math.max(1, Number(p.empaque) || 1);
+        const notaEmp = emp > 1
+          ? `<div class="text-[11px] text-slate-500 font-mono">Empaque (${emp} uds): Bs. ${(precios.pvpBsRed * emp).toFixed(2)} · $${(precios.pvpUsd * emp).toFixed(2)}</div>`
+          : '';
+
+        return `
+          <button type="button" onclick="sumarProductoPvp(${idx})" class="text-left bg-white hover:bg-emerald-50/70 active:scale-[0.99] rounded-xl p-3 border border-emerald-200 shadow-sm transition space-y-1.5">
+            <div class="flex items-start justify-between gap-2">
+              <span class="font-bold text-sm text-slate-900 leading-snug">${escaparHtml(p.nombre || `Producto #${idx + 1}`)}</span>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[10px] font-bold shrink-0">${escaparHtml(cat)}</span>
+            </div>
+            <div class="flex items-baseline justify-between gap-2 pt-0.5">
+              <span class="font-mono font-bold text-base text-emerald-950">Bs. ${precios.pvpBsRed.toFixed(2)}</span>
+              <span class="font-mono font-bold text-sm text-amber-800">$${precios.pvpUsd.toFixed(2)}</span>
+            </div>
+            ${notaEmp}
+            <div class="text-[11px] font-semibold text-emerald-700 pt-0.5">+ Toca para sumar a la cuenta</div>
+          </button>
+        `;
+      }).join('');
+
+      renderPvpCuenta();
+    }
 
     document.getElementById('btnToggleCatalogoPvp').addEventListener('click', () => {
       catalogoPvpBox.classList.toggle('hidden');
@@ -5124,17 +5365,19 @@ Reglas:
         pvpBuscarInput.focus();
       }
     });
+
     document.getElementById('btnCerrarCatalogoPvp').addEventListener('click', () => {
       catalogoPvpBox.classList.add('hidden');
     });
 
     pvpBuscarInput.addEventListener('input', () => {
-      busquedaPvpActiva = pvpBuscarInput.value.trim().toLowerCase();
+      filtroPvpTexto = pvpBuscarInput.value.trim().toLowerCase();
       renderCatalogoPvp();
     });
+
     document.getElementById('btnLimpiarLupaPvp').addEventListener('click', () => {
       pvpBuscarInput.value = '';
-      busquedaPvpActiva = '';
+      filtroPvpTexto = '';
       renderCatalogoPvp();
       pvpBuscarInput.focus();
     });
@@ -5143,144 +5386,150 @@ Reglas:
       btn.addEventListener('click', () => {
         categoriaPvpActiva = btn.getAttribute('data-cat-pvp') || 'Todos';
         document.querySelectorAll('.cat-pvp-btn').forEach(b => {
-          const activa = b.getAttribute('data-cat-pvp') === categoriaPvpActiva;
+          const activa = b === btn;
           b.className = `cat-pvp-btn px-2.5 py-1 rounded-full text-xs font-bold ${activa ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-700'}`;
         });
         renderCatalogoPvp();
       });
     });
-    /* ---------- FIN VISTA RÁPIDA PVP ---------- */
 
     /* ---------- CORRECTOR RÁPIDO DE INICIALES (Y / W / A) Y NOMBRES ---------- */
     const inicialesBox = document.getElementById('inicialesBox');
     const initBuscarInput = document.getElementById('initBuscarInput');
     const initListaProductos = document.getElementById('initListaProductos');
-    let filtroInicialActual = 'ALL';
-    let busquedaInicialActual = '';
+    let filtroInitTexto = '';
+    let filtroInitLetra = 'ALL';
 
-    function renderCorrectorIniciales() {
-      const filtrados = productos
-        .map((p, idx) => ({ p, idx, inicial: obtenerResponsableProducto(p) }))
-        .filter(({ p, inicial }) => {
-          const matchFiltro =
-            filtroInicialActual === 'ALL' ||
-            (filtroInicialActual === 'YWA' && ['Y', 'W', 'A'].includes(inicial)) ||
-            inicial === filtroInicialActual;
-          const matchBusq =
-            !busquedaInicialActual ||
-            String(p.nombre || '').toLowerCase().includes(busquedaInicialActual);
-          return matchFiltro && matchBusq;
+    window.asignarInicialProducto = (idx, letra) => {
+      const p = productos[idx];
+      if (!p || !['Y', 'W', 'A'].includes(letra)) return;
+      p.responsable = letra;
+      p.forzadoAndres = (letra === 'A');
+      guardarEstado(false);
+      renderIniciales();
+      renderInventario();
+      renderResultadosLupaFaltante();
+      renderResultadosLupaCuaderno();
+      actualizarResumenGeneral();
+      estadoMsg.textContent = `Inicial actualizada a "${letra}" para "${p.nombre || `Producto #${idx + 1}`}".`;
+    };
+
+    window.renombrarProductoDesdeCorrector = (idx, nuevoNombre) => {
+      const p = productos[idx];
+      if (!p) return;
+      p.nombre = String(nuevoNombre || '').trim();
+      if (!p.responsable) {
+        p.responsable = detectarPersonaPorProducto(p.nombre);
+      }
+      guardarEstado(false);
+      render();
+      renderInventario();
+      renderResultadosLupaFaltante();
+      renderResultadosLupaCuaderno();
+      actualizarResumenGeneral();
+    };
+
+    function renderIniciales() {
+      if (!productos.length) {
+        initListaProductos.innerHTML = `<div class="bg-white rounded-xl p-3 border border-purple-200 text-xs text-slate-500">No hay productos en el catálogo.</div>`;
+        return;
+      }
+
+      const lista = productos
+        .map((p, idx) => ({
+          p,
+          idx,
+          letraActual: obtenerResponsableProducto(p)
+        }))
+        .filter(({ p, letraActual }) => {
+          const pasaTxt = !filtroInitTexto || String(p.nombre || '').toLowerCase().includes(filtroInitTexto);
+          if (!pasaTxt) return false;
+          if (filtroInitLetra === 'ALL') return true;
+          if (filtroInitLetra === 'YWA') return ['Y', 'W', 'A'].includes(letraActual);
+          return letraActual === filtroInitLetra;
         });
 
-      if (!filtrados.length) {
+      if (!lista.length) {
         initListaProductos.innerHTML = `<div class="bg-white rounded-xl p-3 border border-purple-200 text-xs text-slate-500">No hay productos que coincidan con este filtro.</div>`;
         return;
       }
 
-      initListaProductos.innerHTML = filtrados.map(({ p, idx, inicial }) => {
-        const badgeColor =
-          inicial === 'W'
-            ? 'bg-amber-100 text-amber-950 border-amber-300'
-            : inicial === 'Y'
-              ? 'bg-sky-100 text-sky-950 border-sky-300'
-              : 'bg-purple-100 text-purple-950 border-purple-300';
+      initListaProductos.innerHTML = lista.map(({ p, idx, letraActual }) => {
+        const badgeColor = letraActual === 'W'
+          ? 'bg-amber-100 text-amber-950 border-amber-300'
+          : letraActual === 'Y'
+            ? 'bg-sky-100 text-sky-950 border-sky-300'
+            : 'bg-purple-100 text-purple-950 border-purple-300';
 
         return `
-          <div class="bg-white rounded-xl p-2.5 border border-purple-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+          <div class="bg-white rounded-xl p-2.5 border border-purple-200 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div class="flex items-center gap-2 min-w-0 flex-1">
-              <span class="w-7 h-7 rounded-lg border font-mono font-bold text-xs flex items-center justify-center shrink-0 ${badgeColor}">${inicial}</span>
-              <input type="text" value="${escaparHtml(p.nombre || '')}" placeholder="Nombre del producto"
-                onchange="renombrarProductoInicial(${idx}, this.value)"
-                class="flex-1 border rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-900 bg-slate-50 focus:bg-white" />
+              <span class="px-2 py-0.5 rounded border font-mono font-bold text-xs shrink-0 ${badgeColor}">${letraActual}</span>
+              <input type="text" value="${escaparHtml(p.nombre || '')}" onchange="renombrarProductoDesdeCorrector(${idx}, this.value); renderIniciales();"
+                class="flex-1 min-w-[140px] border rounded-lg px-2 py-1 text-xs font-semibold bg-slate-50 focus:bg-white" />
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" onclick="asignarInicialProducto(${idx}, 'Y')" class="px-2.5 py-1 rounded-lg font-mono font-bold text-xs ${inicial === 'Y' ? 'bg-sky-700 text-white' : 'bg-sky-50 text-sky-900 border border-sky-200'}">Y</button>
-              <button type="button" onclick="asignarInicialProducto(${idx}, 'W')" class="px-2.5 py-1 rounded-lg font-mono font-bold text-xs ${inicial === 'W' ? 'bg-amber-700 text-white' : 'bg-amber-50 text-amber-900 border border-amber-200'}">W</button>
-              <button type="button" onclick="asignarInicialProducto(${idx}, 'A')" class="px-2.5 py-1 rounded-lg font-mono font-bold text-xs ${inicial === 'A' ? 'bg-purple-700 text-white' : 'bg-purple-50 text-purple-900 border border-purple-200'}">A</button>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="asignarInicialProducto(${idx}, 'Y')" class="px-2.5 py-1 rounded-lg font-mono font-bold text-xs ${letraActual === 'Y' ? 'bg-sky-700 text-white' : 'bg-sky-50 text-sky-900 border border-sky-200'}">Y</button>
+              <button type="button" onclick="asignarInicialProducto(${idx}, 'W')" class="px-2.5 py-1 rounded-lg font-mono font-bold text-xs ${letraActual === 'W' ? 'bg-amber-600 text-white' : 'bg-amber-50 text-amber-900 border border-amber-200'}">W</button>
+              <button type="button" onclick="asignarInicialProducto(${idx}, 'A')" class="px-2.5 py-1 rounded-lg font-mono font-bold text-xs ${letraActual === 'A' ? 'bg-purple-700 text-white' : 'bg-purple-50 text-purple-900 border border-purple-200'}">A</button>
             </div>
           </div>
         `;
       }).join('');
     }
 
-    window.asignarInicialProducto = (idx, letra) => {
-      const p = productos[idx];
-      if (!p || !['Y', 'W', 'A'].includes(letra)) return;
-      p.responsable = letra;
-      p.forzadoAndres = letra === 'A';
-      guardarEstado(false);
-      renderCorrectorIniciales();
-      renderInventario();
-      renderResultadosLupaCuaderno();
-      renderCuadernoDia();
-      actualizarResumenGeneral();
-      estadoMsg.textContent = `Inicial actualizada a "${letra}" para "${p.nombre || `Producto #${idx + 1}`}".`;
-    };
-
-    window.renombrarProductoInicial = (idx, nuevoNombre) => {
-      const p = productos[idx];
-      if (!p) return;
-      const limpio = String(nuevoNombre || '').trim();
-      if (!limpio) return;
-      p.nombre = limpio;
-      guardarEstado(false);
-      render();
-      renderCorrectorIniciales();
-      renderInventario();
-      renderResultadosLupaCuaderno();
-      estadoMsg.textContent = `Nombre actualizado a "${limpio}".`;
-    };
-
     document.getElementById('btnToggleIniciales').addEventListener('click', () => {
       inicialesBox.classList.toggle('hidden');
-      renderCorrectorIniciales();
+      renderIniciales();
       if (!inicialesBox.classList.contains('hidden')) {
         initBuscarInput.focus();
       }
     });
+
     document.getElementById('btnCerrarIniciales').addEventListener('click', () => {
       inicialesBox.classList.add('hidden');
     });
 
     initBuscarInput.addEventListener('input', () => {
-      busquedaInicialActual = initBuscarInput.value.trim().toLowerCase();
-      renderCorrectorIniciales();
+      filtroInitTexto = initBuscarInput.value.trim().toLowerCase();
+      renderIniciales();
     });
+
     document.getElementById('btnLimpiarLupaInit').addEventListener('click', () => {
       initBuscarInput.value = '';
-      busquedaInicialActual = '';
-      renderCorrectorIniciales();
+      filtroInitTexto = '';
+      renderIniciales();
       initBuscarInput.focus();
     });
 
     document.querySelectorAll('.init-filtro-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        filtroInicialActual = btn.getAttribute('data-init-filtro') || 'ALL';
+        filtroInitLetra = btn.getAttribute('data-init-filtro') || 'ALL';
         document.querySelectorAll('.init-filtro-btn').forEach(b => {
-          const activa = b.getAttribute('data-init-filtro') === filtroInicialActual;
+          const activa = b === btn;
           b.className = `init-filtro-btn px-2.5 py-1 rounded-full text-xs font-bold ${activa ? 'bg-purple-700 text-white' : 'bg-slate-100 text-slate-700'}`;
         });
-        renderCorrectorIniciales();
+        renderIniciales();
       });
     });
-    /* ---------- FIN CORRECTOR RÁPIDO DE INICIALES ---------- */
 
     cargarEstado();
-    renderPreview();
+    renderPreviews();
     render();
     renderInventario();
     renderResultadosLupaFaltante();
     renderConsumoDia();
     renderResultadosLupaConsumo();
     actualizarVistaPreviaConsumo();
-    actualizarSelectorProductosDeuda();
+    renderHistorial();
     renderDeudas();
     actualizarVisibilidadPanelesPagoCuaderno();
+    actualizarBannerDeudaClienteCuaderno();
     renderResultadosLupaCuaderno();
     renderCuadernoDraft();
     renderCuadernoDia();
     renderCatalogoPvp();
-    renderCorrectorIniciales();
+    renderIniciales();
     intentarRestaurarSesionAlCargar();
   </script>
 </body>
