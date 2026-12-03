@@ -431,15 +431,40 @@
             </div>
           </div>
 
-          <!-- Panel de Pago Mixto / Dividido -->
+          <!-- Panel de Pago en Efectivo (Dólares a Tasa Redondeada + Bolívares) -->
+          <div id="cuadernoEfectivoBox" class="bg-emerald-50/90 border border-emerald-300 rounded-xl p-2.5 space-y-2 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-bold text-emerald-950 uppercase">Detalle Pago en Efectivo (Bs. y $ a Tasa Redondeada)</span>
+              <span id="efectivoTasaAplicadaLbl" class="font-mono text-[11px] font-semibold text-emerald-800">Tasa recepción: Bs. 0.00/$</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] text-emerald-900 mb-0.5 font-semibold">Abonado en Dólares ($ Efectivo)</label>
+                <input id="efectivoSoloUsd" type="number" step="0.01" min="0" placeholder="0.00" class="w-full border border-emerald-300 rounded-lg px-2 py-1 font-mono bg-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-700 mb-0.5 font-semibold">Equivalente / Abonado en Bolívares (Bs.)</label>
+                <input id="efectivoSoloBs" type="number" step="0.01" min="0" placeholder="0.00" class="w-full border rounded-lg px-2 py-1 font-mono bg-white" />
+              </div>
+            </div>
+            <div id="cuadernoEfectivoResumen" class="font-mono text-[11px] text-emerald-950 bg-white rounded-lg px-2.5 py-1.5 border border-emerald-200">
+              Total cuenta: Bs. 0.00 · Abono en efectivo: Bs. 0.00
+            </div>
+          </div>
+
+          <!-- Panel de Pago Mixto / Dividido (4 opciones con Efectivo en $ y Bs.) -->
           <div id="cuadernoPagoMixtoBox" class="hidden bg-amber-50/90 border border-amber-300 rounded-xl p-2.5 space-y-2 text-xs">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="font-bold text-amber-950 uppercase">Dividir Pago Entre Métodos (Bs.)</span>
+              <span class="font-bold text-amber-950 uppercase">Dividir Pago Entre Métodos ($ a Tasa Redondeada y Bs.)</span>
               <button id="btnRepartirRestoMixto" type="button" class="px-2 py-1 bg-amber-700 text-white rounded-lg text-[11px] font-semibold">
                 Autocompletar resto al último usado
               </button>
             </div>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              <div>
+                <label class="block text-[11px] text-emerald-900 mb-0.5 font-semibold">Efectivo ($ Red.)</label>
+                <input id="mixtoEfectivoUsd" type="number" step="0.01" min="0" placeholder="0.00" class="w-full border border-emerald-300 rounded-lg px-2 py-1 font-mono bg-white" />
+              </div>
               <div>
                 <label class="block text-[11px] text-slate-700 mb-0.5 font-semibold">Efectivo (Bs.)</label>
                 <input id="mixtoEfectivoBs" type="number" step="0.01" min="0" placeholder="0.00" class="w-full border rounded-lg px-2 py-1 font-mono bg-white" />
@@ -517,9 +542,9 @@
 
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
           <div class="bg-white rounded-xl p-2.5 border border-emerald-200">
-            <div class="text-slate-500 font-semibold">Efectivo</div>
+            <div class="text-slate-500 font-semibold">Efectivo (Bs. / $ Recib.)</div>
             <div id="diaPagoEfectivoBs" class="font-mono font-bold text-sm text-slate-900">Bs. 0.00</div>
-            <div id="diaPagoEfectivoUsd" class="font-mono text-[11px] text-slate-600">$0.00</div>
+            <div id="diaPagoEfectivoUsd" class="font-mono text-[11px] text-emerald-800 font-semibold">$0.00</div>
           </div>
           <div class="bg-white rounded-xl p-2.5 border border-blue-200">
             <div class="text-blue-800 font-semibold">Punto</div>
@@ -1180,7 +1205,13 @@
     const cuadernoClienteInput = document.getElementById('cuadernoClienteInput');
     const cuadernoPagoSelect = document.getElementById('cuadernoPagoSelect');
     const cuadernoCantInput = document.getElementById('cuadernoCantInput');
+    const cuadernoEfectivoBox = document.getElementById('cuadernoEfectivoBox');
+    const efectivoTasaAplicadaLbl = document.getElementById('efectivoTasaAplicadaLbl');
+    const efectivoSoloUsd = document.getElementById('efectivoSoloUsd');
+    const efectivoSoloBs = document.getElementById('efectivoSoloBs');
+    const cuadernoEfectivoResumen = document.getElementById('cuadernoEfectivoResumen');
     const cuadernoPagoMixtoBox = document.getElementById('cuadernoPagoMixtoBox');
+    const mixtoEfectivoUsd = document.getElementById('mixtoEfectivoUsd');
     const mixtoEfectivoBs = document.getElementById('mixtoEfectivoBs');
     const mixtoPuntoBs = document.getElementById('mixtoPuntoBs');
     const mixtoMovilBs = document.getElementById('mixtoMovilBs');
@@ -1950,9 +1981,76 @@
       );
     }
 
+    function obtenerTasaRecepcionEfectivo() {
+      const tasaRed = parseFloat(tasaRedInput.value) || 0;
+      if (tasaRed > 0) return tasaRed;
+      return Math.max(0.01, parseFloat(tasaBcvInput.value) || 1);
+    }
+
+    function actualizarResumenEfectivoSolo() {
+      const totalBs = obtenerTotalDraftBs();
+      const tasaRec = obtenerTasaRecepcionEfectivo();
+      efectivoTasaAplicadaLbl.textContent = `Tasa recepción: Bs. ${tasaRec.toFixed(2)}/$`;
+
+      const usdVal = Math.max(0, parseFloat(efectivoSoloUsd.value) || 0);
+      const bsVal = Math.max(0, parseFloat(efectivoSoloBs.value) || 0);
+
+      if (usdVal > 0) {
+        const equivBs = Number((usdVal * tasaRec).toFixed(2));
+        const diff = Number((equivBs - totalBs).toFixed(2));
+        const extraDiff = totalBs > 0
+          ? (diff >= 0 ? ` · Vuelto: Bs. ${diff.toFixed(2)}` : ` · Falta: Bs. ${Math.abs(diff).toFixed(2)}`)
+          : '';
+        cuadernoEfectivoResumen.textContent =
+          `Total cuenta: Bs. ${totalBs.toFixed(2)} · Paga $${usdVal.toFixed(2)} × ${tasaRec.toFixed(2)} = Bs. ${equivBs.toFixed(2)}${extraDiff}`;
+      } else if (bsVal > 0) {
+        const diff = Number((bsVal - totalBs).toFixed(2));
+        const extraDiff = totalBs > 0
+          ? (diff >= 0 ? ` · Vuelto: Bs. ${diff.toFixed(2)}` : ` · Falta: Bs. ${Math.abs(diff).toFixed(2)}`)
+          : '';
+        cuadernoEfectivoResumen.textContent =
+          `Total cuenta: Bs. ${totalBs.toFixed(2)} · Abona en efectivo: Bs. ${bsVal.toFixed(2)}${extraDiff}`;
+      } else {
+        cuadernoEfectivoResumen.textContent =
+          `Total cuenta: Bs. ${totalBs.toFixed(2)} · Si paga en $, coloca los $ arriba para convertirlos a Bs. ${tasaRec.toFixed(2)}`;
+      }
+    }
+
+    efectivoSoloUsd.addEventListener('input', () => {
+      const tasaRec = obtenerTasaRecepcionEfectivo();
+      const usdVal = Math.max(0, parseFloat(efectivoSoloUsd.value) || 0);
+      if (usdVal > 0) {
+        efectivoSoloBs.value = (usdVal * tasaRec).toFixed(2);
+      } else if (efectivoSoloUsd.value === '') {
+        efectivoSoloBs.value = '';
+      }
+      actualizarResumenEfectivoSolo();
+    });
+
+    efectivoSoloBs.addEventListener('input', () => {
+      if (efectivoSoloBs.value === '') {
+        efectivoSoloUsd.value = '';
+      } else {
+        const tasaRec = obtenerTasaRecepcionEfectivo();
+        const bsVal = Math.max(0, parseFloat(efectivoSoloBs.value) || 0);
+        const usdCalc = Number((bsVal / tasaRec).toFixed(2));
+        if (Math.abs(usdCalc * tasaRec - bsVal) < 0.02 && bsVal > 0) {
+          efectivoSoloUsd.value = usdCalc.toFixed(2);
+        } else {
+          efectivoSoloUsd.value = '';
+        }
+      }
+      actualizarResumenEfectivoSolo();
+    });
+
     function obtenerMontosMixtosActuales() {
+      const tasaRec = obtenerTasaRecepcionEfectivo();
+      const efecUsd = Math.max(0, parseFloat(mixtoEfectivoUsd.value) || 0);
+      const efecBsInput = Math.max(0, parseFloat(mixtoEfectivoBs.value) || 0);
+      const efectivoBsFinal = efecBsInput > 0 ? efecBsInput : Number((efecUsd * tasaRec).toFixed(2));
       return {
-        efectivo: Math.max(0, parseFloat(mixtoEfectivoBs.value) || 0),
+        efectivoUsd: efecUsd,
+        efectivo: efectivoBsFinal,
         punto: Math.max(0, parseFloat(mixtoPuntoBs.value) || 0),
         pago_movil: Math.max(0, parseFloat(mixtoMovilBs.value) || 0),
         credito: Math.max(0, parseFloat(mixtoCreditoBs.value) || 0)
@@ -1961,16 +2059,19 @@
 
     function actualizarResumenMixto() {
       const totalBs = obtenerTotalDraftBs();
+      const tasaRec = obtenerTasaRecepcionEfectivo();
       const m = obtenerMontosMixtosActuales();
       const asignado = Number((m.efectivo + m.punto + m.pago_movil + m.credito).toFixed(2));
       const restante = Number((totalBs - asignado).toFixed(2));
+      const detalleUsd = m.efectivoUsd > 0 ? ` (Efec. $${m.efectivoUsd.toFixed(2)} @ ${tasaRec.toFixed(2)})` : '';
 
       cuadernoMixtoResumen.textContent =
-        `Asignado: Bs. ${asignado.toFixed(2)} de Bs. ${totalBs.toFixed(2)} · Restante por asignar: Bs. ${restante.toFixed(2)}`;
+        `Asignado: Bs. ${asignado.toFixed(2)}${detalleUsd} de Bs. ${totalBs.toFixed(2)} · Restante por asignar: Bs. ${restante.toFixed(2)}`;
     }
 
     function autocompletarRestoMixto() {
       const totalBs = obtenerTotalDraftBs();
+      const tasaRec = obtenerTasaRecepcionEfectivo();
       const m = obtenerMontosMixtosActuales();
       const campos = {
         efectivo: mixtoEfectivoBs,
@@ -1980,19 +2081,39 @@
       };
       const objetivo = campos[ultimoCampoMixtoEditado] || mixtoPuntoBs;
       const otros = Object.entries(m)
-        .filter(([k]) => k !== (ultimoCampoMixtoEditado || 'punto'))
+        .filter(([k]) => k !== (ultimoCampoMixtoEditado || 'punto') && k !== 'efectivoUsd')
         .reduce((s, [, v]) => s + v, 0);
       const resto = Math.max(0, Number((totalBs - otros).toFixed(2)));
       objetivo.value = resto > 0 ? resto.toFixed(2) : '0.00';
+      if (ultimoCampoMixtoEditado === 'efectivo') {
+        mixtoEfectivoUsd.value = resto > 0 ? (resto / tasaRec).toFixed(2) : '';
+      }
       actualizarResumenMixto();
     }
 
-    cuadernoPagoSelect.addEventListener('change', () => {
-      const esMixto = cuadernoPagoSelect.value === 'mixto';
-      cuadernoPagoMixtoBox.classList.toggle('hidden', !esMixto);
-      if (esMixto) {
+    function actualizarVisibilidadPanelesPagoCuaderno() {
+      const val = cuadernoPagoSelect.value;
+      cuadernoEfectivoBox.classList.toggle('hidden', val !== 'efectivo');
+      cuadernoPagoMixtoBox.classList.toggle('hidden', val !== 'mixto');
+      if (val === 'efectivo') {
+        actualizarResumenEfectivoSolo();
+      } else if (val === 'mixto') {
         actualizarResumenMixto();
       }
+    }
+
+    cuadernoPagoSelect.addEventListener('change', actualizarVisibilidadPanelesPagoCuaderno);
+
+    mixtoEfectivoUsd.addEventListener('input', () => {
+      ultimoCampoMixtoEditado = 'efectivo';
+      const tasaRec = obtenerTasaRecepcionEfectivo();
+      const usdVal = Math.max(0, parseFloat(mixtoEfectivoUsd.value) || 0);
+      if (usdVal > 0) {
+        mixtoEfectivoBs.value = (usdVal * tasaRec).toFixed(2);
+      } else if (mixtoEfectivoUsd.value === '') {
+        mixtoEfectivoBs.value = '';
+      }
+      actualizarResumenMixto();
     });
 
     [
@@ -2003,6 +2124,9 @@
     ].forEach(([el, clave]) => {
       el.addEventListener('input', () => {
         ultimoCampoMixtoEditado = clave;
+        if (clave === 'efectivo' && mixtoEfectivoBs.value === '') {
+          mixtoEfectivoUsd.value = '';
+        }
         actualizarResumenMixto();
       });
     });
@@ -2187,6 +2311,7 @@
       }).join('');
 
       cuadernoDraftTotalLbl.textContent = `Bs. ${totalBs.toFixed(2)} ($${(totalBs / tasaBcv).toFixed(2)})`;
+      actualizarResumenEfectivoSolo();
       actualizarResumenMixto();
     }
 
@@ -2225,13 +2350,27 @@
       }));
 
       const totalBs = Number(itemsCopia.reduce((s, x) => s + x.subtotalBs, 0).toFixed(2));
+      const tasaRecepcion = obtenerTasaRecepcionEfectivo();
       let pagosMixtos = null;
+      let pagoEfectivoDetalle = null;
 
-      if (metodoPago === 'mixto') {
+      if (metodoPago === 'efectivo') {
+        const efecUsd = Math.max(0, parseFloat(efectivoSoloUsd.value) || 0);
+        const efecBsInput = Math.max(0, parseFloat(efectivoSoloBs.value) || 0);
+        const efecBsFinal = efecBsInput > 0
+          ? Number(efecBsInput.toFixed(2))
+          : (efecUsd > 0 ? Number((efecUsd * tasaRecepcion).toFixed(2)) : totalBs);
+
+        pagoEfectivoDetalle = {
+          usd: Number(efecUsd.toFixed(2)),
+          bs: efecBsFinal,
+          tasaAplicada: Number(tasaRecepcion.toFixed(2))
+        };
+      } else if (metodoPago === 'mixto') {
         const m = obtenerMontosMixtosActuales();
         const sumaPartes = Number((m.efectivo + m.punto + m.pago_movil + m.credito).toFixed(2));
         if (sumaPartes <= 0) {
-          estadoMsg.textContent = 'En Pago Mixto, escribe cuánto paga el cliente en cada método (Efectivo, Punto, Pago Móvil o Crédito).';
+          estadoMsg.textContent = 'En Pago Mixto, escribe cuánto paga el cliente en cada método (Efectivo $ o Bs., Punto, Pago Móvil o Crédito).';
           return;
         }
         if (Math.abs(sumaPartes - totalBs) > 0.05) {
@@ -2239,7 +2378,9 @@
           return;
         }
         pagosMixtos = {
+          efectivoUsd: Number((m.efectivoUsd || 0).toFixed(2)),
           efectivo: Number(m.efectivo.toFixed(2)),
+          tasaAplicada: Number(tasaRecepcion.toFixed(2)),
           punto: Number(m.punto.toFixed(2)),
           pago_movil: Number(m.pago_movil.toFixed(2)),
           credito: Number(m.credito.toFixed(2))
@@ -2254,6 +2395,7 @@
         fecha,
         cliente,
         metodoPago,
+        pagoEfectivoDetalle,
         pagosMixtos,
         numeroPunto,
         items: itemsCopia,
@@ -2302,6 +2444,9 @@
 
       cuadernoDraft = [];
       cuadernoClienteInput.value = '';
+      efectivoSoloUsd.value = '';
+      efectivoSoloBs.value = '';
+      mixtoEfectivoUsd.value = '';
       mixtoEfectivoBs.value = '';
       mixtoPuntoBs.value = '';
       mixtoMovilBs.value = '';
@@ -2358,6 +2503,7 @@
 
       const totalesPago = {
         efectivo: 0,
+        efectivoUsdRecibido: 0,
         punto: 0,
         pago_movil: 0,
         credito: 0
@@ -2374,9 +2520,16 @@
         const metodoNorm = normalizarMetodoPago(ent.metodoPago);
         if (metodoNorm === 'mixto' && ent.pagosMixtos) {
           totalesPago.efectivo += Number(ent.pagosMixtos.efectivo) || 0;
+          totalesPago.efectivoUsdRecibido += Number(ent.pagosMixtos.efectivoUsd) || 0;
           totalesPago.punto += Number(ent.pagosMixtos.punto) || 0;
           totalesPago.pago_movil += Number(ent.pagosMixtos.pago_movil) || 0;
           totalesPago.credito += Number(ent.pagosMixtos.credito) || 0;
+        } else if (metodoNorm === 'efectivo') {
+          const montoEfecBs = ent.pagoEfectivoDetalle ? (Number(ent.pagoEfectivoDetalle.bs) || totalEnt) : totalEnt;
+          totalesPago.efectivo += montoEfecBs;
+          if (ent.pagoEfectivoDetalle && (Number(ent.pagoEfectivoDetalle.usd) || 0) > 0) {
+            totalesPago.efectivoUsdRecibido += Number(ent.pagoEfectivoDetalle.usd) || 0;
+          }
         } else if (totalesPago[metodoNorm] !== undefined) {
           totalesPago[metodoNorm] += totalEnt;
         }
@@ -2388,7 +2541,9 @@
       });
 
       document.getElementById('diaPagoEfectivoBs').textContent = `Bs. ${totalesPago.efectivo.toFixed(2)}`;
-      document.getElementById('diaPagoEfectivoUsd').textContent = `$${(totalesPago.efectivo / tasaBcv).toFixed(2)}`;
+      document.getElementById('diaPagoEfectivoUsd').textContent = totalesPago.efectivoUsdRecibido > 0
+        ? `Recib. fís.: $${totalesPago.efectivoUsdRecibido.toFixed(2)} (Eq. BCV: $${(totalesPago.efectivo / tasaBcv).toFixed(2)})`
+        : `$${(totalesPago.efectivo / tasaBcv).toFixed(2)}`;
 
       document.getElementById('diaPagoPuntoBs').textContent = `Bs. ${totalesPago.punto.toFixed(2)}`;
       document.getElementById('diaPagoPuntoUsd').textContent = `$${(totalesPago.punto / tasaBcv).toFixed(2)}`;
@@ -2431,7 +2586,12 @@
         let badgePago = '';
         if (metodoNorm === 'mixto' && ent.pagosMixtos) {
           const partesTxt = [];
-          if ((Number(ent.pagosMixtos.efectivo) || 0) > 0) partesTxt.push(`Efec: Bs.${Number(ent.pagosMixtos.efectivo).toFixed(2)}`);
+          if ((Number(ent.pagosMixtos.efectivo) || 0) > 0) {
+            const usdEfecM = Number(ent.pagosMixtos.efectivoUsd) || 0;
+            const tasaEfecM = Number(ent.pagosMixtos.tasaAplicada) || obtenerTasaRecepcionEfectivo();
+            const txtUsdM = usdEfecM > 0 ? `$${usdEfecM.toFixed(2)} @ ${tasaEfecM.toFixed(2)} = ` : '';
+            partesTxt.push(`Efec: ${txtUsdM}Bs.${Number(ent.pagosMixtos.efectivo).toFixed(2)}`);
+          }
           if ((Number(ent.pagosMixtos.punto) || 0) > 0) {
             const pCir = ent.numeroPunto ? ` ${formatoCirculoNumero(ent.numeroPunto)}` : '';
             partesTxt.push(`Punto${pCir}: Bs.${Number(ent.pagosMixtos.punto).toFixed(2)}`);
@@ -2440,13 +2600,24 @@
           if ((Number(ent.pagosMixtos.credito) || 0) > 0) partesTxt.push(`Créd: Bs.${Number(ent.pagosMixtos.credito).toFixed(2)}`);
           badgePago = `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-950 border border-amber-300 font-bold text-[11px]">Mixto (${partesTxt.join(' · ')})</span>`;
         } else {
+          let textoEfectivoBadge = 'Efectivo';
+          if (metodoNorm === 'efectivo' && ent.pagoEfectivoDetalle) {
+            const uDet = Number(ent.pagoEfectivoDetalle.usd) || 0;
+            const bDet = Number(ent.pagoEfectivoDetalle.bs) || 0;
+            const tDet = Number(ent.pagoEfectivoDetalle.tasaAplicada) || obtenerTasaRecepcionEfectivo();
+            if (uDet > 0) {
+              textoEfectivoBadge = `Efectivo: $${uDet.toFixed(2)} @ ${tDet.toFixed(2)} = Bs.${bDet.toFixed(2)}`;
+            } else if (bDet > 0) {
+              textoEfectivoBadge = `Efectivo: Bs.${bDet.toFixed(2)}`;
+            }
+          }
           badgePago = esPunto
             ? `<span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-900 font-bold text-[11px]">Punto ${formatoCirculoNumero(ent.numeroPunto || 1)}</span>`
             : metodoNorm === 'pago_movil'
               ? `<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-900 font-semibold text-[11px]">Pago Móvil</span>`
               : metodoNorm === 'credito'
                 ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-900 font-semibold text-[11px]">Crédito</span>`
-                : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-semibold text-[11px]">Efectivo</span>`;
+                : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-semibold text-[11px]">${textoEfectivoBadge}</span>`;
         }
 
         const totalBs = Number(ent.totalBs) || 0;
@@ -2504,6 +2675,7 @@
 
     document.getElementById('btnToggleCuaderno').addEventListener('click', () => {
       cuadernoBox.classList.toggle('hidden');
+      actualizarVisibilidadPanelesPagoCuaderno();
       renderResultadosLupaCuaderno();
       renderCuadernoDraft();
       renderCuadernoDia();
@@ -3998,6 +4170,8 @@
       el.addEventListener('input', () => {
         guardarEstado(false);
         actualizarPreciosEnPantalla();
+        actualizarResumenEfectivoSolo();
+        actualizarResumenMixto();
       });
     });
 
@@ -4203,18 +4377,9 @@
       canvas.width = videoCamara.videoWidth;
       canvas.height = videoCamara.videoHeight;
       canvas.getContext('2d').drawImage(videoCamara, 0, 0);
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
       detenerCamara();
       agregarImagenFactura(dataUrl, 'image/jpeg', `Cámara ${facturas.length + 1}`);
-    });
-
-    btnQuitarFotos.addEventListener('click', () => {
-      facturas.forEach(f => guardarFacturaEnArchivoPermanente(f));
-      facturas = [];
-      renderPreview();
-      guardarEstadoLocalSolo(true);
-      renderHistorial();
-      estadoMsg.textContent = 'Fotos quitadas de la bandeja (permanecen guardadas en el archivo de facturas y los productos no se borran).';
     });
 
     document.getElementById('fotoInput').addEventListener('change', (e) => {
@@ -4223,265 +4388,69 @@
       files.forEach((file, i) => {
         const mime = file.type && file.type.startsWith('image/') ? file.type : 'image/jpeg';
         const reader = new FileReader();
-        reader.onload = () => agregarImagenFactura(String(reader.result || ''), mime, file.name || `Foto ${i + 1}`);
-        reader.onerror = () => { estadoMsg.textContent = 'No se pudo leer una de las imágenes.'; };
+        reader.onload = () => agregarImagenFactura(String(reader.result || ''), mime, file.name || `Factura ${facturas.length + i + 1}`);
         reader.readAsDataURL(file);
       });
       e.target.value = '';
     });
 
+    btnQuitarFotos.addEventListener('click', () => {
+      facturas.forEach(f => guardarFacturaEnArchivoPermanente(f));
+      facturas = [];
+      renderPreview();
+      guardarEstadoLocalSolo(true);
+      estadoMsg.textContent = 'Fotos quitadas de la bandeja (permanecen en el archivo de facturas).';
+    });
+
     btnCancelarIa.addEventListener('click', () => {
       canceladoPorUsuario = true;
       if (abortControllerIa) {
-        try { abortControllerIa.abort(); } catch (_) {}
+        abortControllerIa.abort();
       }
-      estadoMsg.textContent = 'Lectura cancelada manualmente.';
-    });
-
-    function esperarPausa(ms) {
-      return new Promise((resolve) => {
-        if (canceladoPorUsuario) return resolve();
-        const t = setTimeout(resolve, ms);
-        const checkCancel = setInterval(() => {
-          if (canceladoPorUsuario) {
-            clearTimeout(t);
-            clearInterval(checkCancel);
-            resolve();
-          }
-        }, 100);
-        setTimeout(() => clearInterval(checkCancel), ms + 50);
-      });
-    }
-
-    async function fetchSinLimite(url, opciones) {
-      abortControllerIa = new AbortController();
-      try {
-        return await fetch(url, { ...opciones, signal: abortControllerIa.signal });
-      } catch (err) {
-        if (err.name === 'AbortError') {
-          throw new Error('Lectura cancelada manualmente.');
-        }
-        throw err;
-      } finally {
-        abortControllerIa = null;
-      }
-    }
-
-    async function extraerProductosDeFactura(clavesDisponibles, factura) {
-      const base64Clean = String(factura?.base64 || '').trim();
-      if (!base64Clean) {
-        throw new Error('La imagen de la factura está vacía. Vuelve a tomar o cargar la foto.');
-      }
-
-      const mimeClean = String(factura?.mime || 'image/jpeg').trim() || 'image/jpeg';
-      const modelos = [
-        'gemini-2.5-flash',
-        'gemini-3.5-flash-lite',
-        'gemini-3.5-flash',
-        'gemini-3.8-flash'
-      ];
-      let ultimoError = null;
-
-      for (let kIdx = 0; kIdx < clavesDisponibles.length; kIdx++) {
-        const key = clavesDisponibles[kIdx].trim();
-        if (!key) continue;
-        const etiquetaClave = `API #${kIdx + 1}`;
-
-        for (const modelo of modelos) {
-          if (canceladoPorUsuario) throw new Error('Lectura cancelada manualmente.');
-
-          estadoMsg.textContent = `Analizando ${factura.etiqueta} con ${etiquetaClave} · ${modelo}...`;
-
-          try {
-            const resp = await fetchSinLimite(
-              `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelo)}:generateContent?key=${encodeURIComponent(key)}`,
-              {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  generationConfig: {
-                    temperature: 0,
-                    responseMimeType: 'application/json'
-                  },
-                  contents: [{
-                    parts: [
-                      {
-                        text: 'Extrae todos los productos de la factura en array JSON con claves cortas: [{"n":"nombre completo y detalles","q":1,"c":0,"i":true,"ii":false,"e":1,"m":30}]. q=cantidad, c=costo numérico, i=true si lleva IVA / false si exento, ii=true si el costo ya incluye IVA, e=unidades por empaque (1 si no aplica), m=margen (25 básicos, 30 varios, 40 chucherías).'
-                      },
-                      { inlineData: { mimeType: mimeClean, data: base64Clean } }
-                    ]
-                  }]
-                })
-              }
-            );
-
-            if (!resp.ok) {
-              let detalle = '';
-              try {
-                const errJson = await resp.json();
-                detalle = errJson?.error?.message ? ` - ${errJson.error.message}` : '';
-              } catch (_) {}
-              ultimoError = new Error(`[${etiquetaClave}/${modelo}] Error HTTP ${resp.status}${detalle}`);
-
-              if (resp.status === 401 || resp.status === 403 || resp.status === 429) {
-                estadoMsg.textContent = `${etiquetaClave} no respondió o venció (${resp.status}). Probando siguiente API key...`;
-                break;
-              }
-              if (resp.status === 503) {
-                estadoMsg.textContent = `${modelo} ocupado (503). Esperando 1.5s y pasando al siguiente modelo...`;
-                await esperarPausa(1500);
-              }
-              continue;
-            }
-
-            const data = await resp.json();
-            const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-            const match = txt.match(/\[[\s\S]*\]/);
-            if (!match) {
-              ultimoError = new Error(`[${etiquetaClave}/${modelo}] No devolvió un listado legible.`);
-              continue;
-            }
-
-            const parsed = JSON.parse(match[0]);
-            if (!Array.isArray(parsed)) {
-              ultimoError = new Error(`[${etiquetaClave}/${modelo}] Formato inesperado.`);
-              continue;
-            }
-
-            const fechaFac = factura.fecha || fechaHoyIso();
-            const items = parsed.map((item, idx) => {
-              const rawNombre = item.n ?? item.nombre ?? 'Producto';
-              const rawCant = Math.max(1, Number(item.q ?? item.cant ?? 1) || 1);
-              const rawCosto = item.c ?? item.costo ?? 0;
-              const rawIvaIncluido = typeof (item.ii ?? item.ivaIncluido) === 'boolean' ? (item.ii ?? item.ivaIncluido) : false;
-              const rawIva = rawIvaIncluido ? false : (typeof (item.i ?? item.iva) === 'boolean' ? (item.i ?? item.iva) : true);
-              const rawEmp = Math.max(1, Number(item.e ?? item.empaque ?? 1) || 1);
-              const rawMargen = item.m ?? item.margen ?? 30;
-              return {
-                id: Date.now() + Math.random() + idx,
-                nombre: String(rawNombre),
-                cant: rawCant,
-                costo: Math.max(0, Number(rawCosto) || 0),
-                iva: rawIva,
-                ivaIncluido: rawIvaIncluido,
-                empaque: rawEmp,
-                margen: MARGENES.includes(Number(rawMargen)) ? Number(rawMargen) : 30,
-                margenPersonalizado: false,
-                pvpNetoManual: null,
-                pvpUsdManual: null,
-                stockActual: rawCant * rawEmp,
-                vendidoHoy: 0,
-                fecha: fechaFac
-              };
-            });
-
-            return { items, modeloUsado: `${etiquetaClave} · ${modelo}` };
-          } catch (err) {
-            ultimoError = err;
-            if (canceladoPorUsuario) throw err;
-          }
-        }
-      }
-
-      throw ultimoError || new Error('Ninguna de las API keys ni modelos respondió.');
-    }
-
-    document.getElementById('btnLeerIa').addEventListener('click', async () => {
-      const clavesDisponibles = obtenerClavesGeminiDisponibles(apiKeyInput.value);
-      guardarEstadoLocalSolo(false);
-      if (!facturas.length) {
-        estadoMsg.textContent = 'Primero toma o agrega una o más fotos de facturas.';
-        return;
-      }
-      if (!clavesDisponibles.length) {
-        estadoMsg.textContent = 'Error: Falta ingresar al menos una clave API de Gemini arriba.';
-        return;
-      }
-
-      const pendientes = facturas.filter(f => !f.leida && f.base64);
-      const aProcesar = pendientes.length ? pendientes : facturas.filter(f => f.base64);
-
-      const btnLeer = document.getElementById('btnLeerIa');
-      btnLeer.disabled = true;
-      btnLeer.textContent = 'Leyendo...';
-      btnCancelarIa.classList.remove('hidden');
-      canceladoPorUsuario = false;
-
-      let agregadosTotal = 0;
-      let actualizadosTotal = 0;
-      let margenesConservadosTotal = 0;
-      let procesadasOk = 0;
-
-      try {
-        for (let i = 0; i < aProcesar.length; i++) {
-          if (canceladoPorUsuario) break;
-          const fac = aProcesar[i];
-          const res = await extraerProductosDeFactura(clavesDisponibles, fac);
-          const integrado = integrarProductosSinDuplicar(res.items);
-          agregadosTotal += integrado.agregados;
-          actualizadosTotal += integrado.actualizados;
-          margenesConservadosTotal += integrado.margenesConservados;
-          fac.leida = true;
-          procesadasOk += 1;
-          registrarFacturaEnHistorial(fac, integrado.tocadosEnEstaCarga);
-          renderPreview();
-          guardarEstadoLocalSolo(true);
-          render();
-          renderInventario();
-        }
-        programarAutoSyncDrive();
-
-        if (canceladoPorUsuario) {
-          estadoMsg.textContent = `Lectura detenida. Se sumaron ${agregadosTotal} producto(s) y se actualizaron ${actualizadosTotal} en ${procesadasOk} factura(s).`;
-        } else {
-          estadoMsg.textContent = `Listo: ${procesadasOk} factura(s) procesadas (${agregadosTotal} nuevos, ${actualizadosTotal} actualizados, ${margenesConservadosTotal} márgenes fijos conservados).`;
-        }
-      } catch (err) {
-        renderPreview();
-        guardarEstadoLocalSolo(true);
-        render();
-        renderInventario();
-        estadoMsg.textContent = `Error en lectura IA: ${err.message}`;
-      } finally {
-        canceladoPorUsuario = false;
-        abortControllerIa = null;
-        btnCancelarIa.classList.add('hidden');
-        btnLeer.disabled = false;
-        btnLeer.textContent = 'Leer con IA';
-      }
+      btnCancelarIa.classList.add('hidden');
+      estadoMsg.textContent = 'Lectura con IA cancelada.';
     });
 
     function calcularFila(p, tasaRed) {
       const cant = Math.max(1, Number(p.cant) || 1);
-      const costo = Number(p.costo) || 0;
+      const costoTotal = Number(p.costo) || 0;
       const empaque = Math.max(1, Number(p.empaque) || 1);
       const margen = Number(p.margen) || 0;
+      const tasaBcv = Math.max(0.01, parseFloat(tasaBcvInput.value) || 1);
+
       const ivaIncluido = Boolean(p.ivaIncluido);
-      const iva = ivaIncluido ? false : Boolean(p.iva);
+      const aplicaIva = ivaIncluido ? false : Boolean(p.iva);
 
-      const factorIva = iva ? 1.16 : 1;
-      const precioConIva = costo * factorIva;
-      const costoUnitario = precioConIva / empaque;
-      const pvpAuto = costoUnitario * (1 + margen / 100);
+      const costoUnitBruto = costoTotal / empaque;
+      const costoBaseUnit = ivaIncluido ? (costoUnitBruto / 1.16) : costoUnitBruto;
+      const ivaUnit = aplicaIva ? costoBaseUnit * 0.16 : 0;
+      const costoConIvaUnit = costoBaseUnit + ivaUnit;
 
-      const tienePvpManual = p.pvpNetoManual !== null && p.pvpNetoManual !== undefined && p.pvpNetoManual !== '' && Number.isFinite(Number(p.pvpNetoManual));
-      const pvpNeto = tienePvpManual ? Math.max(0, Number(p.pvpNetoManual)) : pvpAuto;
+      const pvpNetoCalculado = costoConIvaUnit * (1 + margen / 100);
+      const tienePvpNetoManual = p.pvpNetoManual !== null && p.pvpNetoManual !== undefined && Number.isFinite(Number(p.pvpNetoManual));
+      const pvpNeto = tienePvpNetoManual ? Number(p.pvpNetoManual) : pvpNetoCalculado;
+      const gananciaUnit = pvpNeto - costoConIvaUnit;
 
-      const tieneUsdManual = p.pvpUsdManual !== null && p.pvpUsdManual !== undefined && p.pvpUsdManual !== '' && Number.isFinite(Number(p.pvpUsdManual));
-      const pvpUsd = tieneUsdManual
-        ? Math.max(0, Number(p.pvpUsdManual))
-        : (tasaRed > 0 ? pvpNeto / tasaRed : 0);
+      const pvpUsdCalculado = tasaRed > 0 ? pvpNeto / tasaRed : 0;
+      const tienePvpUsdManual = p.pvpUsdManual !== null && p.pvpUsdManual !== undefined && Number.isFinite(Number(p.pvpUsdManual));
+      const pvpUsd = tienePvpUsdManual ? Number(p.pvpUsdManual) : pvpUsdCalculado;
 
-      const costoTotalLinea = costo * cant;
-      const gananciaLinea = (pvpNeto * empaque - precioConIva) * cant;
+      const costoTotalCatalogoBs = costoTotal;
+      const costoTotalCatalogoUsd = costoTotalCatalogoBs / tasaBcv;
+      const gananciaTotalCatalogoBs = gananciaUnit * empaque * cant;
+      const gananciaTotalCatalogoUsd = gananciaTotalCatalogoBs / tasaBcv;
 
       return {
-        precioConIva,
-        costoUnitario,
+        costoBaseUnit,
+        ivaUnit,
+        costoConIvaUnit,
         pvpNeto,
         pvpUsd,
-        costoTotalLinea,
-        gananciaLinea
+        gananciaUnit,
+        costoTotalCatalogoBs,
+        costoTotalCatalogoUsd,
+        gananciaTotalCatalogoBs,
+        gananciaTotalCatalogoUsd
       };
     }
 
@@ -4490,8 +4459,8 @@
       let gananciaBs = 0;
       lista.forEach(p => {
         const c = calcularFila(p, tasaRed);
-        costoBs += c.costoTotalLinea;
-        gananciaBs += c.gananciaLinea;
+        costoBs += c.costoTotalCatalogoBs;
+        gananciaBs += c.gananciaTotalCatalogoBs;
       });
       return {
         costoBs,
@@ -4504,277 +4473,244 @@
     function actualizarResumenGeneral() {
       const tasaRed = parseFloat(tasaRedInput.value) || 0;
       const tasaBcv = Math.max(0.01, parseFloat(tasaBcvInput.value) || 1);
-      const t = calcularTotalesGenerales(tasaRed, tasaBcv, productos);
+      const gen = calcularTotalesGenerales(tasaRed, tasaBcv, productos);
 
       document.getElementById('resumenConteo').textContent =
         `${productos.length} ${productos.length === 1 ? 'producto' : 'productos'}`;
-      document.getElementById('totalCostoBs').textContent = `Bs. ${t.costoBs.toFixed(2)}`;
-      document.getElementById('totalCostoUsd').textContent = `$${t.costoUsd.toFixed(2)} (BCV)`;
-      document.getElementById('totalGananciaBs').textContent = `Bs. ${t.gananciaBs.toFixed(2)}`;
-      document.getElementById('totalGananciaUsd').textContent = `$${t.gananciaUsd.toFixed(2)} (BCV)`;
+      document.getElementById('totalCostoBs').textContent = `Bs. ${gen.costoBs.toFixed(2)}`;
+      document.getElementById('totalCostoUsd').textContent = `$${gen.costoUsd.toFixed(2)} (BCV)`;
+      document.getElementById('totalGananciaBs').textContent = `Bs. ${gen.gananciaBs.toFixed(2)}`;
+      document.getElementById('totalGananciaUsd').textContent = `$${gen.gananciaUsd.toFixed(2)} (BCV)`;
 
       actualizarResumenMensual();
-      actualizarSelectorProductosDeuda();
-      renderResultadosLupaCuaderno();
-      renderResultadosLupaConsumo();
-      renderResultadosLupaFaltante();
-      actualizarVistaPreviaConsumo();
-      if (!ventasDiaBox.classList.contains('hidden')) {
-        renderVentasDia();
-      } else {
-        actualizarTotalesDia();
-      }
-      if (!catalogoPvpBox.classList.contains('hidden')) {
-        renderCatalogoPvp();
-      }
-      if (!inicialesBox.classList.contains('hidden')) {
-        renderIniciales();
-      }
     }
 
     function actualizarPreciosEnPantalla() {
       const tasaRed = parseFloat(tasaRedInput.value) || 0;
       productos.forEach((p, i) => {
         const c = calcularFila(p, tasaRed);
-        const netoEl = document.getElementById(`pvp-neto-${i}`);
-        const usdEl = document.getElementById(`pvp-usd-${i}`);
-        if (netoEl && document.activeElement !== netoEl) {
-          netoEl.value = c.pvpNeto.toFixed(2);
+        const pvpNetoEl = document.getElementById(`pvp-neto-${i}`);
+        const pvpUsdEl = document.getElementById(`pvp-usd-${i}`);
+        const ganUnitEl = document.getElementById(`gan-unit-${i}`);
+        if (pvpNetoEl && document.activeElement !== pvpNetoEl) {
+          pvpNetoEl.value = c.pvpNeto.toFixed(2);
         }
-        if (usdEl && document.activeElement !== usdEl) {
-          usdEl.value = c.pvpUsd.toFixed(2);
+        if (pvpUsdEl && document.activeElement !== pvpUsdEl) {
+          pvpUsdEl.value = c.pvpUsd.toFixed(2);
         }
+        if (ganUnitEl) ganUnitEl.textContent = `Bs. ${c.gananciaUnit.toFixed(2)}`;
       });
       actualizarResumenGeneral();
-      renderInventario();
-      renderCuadernoDia();
-      renderDeudas();
+      if (!ventasDiaBox.classList.contains('hidden')) {
+        renderVentasDia();
+      }
+      if (!deudasBox.classList.contains('hidden')) {
+        actualizarSelectorProductosDeuda();
+        renderDeudas();
+      }
+      if (!cuadernoBox.classList.contains('hidden')) {
+        renderResultadosLupaCuaderno();
+        renderCuadernoDraft();
+        renderCuadernoDia();
+      }
+      if (!consumoBox.classList.contains('hidden')) {
+        renderResultadosLupaConsumo();
+        renderConsumoDia();
+        actualizarVistaPreviaConsumo();
+      }
+      if (!inventarioBox.classList.contains('hidden')) {
+        renderInventario();
+      }
+      if (!catalogoPvpBox.classList.contains('hidden')) {
+        renderCatalogoPvp();
+      }
+      if (!inicialesBox.classList.contains('hidden')) {
+        renderCorrectorIniciales();
+      }
     }
 
     function render() {
       const tasaRed = parseFloat(tasaRedInput.value) || 0;
-      const empOptions = EMPAQUES.map(v => `<option value="${v}">`).join('');
+      actualizarResumenGeneral();
 
-      const indicesVisibles = productos
+      if (!productos.length) {
+        listaEl.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-sm text-slate-500 shadow">Agrega productos, dicta por voz o toma/sube fotos de facturas para calcular.</div>`;
+        return;
+      }
+
+      const filtrados = productos
         .map((p, i) => ({ p, i }))
         .filter(({ p }) => !filtroBusqueda || String(p.nombre || '').toLowerCase().includes(filtroBusqueda));
 
-      if (!productos.length) {
-        listaEl.innerHTML = `
-          <div class="bg-white rounded-2xl p-6 text-center text-sm text-slate-500 shadow border border-emerald-100">
-            Sin productos aún. Toma o sube una foto de factura con "Leer con IA", usa "Dictar Voz" o toca "+ Producto".
-          </div>`;
-        actualizarResumenGeneral();
+      if (!filtrados.length) {
+        listaEl.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-sm text-slate-500 shadow">No se encontraron productos con "${escaparHtml(filtroBusqueda)}".</div>`;
         return;
       }
 
-      if (!indicesVisibles.length) {
-        listaEl.innerHTML = `
-          <div class="bg-white rounded-2xl p-6 text-center text-sm text-slate-500 shadow border border-emerald-100">
-            No se encontraron productos que coincidan con "${escaparHtml(filtroBusqueda)}".
-          </div>`;
-        actualizarResumenGeneral();
-        return;
-      }
+      listaEl.innerHTML = filtrados.map(({ p, i }) => {
+        const c = calcularFila(p, tasaRed);
+        const empActual = Number(p.empaque) || 1;
+        const margenActual = Number(p.margen) || 30;
+        const tieneMargenFijo = Boolean(p.margenPersonalizado);
+        const ivaIncluidoActual = Boolean(p.ivaIncluido);
+        const aplicaIvaActual = ivaIncluidoActual ? false : Boolean(p.iva);
 
-      listaEl.innerHTML = `
-        <datalist id="empList">${empOptions}</datalist>
-        ${indicesVisibles.map(({ p, i }) => {
-          const c = calcularFila(p, tasaRed);
-          const selMargen = MARGENES.map(m =>
-            `<option value="${m}" ${Number(p.margen) === m ? 'selected' : ''}>${m}%</option>`
-          ).join('');
-          const ivaChecked = p.ivaIncluido ? '' : (p.iva ? 'checked' : '');
-          const ivaInclChecked = p.ivaIncluido ? 'checked' : '';
-          const tieneManual = p.pvpNetoManual !== null || p.pvpUsdManual !== null;
-          const respActual = obtenerResponsableProducto(p);
+        return `
+          <div class="bg-white rounded-2xl p-3.5 shadow space-y-3 border border-emerald-100">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-mono font-bold text-slate-400">#${i + 1}</span>
+              <input type="text" value="${escaparHtml(p.nombre || '')}" placeholder="Nombre del producto"
+                oninput="upd(${i},'nombre',this.value)"
+                class="flex-1 font-semibold border rounded-lg px-2.5 py-1.5 text-sm" />
+              <span class="text-[11px] font-mono text-slate-400 hidden sm:inline">${escaparHtml(p.fecha || '')}</span>
+              <button type="button" onclick="delProd(${i})" class="text-xs text-rose-600 font-semibold px-2 py-1">Borrar</button>
+            </div>
 
-          return `
-            <div class="bg-white rounded-2xl p-4 shadow border border-emerald-100 space-y-3">
-              <div class="flex items-center gap-2">
-                <input type="text" value="${escaparHtml(p.nombre || '')}" placeholder="Nombre del producto"
-                  oninput="upd(${i}, 'nombre', this.value)"
-                  class="flex-1 font-semibold border rounded-xl px-3 py-2 text-sm" />
-                <select onchange="updResponsable(${i}, this.value)" title="Responsable / Inicial" class="border rounded-xl px-2 py-2 text-xs font-bold bg-slate-50">
-                  <option value="W" ${respActual === 'W' ? 'selected' : ''}>W</option>
-                  <option value="Y" ${respActual === 'Y' ? 'selected' : ''}>Y</option>
-                  <option value="A" ${respActual === 'A' ? 'selected' : ''}>A</option>
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-sm">
+              <div>
+                <label class="block text-xs text-slate-500 mb-1">Cant.</label>
+                <input type="number" min="1" value="${p.cant}" oninput="upd(${i},'cant',this.value)" class="w-full border rounded-lg px-2 py-1.5 font-mono" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-500 mb-1">Costo Total Bs.</label>
+                <input type="number" step="0.01" value="${p.costo}" oninput="upd(${i},'costo',this.value)" class="w-full border rounded-lg px-2 py-1.5 font-mono" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-500 mb-1">Empaque (uds)</label>
+                <input list="empList" type="number" min="1" value="${empActual}" oninput="upd(${i},'empaque',this.value)" class="w-full border rounded-lg px-2 py-1.5 font-mono" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-500 mb-1">Margen % ${tieneMargenFijo ? '<span class="text-emerald-700 font-bold">(Guardado)</span>' : ''}</label>
+                <select onchange="updMargenFijo(${i},this.value)" class="w-full border rounded-lg px-2 py-1.5 bg-white">
+                  ${MARGENES.map(m => `<option value="${m}" ${margenActual === m ? 'selected' : ''}>${m}%</option>`).join('')}
                 </select>
-                <button type="button" onclick="delProd(${i})"
-                  class="px-3 py-2 bg-rose-50 text-rose-700 rounded-xl text-xs font-semibold">Borrar</button>
               </div>
-
-              <div class="grid grid-cols-2 sm:grid-cols-6 gap-2.5 text-sm">
-                <div>
-                  <label class="block text-xs text-slate-500 mb-1">Cant.</label>
-                  <input type="number" min="1" value="${p.cant ?? 1}"
-                    oninput="upd(${i}, 'cant', this.value)"
-                    class="w-full border rounded-xl px-2.5 py-2 font-mono" />
-                </div>
-                <div>
-                  <label class="block text-xs text-slate-500 mb-1">Costo (Bs.)</label>
-                  <input type="number" step="0.01" value="${p.costo ?? 0}"
-                    oninput="upd(${i}, 'costo', this.value)"
-                    class="w-full border rounded-xl px-2.5 py-2 font-mono" />
-                </div>
-                <div>
-                  <label class="block text-xs text-slate-500 mb-1">Empaque</label>
-                  <input type="number" min="1" list="empList" value="${p.empaque ?? 1}"
-                    oninput="upd(${i}, 'empaque', this.value)"
-                    class="w-full border rounded-xl px-2.5 py-2 font-mono" />
-                </div>
-                <div>
-                  <label class="block text-xs text-slate-500 mb-1">Margen % ${p.margenPersonalizado ? '<span class="text-emerald-700 font-bold">(Fijo)</span>' : ''}</label>
-                  <select onchange="upd(${i}, 'margen', this.value)"
-                    class="w-full border rounded-xl px-2.5 py-2 bg-white font-semibold">${selMargen}</select>
-                </div>
-                <div class="flex flex-col justify-end gap-1 pb-1">
-                  <label class="flex items-center gap-1.5 text-xs font-medium">
-                    <input type="checkbox" ${ivaChecked} onchange="upd(${i}, 'iva', this.checked)" />
-                    IVA 16%
-                  </label>
-                  <label class="flex items-center gap-1.5 text-xs font-medium text-amber-900">
-                    <input type="checkbox" ${ivaInclChecked} onchange="upd(${i}, 'ivaIncluido', this.checked)" />
-                    Ya incluye IVA
-                  </label>
-                </div>
-                <div class="flex flex-col justify-end pb-1">
-                  ${tieneManual
-                    ? `<button type="button" onclick="resetPvpManual(${i})" class="px-2 py-1.5 bg-amber-100 text-amber-950 rounded-xl text-[11px] font-bold">Auto-calcular PVP</button>`
-                    : `<span class="text-[11px] text-slate-400">PVP editable</span>`
-                  }
-                </div>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                <div class="bg-sky-50 border border-sky-200 rounded-xl p-2.5">
-                  <div class="text-[11px] text-sky-900 font-semibold">PVP Neto Unitario (Bs. Redondeada)</div>
-                  <input id="pvp-neto-${i}" type="number" step="0.01" min="0" value="${c.pvpNeto.toFixed(2)}"
-                    oninput="updPvpNetoManual(${i}, this.value)"
-                    class="mt-1 w-full bg-white border border-sky-300 rounded-lg px-2.5 py-1.5 font-mono font-bold text-base text-sky-950" />
-                </div>
-                <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5">
-                  <div class="text-[11px] text-emerald-900 font-semibold">PVP en Dólares ($)</div>
-                  <input id="pvp-usd-${i}" type="number" step="0.01" min="0" value="${c.pvpUsd.toFixed(2)}"
-                    oninput="updPvpUsdManual(${i}, this.value)"
-                    class="mt-1 w-full bg-white border border-emerald-300 rounded-lg px-2.5 py-1.5 font-mono font-bold text-base text-emerald-950" />
-                </div>
+              <div class="col-span-2 sm:col-span-1 flex flex-col justify-end gap-1 pb-1">
+                <label class="flex items-center gap-1.5 text-xs font-medium">
+                  <input type="checkbox" ${aplicaIvaActual ? 'checked' : ''} ${ivaIncluidoActual ? 'disabled' : ''} onchange="updIva(${i},this.checked)" />
+                  IVA 16%
+                </label>
+                <label class="flex items-center gap-1.5 text-[11px] font-medium text-amber-900">
+                  <input type="checkbox" ${ivaIncluidoActual ? 'checked' : ''} onchange="updIvaIncluido(${i},this.checked)" />
+                  Ya trae IVA
+                </label>
               </div>
             </div>
-          `;
-        }).join('')}
-      `;
 
-      actualizarResumenGeneral();
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t text-xs">
+              <div class="bg-slate-50 rounded-xl p-2">
+                <div class="text-slate-500">Costo Unit. c/IVA</div>
+                <div class="font-mono font-bold text-slate-800 mt-0.5">Bs. ${c.costoConIvaUnit.toFixed(2)}</div>
+              </div>
+              <div class="bg-emerald-50 rounded-xl p-2 border border-emerald-200">
+                <label for="pvp-neto-${i}" class="block text-emerald-800 font-semibold">PVP Neto (Bs.) ${p.pvpNetoManual !== null ? '<span class="text-[10px] text-amber-800">(Manual)</span>' : ''}</label>
+                <input id="pvp-neto-${i}" type="number" step="0.01" min="0" value="${c.pvpNeto.toFixed(2)}"
+                  oninput="updPvpNetoManual(${i}, this.value)"
+                  class="w-full mt-0.5 border border-emerald-300 rounded-lg px-2 py-1 font-mono font-bold text-sm text-emerald-950 bg-white" />
+              </div>
+              <div class="bg-blue-50 rounded-xl p-2 border border-blue-200">
+                <label for="pvp-usd-${i}" class="block text-blue-800 font-semibold">PVP Ref. ($) ${p.pvpUsdManual !== null ? '<span class="text-[10px] text-amber-800">(Manual)</span>' : ''}</label>
+                <input id="pvp-usd-${i}" type="number" step="0.01" min="0" value="${c.pvpUsd.toFixed(2)}"
+                  oninput="updPvpUsdManual(${i}, this.value)"
+                  class="w-full mt-0.5 border border-blue-300 rounded-lg px-2 py-1 font-mono font-bold text-sm text-blue-950 bg-white" />
+              </div>
+              <div class="bg-amber-50 rounded-xl p-2">
+                <div class="text-amber-800">Ganancia / ud.</div>
+                <div id="gan-unit-${i}" class="font-mono font-bold text-amber-950 mt-0.5">Bs. ${c.gananciaUnit.toFixed(2)}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
-    window.updResponsable = (i, val) => {
-      if (!productos[i]) return;
-      productos[i].responsable = ['W', 'Y', 'A'].includes(val) ? val : 'A';
-      productos[i].forzadoAndres = productos[i].responsable === 'A';
+    window.upd = (i, k, v) => {
+      if (k === 'nombre') {
+        productos[i][k] = v;
+        if (productos[i].forzadoAndres !== true && !['Y', 'W', 'A'].includes(productos[i].responsable)) {
+          productos[i].responsable = detectarPersonaPorProducto(v);
+        }
+      } else {
+        productos[i][k] = parseFloat(v) || 0;
+        if (k === 'cant' || k === 'empaque') {
+          productos[i].stockActual = unidadesInicialesProducto(productos[i]);
+        }
+        if (k === 'costo' || k === 'empaque') {
+          productos[i].pvpNetoManual = null;
+          productos[i].pvpUsdManual = null;
+        }
+      }
       guardarEstado(false);
-      actualizarResumenGeneral();
-      renderInventario();
+      actualizarPreciosEnPantalla();
     };
 
-    window.upd = (i, campo, val) => {
-      if (!productos[i]) return;
-      if (campo === 'nombre') {
-        productos[i].nombre = val;
-        if (!productos[i].margenPersonalizado) {
-          const t = String(val || '').toLowerCase();
-          if (/\b(harina|arroz|az[uú]car|huevo|huevos|aceite|pasta|caf[eé]|leche|sal)\b/.test(t)) {
-            productos[i].margen = 25;
-          } else if (/\b(chucher[ií]a|chucher[ií]as|galleta|galletas|refresco|caramelo|pepito|dorito|snack)\b/.test(t)) {
-            productos[i].margen = 40;
-          }
-        }
-        guardarEstado(false);
-        actualizarPreciosEnPantalla();
-        return;
-      }
-      if (campo === 'iva') {
-        productos[i].iva = Boolean(val);
-        if (val) productos[i].ivaIncluido = false;
-        productos[i].pvpNetoManual = null;
-        productos[i].pvpUsdManual = null;
-      } else if (campo === 'ivaIncluido') {
-        productos[i].ivaIncluido = Boolean(val);
-        if (val) productos[i].iva = false;
-        productos[i].pvpNetoManual = null;
-        productos[i].pvpUsdManual = null;
-      } else if (campo === 'margen') {
-        productos[i].margen = Number(val) || 0;
-        productos[i].margenPersonalizado = true;
-        productos[i].pvpNetoManual = null;
-        productos[i].pvpUsdManual = null;
-      } else if (campo === 'cant' || campo === 'empaque') {
-        const prevCant = Math.max(1, Number(productos[i].cant) || 1);
-        const prevEmp = Math.max(1, Number(productos[i].empaque) || 1);
-        const prevTotal = prevCant * prevEmp;
-        const nuevoNum = Math.max(1, Number(val) || 1);
-        productos[i][campo] = nuevoNum;
-        const nuevoTotal = (Math.max(1, Number(productos[i].cant) || 1)) * (Math.max(1, Number(productos[i].empaque) || 1));
-        if (typeof productos[i].stockActual !== 'number' || productos[i].stockActual === prevTotal) {
-          productos[i].stockActual = nuevoTotal;
-        }
-        productos[i].pvpNetoManual = null;
-        productos[i].pvpUsdManual = null;
-      } else {
-        productos[i][campo] = Number(val) || 0;
-        productos[i].pvpNetoManual = null;
-        productos[i].pvpUsdManual = null;
-      }
-
+    window.updMargenFijo = (i, v) => {
+      productos[i].margen = parseFloat(v) || 30;
+      productos[i].margenPersonalizado = true;
+      productos[i].pvpNetoManual = null;
+      productos[i].pvpUsdManual = null;
       guardarEstado(false);
       render();
       renderInventario();
     };
 
-    window.updPvpNetoManual = (i, val) => {
-      if (!productos[i]) return;
-      const tasaRed = parseFloat(tasaRedInput.value) || 0;
-      if (val === '' || val === null || val === undefined) {
+    window.updPvpNetoManual = (i, v) => {
+      const limpia = String(v ?? '').trim();
+      if (limpia === '') {
         productos[i].pvpNetoManual = null;
-        productos[i].pvpUsdManual = null;
       } else {
-        const num = Math.max(0, Number(val) || 0);
-        productos[i].pvpNetoManual = num;
-        productos[i].pvpUsdManual = tasaRed > 0 ? Number((num / tasaRed).toFixed(2)) : 0;
+        const num = parseFloat(limpia);
+        productos[i].pvpNetoManual = Number.isFinite(num) && num >= 0 ? num : null;
       }
       guardarEstado(false);
+      const tasaRed = parseFloat(tasaRedInput.value) || 0;
       const c = calcularFila(productos[i], tasaRed);
-      const usdEl = document.getElementById(`pvp-usd-${i}`);
-      if (usdEl && document.activeElement !== usdEl) {
-        usdEl.value = c.pvpUsd.toFixed(2);
+      const pvpUsdEl = document.getElementById(`pvp-usd-${i}`);
+      if (pvpUsdEl && document.activeElement !== pvpUsdEl && productos[i].pvpUsdManual === null) {
+        pvpUsdEl.value = c.pvpUsd.toFixed(2);
       }
+      const ganUnitEl = document.getElementById(`gan-unit-${i}`);
+      if (ganUnitEl) ganUnitEl.textContent = `Bs. ${c.gananciaUnit.toFixed(2)}`;
       actualizarResumenGeneral();
+      if (!ventasDiaBox.classList.contains('hidden')) renderVentasDia();
+      if (!inventarioBox.classList.contains('hidden')) renderInventario();
+    };
+
+    window.updPvpUsdManual = (i, v) => {
+      const limpia = String(v ?? '').trim();
+      if (limpia === '') {
+        productos[i].pvpUsdManual = null;
+      } else {
+        const num = parseFloat(limpia);
+        productos[i].pvpUsdManual = Number.isFinite(num) && num >= 0 ? num : null;
+      }
+      guardarEstado(false);
+      const tasaRed = parseFloat(tasaRedInput.value) || 0;
+      const c = calcularFila(productos[i], tasaRed);
+      const pvpNetoEl = document.getElementById(`pvp-neto-${i}`);
+      if (pvpNetoEl && document.activeElement !== pvpNetoEl && productos[i].pvpNetoManual === null) {
+        pvpNetoEl.value = c.pvpNeto.toFixed(2);
+      }
+      const ganUnitEl = document.getElementById(`gan-unit-${i}`);
+      if (ganUnitEl) ganUnitEl.textContent = `Bs. ${c.gananciaUnit.toFixed(2)}`;
+      actualizarResumenGeneral();
+      if (!ventasDiaBox.classList.contains('hidden')) renderVentasDia();
+      if (!inventarioBox.classList.contains('hidden')) renderInventario();
+    };
+
+    window.updIva = (i, checked) => {
+      productos[i].iva = Boolean(checked);
+      if (checked) productos[i].ivaIncluido = false;
+      productos[i].pvpNetoManual = null;
+      productos[i].pvpUsdManual = null;
+      guardarEstado(false);
+      render();
       renderInventario();
     };
 
-    window.updPvpUsdManual = (i, val) => {
-      if (!productos[i]) return;
-      const tasaRed = parseFloat(tasaRedInput.value) || 0;
-      if (val === '' || val === null || val === undefined) {
-        productos[i].pvpUsdManual = null;
-        productos[i].pvpNetoManual = null;
-      } else {
-        const usdNum = Math.max(0, Number(val) || 0);
-        productos[i].pvpUsdManual = usdNum;
-        productos[i].pvpNetoManual = tasaRed > 0 ? Number((usdNum * tasaRed).toFixed(2)) : 0;
-      }
-      guardarEstado(false);
-      const c = calcularFila(productos[i], tasaRed);
-      const netoEl = document.getElementById(`pvp-neto-${i}`);
-      if (netoEl && document.activeElement !== netoEl) {
-        netoEl.value = c.pvpNeto.toFixed(2);
-      }
-      actualizarResumenGeneral();
-      renderInventario();
-    };
-
-    window.resetPvpManual = (i) => {
-      if (!productos[i]) return;
+    window.updIvaIncluido = (i, checked) => {
+      productos[i].ivaIncluido = Boolean(checked);
+      if (checked) productos[i].iva = false;
       productos[i].pvpNetoManual = null;
       productos[i].pvpUsdManual = null;
       guardarEstado(false);
@@ -4797,313 +4733,29 @@
       actualizarVistaPreviaConsumo();
     };
 
-    /* ---------- VISTA RÁPIDA: PRECIOS AL PÚBLICO + CALCULADORA ---------- */
-    const catalogoPvpBox = document.getElementById('catalogoPvpBox');
-    const pvpBuscarInput = document.getElementById('pvpBuscarInput');
-    const pvpCardsGrid = document.getElementById('pvpCardsGrid');
-    const pvpCuentaLista = document.getElementById('pvpCuentaLista');
-    let categoriaPvpActiva = 'Todos';
-    let cuentaPvp = [];
-
-    function clasificarCategoriaPvp(nombreProd) {
-      const t = String(nombreProd || '').toLowerCase();
-      if (/\b(helado|helados|paleta|paletas|tina\s*de\s*helado|barquilla|chupi)\b/.test(t)) {
-        return 'Helados';
-      }
-      if (/\b(refresco|refrescos|cola|pepsi|frescolita|chinotto|malta|jugo|agua|té|te\b)\b/.test(t)) {
-        return 'Refrescos';
-      }
-      if (/\b(lavaplatos|lava\s*platos|jab[oó]n\s*l[ií]quido|cloro|desinfectante|suavizante|limpiador|liga\s*(de\s*)?freno|ligas\s*(de\s*)?freno|aceite\s*(de\s*)?(motor|caja|carro|20w50|15w40|hidr[aá]ulico))\b/.test(t)) {
-        return 'Limpieza Líquidos';
-      }
-      if (/\b(jab[oó]n\s*panela|panela|jab[oó]n\s*(en\s*)?polvo|detergente\s*(en\s*)?polvo|esponja|cepillo|escoba|coleto|bolsa|guante)\b/.test(t)) {
-        return 'Limpieza No líquidos';
-      }
-      if (/\b(chucher[ií]a|chucher[ií]as|galleta|galletas|caramelo|pepito|dorito|snack|chocolate|chupeta|trident|gomita|pan|panes|canilla|catalina|catalinas|pud[ií]n|pudin|ponqu[eé])\b/.test(t)) {
-        return 'Chucherías';
-      }
-      return 'Víveres';
-    }
-
-    function renderCuentaPvp() {
-      const tasaRed = Math.max(0.01, parseFloat(tasaRedInput.value) || 1);
-      if (!cuentaPvp.length) {
-        pvpCuentaLista.innerHTML = `<div class="text-slate-400">Sin artículos sumados aún.</div>`;
-        document.getElementById('pvpCuentaTotalBs').textContent = 'Bs. 0.00';
-        document.getElementById('pvpCuentaTotalUsd').textContent = '$0.00';
-        return;
-      }
-
-      let totalBs = 0;
-      pvpCuentaLista.innerHTML = cuentaPvp.map((it, idx) => {
-        const subBs = it.pvpBs * it.cant;
-        totalBs += subBs;
-        return `
-          <div class="flex items-center justify-between gap-2 bg-slate-50 rounded-lg px-2 py-1 border border-slate-200">
-            <div class="min-w-0 flex-1 break-words">
-              <div class="font-semibold text-slate-900">${it.cant}x ${escaparHtml(it.nombre)}</div>
-              <div class="font-mono text-[11px] text-slate-600">Bs. ${subBs.toFixed(2)} · $${(subBs / tasaRed).toFixed(2)}</div>
-            </div>
-            <div class="flex items-center gap-1 shrink-0">
-              <button type="button" onclick="ajustarCuentaPvp(${idx}, -1)" title="Restar 1" class="w-6 h-6 rounded bg-rose-100 text-rose-800 font-bold text-xs flex items-center justify-center">-</button>
-              <button type="button" onclick="ajustarCuentaPvp(${idx}, 1)" title="Sumar 1" class="w-6 h-6 rounded bg-emerald-100 text-emerald-900 font-bold text-xs flex items-center justify-center">+</button>
-              <button type="button" onclick="quitarCuentaPvp(${idx})" title="Quitar" class="w-6 h-6 rounded bg-slate-200 text-rose-600 font-bold text-xs flex items-center justify-center">×</button>
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      document.getElementById('pvpCuentaTotalBs').textContent = `Bs. ${totalBs.toFixed(2)}`;
-      document.getElementById('pvpCuentaTotalUsd').textContent = `$${(totalBs / tasaRed).toFixed(2)}`;
-    }
-
-    window.sumarACuentaPvp = (prodIdx) => {
-      const p = productos[prodIdx];
-      if (!p) return;
-      const tasaRed = parseFloat(tasaRedInput.value) || 0;
-      const c = calcularFila(p, tasaRed);
-      const existente = cuentaPvp.find(x => x.prodIdx === prodIdx);
-      if (existente) {
-        existente.cant += 1;
-        existente.pvpBs = c.pvpNeto;
-      } else {
-        cuentaPvp.push({
-          prodIdx,
-          nombre: p.nombre || `Producto #${prodIdx + 1}`,
-          cant: 1,
-          pvpBs: c.pvpNeto
-        });
-      }
-      renderCuentaPvp();
-      renderCatalogoPvp();
-    };
-
-    window.ajustarCuentaPvp = (idx, delta) => {
-      const it = cuentaPvp[idx];
-      if (!it) return;
-      const nuevaCant = (Number(it.cant) || 0) + delta;
-      if (nuevaCant <= 0) {
-        cuentaPvp.splice(idx, 1);
-      } else {
-        it.cant = nuevaCant;
-      }
-      renderCuentaPvp();
-      renderCatalogoPvp();
-    };
-
-    window.quitarCuentaPvp = (idx) => {
-      cuentaPvp.splice(idx, 1);
-      renderCuentaPvp();
-      renderCatalogoPvp();
-    };
-
-    document.getElementById('btnVaciarCuentaPvp').addEventListener('click', () => {
-      cuentaPvp = [];
-      renderCuentaPvp();
-      renderCatalogoPvp();
-    });
-
-    function renderCatalogoPvp() {
-      const q = (pvpBuscarInput.value || '').trim().toLowerCase();
-      const tasaRed = parseFloat(tasaRedInput.value) || 0;
-
-      const items = productos
-        .map((p, idx) => ({ p, idx, cat: clasificarCategoriaPvp(p.nombre) }))
-        .filter(({ p, cat }) => {
-          const matchCat = categoriaPvpActiva === 'Todos' || cat === categoriaPvpActiva;
-          const matchTxt = !q || String(p.nombre || '').toLowerCase().includes(q) || cat.toLowerCase().includes(q);
-          return matchCat && matchTxt;
-        });
-
-      if (!items.length) {
-        pvpCardsGrid.innerHTML = `<div class="col-span-full bg-white rounded-xl p-4 border border-emerald-200 text-xs text-slate-500 text-center">No hay productos en esta categoría o búsqueda.</div>`;
-        renderCuentaPvp();
-        return;
-      }
-
-      pvpCardsGrid.innerHTML = items.map(({ p, idx, cat }) => {
-        const c = calcularFila(p, tasaRed);
-        const enCuenta = cuentaPvp.find(x => x.prodIdx === idx);
-        const cantEnCuenta = enCuenta ? (Number(enCuenta.cant) || 0) : 0;
-        return `
-          <div class="bg-white rounded-xl p-3 border border-emerald-200 flex flex-col justify-between gap-2 shadow-sm">
-            <div class="space-y-1">
-              <div class="flex items-center justify-between gap-2">
-                <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[10px] font-bold">${escaparHtml(cat)}</span>
-                <span class="text-[11px] text-slate-400 font-mono">Margen ${Number(p.margen) || 30}%</span>
-              </div>
-              <div class="font-bold text-sm text-slate-900 break-words">${escaparHtml(p.nombre || `Producto #${idx + 1}`)}</div>
-            </div>
-            <div class="flex items-end justify-between gap-2 pt-1 border-t border-slate-100">
-              <div>
-                <div class="font-mono font-bold text-base text-sky-950">Bs. ${c.pvpNeto.toFixed(2)}</div>
-                <div class="font-mono text-xs font-semibold text-emerald-800">$${c.pvpUsd.toFixed(2)}</div>
-              </div>
-              <div class="flex items-center gap-1">
-                ${cantEnCuenta > 0 ? `<button type="button" onclick="restarCuentaPvpPorProd(${idx})" class="px-2 py-1.5 bg-rose-100 text-rose-800 rounded-xl text-xs font-bold">-</button>` : ''}
-                <button type="button" onclick="sumarACuentaPvp(${idx})" class="px-3 py-1.5 bg-emerald-700 text-white rounded-xl text-xs font-bold">
-                  ${cantEnCuenta > 0 ? `+ (${cantEnCuenta})` : '+ Sumar'}
-                </button>
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      renderCuentaPvp();
-    }
-
-    window.restarCuentaPvpPorProd = (prodIdx) => {
-      const idxEnCuenta = cuentaPvp.findIndex(x => x.prodIdx === prodIdx);
-      if (idxEnCuenta < 0) return;
-      ajustarCuentaPvp(idxEnCuenta, -1);
-    };
-
-    document.querySelectorAll('.cat-pvp-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        categoriaPvpActiva = btn.getAttribute('data-cat-pvp') || 'Todos';
-        document.querySelectorAll('.cat-pvp-btn').forEach(b => {
-          const activa = b === btn;
-          b.className = `cat-pvp-btn px-2.5 py-1 rounded-full text-xs font-bold ${activa ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-700'}`;
-        });
-        renderCatalogoPvp();
-      });
-    });
-
-    pvpBuscarInput.addEventListener('input', renderCatalogoPvp);
-    document.getElementById('btnLimpiarLupaPvp').addEventListener('click', () => {
-      pvpBuscarInput.value = '';
-      renderCatalogoPvp();
-      pvpBuscarInput.focus();
-    });
-    document.getElementById('btnToggleCatalogoPvp').addEventListener('click', () => {
-      catalogoPvpBox.classList.toggle('hidden');
-      renderCatalogoPvp();
-    });
-    document.getElementById('btnCerrarCatalogoPvp').addEventListener('click', () => {
-      catalogoPvpBox.classList.add('hidden');
-    });
-    /* ---------- FIN VISTA RÁPIDA: PRECIOS AL PÚBLICO + CALCULADORA ---------- */
-
-    /* ---------- CORRECTOR RÁPIDO DE INICIALES (Y / W / A) Y NOMBRES ---------- */
-    const inicialesBox = document.getElementById('inicialesBox');
-    const initBuscarInput = document.getElementById('initBuscarInput');
-    const initListaProductos = document.getElementById('initListaProductos');
-    let filtroInicialActual = 'ALL';
-
-    function renderIniciales() {
-      const q = (initBuscarInput.value || '').trim().toLowerCase();
-      const lista = productos
-        .map((p, idx) => ({ p, idx, resp: obtenerResponsableProducto(p) }))
-        .filter(({ p, resp }) => {
-          const matchTxt = !q || String(p.nombre || '').toLowerCase().includes(q);
-          if (!matchTxt) return false;
-          if (filtroInicialActual === 'YWA') return ['Y', 'W', 'A'].includes(resp);
-          if (filtroInicialActual === 'Y') return resp === 'Y';
-          if (filtroInicialActual === 'W') return resp === 'W';
-          if (filtroInicialActual === 'A') return resp === 'A';
-          return true;
-        });
-
-      if (!lista.length) {
-        initListaProductos.innerHTML = `<div class="bg-white rounded-xl p-3 border border-purple-200 text-xs text-slate-500">No hay productos para mostrar con este filtro.</div>`;
-        return;
-      }
-
-      initListaProductos.innerHTML = lista.map(({ p, idx, resp }) => {
-        const badgeColor = resp === 'W'
-          ? 'bg-amber-100 text-amber-950 border-amber-300'
-          : resp === 'Y'
-            ? 'bg-sky-100 text-sky-950 border-sky-300'
-            : 'bg-purple-100 text-purple-950 border-purple-300';
-
-        return `
-          <div class="bg-white rounded-xl p-2.5 border border-purple-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-            <div class="flex items-center gap-2 flex-1 min-w-0">
-              <span class="px-2 py-1 rounded-lg border font-mono font-bold ${badgeColor} shrink-0">${resp}</span>
-              <input type="text" value="${escaparHtml(p.nombre || '')}" onchange="corregirNombreDesdeIniciales(${idx}, this.value)" class="flex-1 border rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-slate-50 focus:bg-white" />
-            </div>
-            <div class="flex items-center gap-1 shrink-0">
-              <button type="button" onclick="fijarInicialRapida(${idx}, 'W')" class="px-2.5 py-1 rounded-lg font-mono font-bold text-xs ${resp === 'W' ? 'bg-amber-600 text-white' : 'bg-amber-50 text-amber-950 border border-amber-200'}">W</button>
-              <button type="button" onclick="fijarInicialRapida(${idx}, 'Y')" class="px-2.5 py-1 rounded-lg font-mono font-bold text-xs ${resp === 'Y' ? 'bg-sky-700 text-white' : 'bg-sky-50 text-sky-950 border border-sky-200'}">Y</button>
-              <button type="button" onclick="fijarInicialRapida(${idx}, 'A')" class="px-2.5 py-1 rounded-lg font-mono font-bold text-xs ${resp === 'A' ? 'bg-purple-700 text-white' : 'bg-purple-50 text-purple-950 border border-purple-200'}">A</button>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    window.fijarInicialRapida = (idx, letra) => {
-      if (!productos[idx]) return;
-      productos[idx].responsable = letra;
-      productos[idx].forzadoAndres = letra === 'A';
-      guardarEstado(false);
-      render();
-      renderInventario();
-      renderIniciales();
-      estadoMsg.textContent = `Inicial actualizada a "${letra}" en "${productos[idx].nombre || `Producto #${idx + 1}`}".`;
-    };
-
-    window.corregirNombreDesdeIniciales = (idx, nuevoNombre) => {
-      if (!productos[idx]) return;
-      const limpio = String(nuevoNombre || '').trim();
-      if (!limpio) return;
-      productos[idx].nombre = limpio;
-      guardarEstado(false);
-      render();
-      renderInventario();
-      renderIniciales();
-    };
-
-    document.querySelectorAll('.init-filtro-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        filtroInicialActual = btn.getAttribute('data-init-filtro') || 'ALL';
-        document.querySelectorAll('.init-filtro-btn').forEach(b => {
-          const activa = b === btn;
-          b.className = `init-filtro-btn px-2.5 py-1 rounded-full text-xs font-bold ${activa ? 'bg-purple-700 text-white' : 'bg-slate-100 text-slate-700'}`;
-        });
-        renderIniciales();
-      });
-    });
-
-    initBuscarInput.addEventListener('input', renderIniciales);
-    document.getElementById('btnLimpiarLupaInit').addEventListener('click', () => {
-      initBuscarInput.value = '';
-      renderIniciales();
-      initBuscarInput.focus();
-    });
-    document.getElementById('btnToggleIniciales').addEventListener('click', () => {
-      inicialesBox.classList.toggle('hidden');
-      renderIniciales();
-    });
-    document.getElementById('btnCerrarIniciales').addEventListener('click', () => {
-      inicialesBox.classList.add('hidden');
-    });
-    /* ---------- FIN CORRECTOR RÁPIDO DE INICIALES ---------- */
-
-    function generarTextoWhatsapp() {
+    function construirTextoWhatsapp() {
       const tasaRed = parseFloat(tasaRedInput.value) || 0;
       const tasaBcv = Math.max(0.01, parseFloat(tasaBcvInput.value) || 1);
-      const t = calcularTotalesGenerales(tasaRed, tasaBcv, productos);
-      const lineas = productos.map((p, i) => {
+      const lineas = productos.map((p, idx) => {
         const c = calcularFila(p, tasaRed);
-        const nombre = (p.nombre || '').trim() || `Producto ${i + 1}`;
-        return `• ${nombre}: *Bs. ${c.pvpNeto.toFixed(2)}* | *$${c.pvpUsd.toFixed(2)}*`;
+        return `${idx + 1}. ${p.nombre || 'Producto'} — Bs. ${c.pvpNeto.toFixed(2)} | $${c.pvpUsd.toFixed(2)}`;
       });
+      const gen = calcularTotalesGenerales(tasaRed, tasaBcv, productos);
       return [
         `*LISTA DE PRECIOS - BODEGA*`,
         `Tasa BCV: ${tasaBcv.toFixed(2)} | Tasa Red.: ${tasaRed.toFixed(2)}`,
-        `Costo total: Bs. ${t.costoBs.toFixed(2)} ($${t.costoUsd.toFixed(2)}) · Ganancia est.: Bs. ${t.gananciaBs.toFixed(2)} ($${t.gananciaUsd.toFixed(2)})`,
-        ...lineas
+        ...lineas,
+        `Costo total prod.: Bs. ${gen.costoBs.toFixed(2)} ($${gen.costoUsd.toFixed(2)})`,
+        `Ganancia est. prod.: Bs. ${gen.gananciaBs.toFixed(2)} ($${gen.gananciaUsd.toFixed(2)})`
       ].join('\n');
     }
 
     document.getElementById('btnCompartirWhatsapp').addEventListener('click', () => {
       if (!productos.length) {
-        estadoMsg.textContent = 'No hay productos en la lista para compartir por WhatsApp.';
+        estadoMsg.textContent = 'No hay productos en la lista para compartir.';
         return;
       }
-      const txt = generarTextoWhatsapp();
+      const txt = construirTextoWhatsapp();
       respaldoWhatsapp.value = txt;
       respaldoWhatsapp.classList.remove('hidden');
       window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank', 'noopener,noreferrer');
@@ -5114,26 +4766,521 @@
         estadoMsg.textContent = 'No hay productos en la lista para copiar.';
         return;
       }
-      const txt = generarTextoWhatsapp();
+      const txt = construirTextoWhatsapp();
       respaldoWhatsapp.value = txt;
       respaldoWhatsapp.classList.remove('hidden');
       try {
         await navigator.clipboard.writeText(txt);
-        estadoMsg.textContent = 'Lista copiada al portapapeles para pegar en WhatsApp.';
+        estadoMsg.textContent = 'Lista copiada al portapapeles.';
       } catch (_) {
         respaldoWhatsapp.select();
-        estadoMsg.textContent = 'Lista lista en el cuadro de texto para copiar manualmente.';
+        document.execCommand('copy');
+        estadoMsg.textContent = 'Lista seleccionada y copiada.';
       }
     });
+
+    async function solicitarGeminiConReintento(url, bodyObj, signal) {
+      const maxIntentos = 3;
+      let ultimoError = 'Error al consultar Gemini.';
+      for (let intento = 1; intento <= maxIntentos; intento++) {
+        if (signal?.aborted) {
+          throw new DOMException('Cancelado por el usuario', 'AbortError');
+        }
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(bodyObj),
+          signal
+        });
+        if (resp.ok) {
+          return await resp.json();
+        }
+        let detalle = `HTTP ${resp.status}`;
+        try {
+          const errJson = await resp.json();
+          if (errJson?.error?.message) detalle = errJson.error.message;
+        } catch (_) {}
+        ultimoError = detalle;
+
+        const esTemporal = resp.status === 429 || resp.status === 500 || resp.status === 502 || resp.status === 503 || resp.status === 504 || /high demand|overloaded|try again|unavailable|quota/i.test(detalle);
+        if (esTemporal && intento < maxIntentos) {
+          const esperaMs = intento * 1500;
+          estadoMsg.textContent = `Servidor de IA ocupado (${detalle}). Reintentando en ${esperaMs / 1000}s (${intento}/${maxIntentos})...`;
+          await new Promise((resolve, reject) => {
+            const t = setTimeout(resolve, esperaMs);
+            signal?.addEventListener('abort', () => {
+              clearTimeout(t);
+              reject(new DOMException('Cancelado por el usuario', 'AbortError'));
+            }, { once: true });
+          });
+          continue;
+        }
+        throw new Error(detalle);
+      }
+      throw new Error(ultimoError);
+    }
+
+    async function llamarGeminiFactura(facturaObj, apiKey, signal) {
+      const prompt = `Lee esta factura de compra y devuelve ÚNICAMENTE un JSON válido (sin markdown ni texto extra) con este formato exacto:
+{"items":[{"nombre":"string","cant":1,"costo":0,"iva":true,"ivaIncluido":false,"empaque":1,"margen":30}]}
+Reglas:
+- "nombre": nombre corto y claro del producto.
+- "cant": cantidad comprada (número >= 1).
+- "costo": monto total en bolívares de ese renglón en la factura (número >= 0).
+- "iva": true si el producto lleva IVA 16% y el monto indicado NO lo incluye; false si es exento o ya lo incluye.
+- "ivaIncluido": true solo si el monto indicado en la factura ya incluye IVA.
+- "empaque": unidades por paquete/bulto/caja si se indica (por defecto 1).
+- "margen": 25 para básicos (harina, arroz, azúcar, aceite, pasta, café), 40 para chucherías/refrescos/golosinas, o 30 en general.`;
+
+      const modelos = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest'];
+      const payload = {
+        contents: [{
+          parts: [
+            { text: prompt },
+            { inline_data: { mime_type: facturaObj.mime || 'image/jpeg', data: facturaObj.base64 } }
+          ]
+        }],
+        generationConfig: { temperature: 0.1 }
+      };
+
+      let ultimoErr = null;
+      for (const modelo of modelos) {
+        if (signal?.aborted) {
+          throw new DOMException('Cancelado por el usuario', 'AbortError');
+        }
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        try {
+          const data = await solicitarGeminiConReintento(endpoint, payload, signal);
+          const rawText = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+          const cleaned = rawText.replace(/```json|```/gi, '').trim();
+          const match = cleaned.match(/\{[\s\S]*\}/);
+          const parsed = JSON.parse(match ? match[0] : cleaned);
+          const items = Array.isArray(parsed.items) ? parsed.items : [];
+          return items.map(it => {
+            const cant = Math.max(1, Number(it.cant) || 1);
+            const empaque = Math.max(1, Number(it.empaque) || 1);
+            const ivaIncluido = Boolean(it.ivaIncluido);
+            return {
+              id: Date.now() + Math.random(),
+              nombre: String(it.nombre || 'Producto').trim(),
+              cant,
+              costo: Math.max(0, Number(it.costo) || 0),
+              iva: ivaIncluido ? false : (it.iva !== false),
+              ivaIncluido,
+              empaque,
+              margen: MARGENES.includes(Number(it.margen)) ? Number(it.margen) : 30,
+              stockActual: cant * empaque,
+              vendidoHoy: 0,
+              fecha: facturaObj.fecha || fechaHoyIso()
+            };
+          });
+        } catch (err) {
+          if (err?.name === 'AbortError') throw err;
+          ultimoErr = err;
+          if (/api key not valid|api_key_invalid|key invalid/i.test(err?.message || '')) {
+            throw err;
+          }
+        }
+      }
+      throw ultimoErr || new Error('No se pudo leer la factura con ningún modelo Gemini.');
+    }
+
+    document.getElementById('btnLeerIa').addEventListener('click', async () => {
+      const claves = obtenerClavesGeminiDisponibles(apiKeyInput.value);
+      if (!claves.length) {
+        estadoMsg.textContent = 'Pega primero tu clave API de Gemini arriba (o varias separadas por coma).';
+        apiKeyInput.focus();
+        return;
+      }
+      apiKeyInput.value = claves.join(', ');
+      localStorage.setItem('bodega_gemini_key', claves.join(', '));
+
+      const pendientes = facturas
+        .map((f, idx) => ({ f, idx }))
+        .filter(({ f }) => !f.leida && f.base64);
+
+      if (!pendientes.length) {
+        estadoMsg.textContent = facturas.length
+          ? 'Todas las fotos cargadas ya fueron leídas. Agrega una foto nueva o captura otra factura.'
+          : 'Primero toma o sube al menos una foto de factura.';
+        return;
+      }
+
+      abortControllerIa = new AbortController();
+      canceladoPorUsuario = false;
+      btnCancelarIa.classList.remove('hidden');
+
+      let totalAgregados = 0;
+      let totalActualizados = 0;
+      let totalMargenesConservados = 0;
+      let leidasOk = 0;
+      let errorMsg = '';
+
+      try {
+        for (let k = 0; k < pendientes.length; k++) {
+          if (canceladoPorUsuario) break;
+          const { f, idx } = pendientes[k];
+          estadoMsg.textContent = `Leyendo factura ${k + 1} de ${pendientes.length} (${f.etiqueta || 'Factura'})...`;
+          let extraidos = null;
+          let ultimoErrorClave = null;
+
+          for (let cIdx = 0; cIdx < claves.length; cIdx++) {
+            const claveActual = claves[cIdx];
+            try {
+              extraidos = await llamarGeminiFactura(f, claveActual, abortControllerIa.signal);
+              break;
+            } catch (err) {
+              if (err?.name === 'AbortError') throw err;
+              ultimoErrorClave = err;
+              if (cIdx < claves.length - 1) {
+                estadoMsg.textContent = `Clave #${cIdx + 1} falló (${err.message}). Probando clave #${cIdx + 2}...`;
+              }
+            }
+          }
+
+          if (!extraidos) {
+            throw ultimoErrorClave || new Error('No se pudo procesar con ninguna clave.');
+          }
+
+          f.leida = true;
+          leidasOk += 1;
+          const resIntegracion = integrarProductosSinDuplicar(extraidos);
+          totalAgregados += resIntegracion.agregados;
+          totalActualizados += resIntegracion.actualizados;
+          totalMargenesConservados += resIntegracion.margenesConservados;
+          registrarFacturaEnHistorial(f, resIntegracion.tocadosEnEstaCarga);
+          renderPreview();
+        }
+      } catch (err) {
+        if (err?.name === 'AbortError' || canceladoPorUsuario) {
+          errorMsg = 'Lectura cancelada.';
+        } else {
+          errorMsg = err.message || 'Error al leer con IA.';
+        }
+      } finally {
+        btnCancelarIa.classList.add('hidden');
+        abortControllerIa = null;
+      }
+
+      guardarEstado(true);
+      render();
+      renderInventario();
+      renderHistorial();
+
+      if (errorMsg && !leidasOk) {
+        estadoMsg.textContent = `Error al leer con IA: ${errorMsg}`;
+      } else if (errorMsg && leidasOk > 0) {
+        estadoMsg.textContent = `Se leyeron ${leidasOk} factura(s) (${totalAgregados} nuevos, ${totalActualizados} actualizados, ${totalMargenesConservados} márgenes conservados), pero ocurrió un aviso: ${errorMsg}`;
+      } else {
+        estadoMsg.textContent = `Listo: ${leidasOk} factura(s) leída(s) · ${totalAgregados} nuevo(s), ${totalActualizados} actualizado(s), ${totalMargenesConservados} margen(es) conservado(s).`;
+      }
+    });
+
+    /* ---------- VISTA RÁPIDA: PRECIOS AL PÚBLICO + CALCULADORA ---------- */
+    const catalogoPvpBox = document.getElementById('catalogoPvpBox');
+    const pvpBuscarInput = document.getElementById('pvpBuscarInput');
+    const pvpCardsGrid = document.getElementById('pvpCardsGrid');
+    const pvpCuentaLista = document.getElementById('pvpCuentaLista');
+    const pvpCuentaTotalBs = document.getElementById('pvpCuentaTotalBs');
+    const pvpCuentaTotalUsd = document.getElementById('pvpCuentaTotalUsd');
+
+    let categoriaPvpActiva = 'Todos';
+    let busquedaPvpActiva = '';
+    let cuentaPvpItems = [];
+
+    function detectarCategoriaPvp(nombreProd) {
+      const t = String(nombreProd || '').toLowerCase();
+      if (/\b(helado|helados|paleta|paletas|tina|barquilla|chupi)\b/.test(t)) return 'Helados';
+      if (/\b(refresco|refrescos|cola|pepsi|frescolita|chinotto|malta|jugo|agua|té|te\b)\b/.test(t)) return 'Refrescos';
+      if (/\b(cloro|desinfectante|suavizante|lavaplatos|lava\s*platos|jab[oó]n\s*l[ií]quido|limpiador|liga\s*(de\s*)?freno|ligas\s*(de\s*)?freno|aceite\s*(de\s*)?(motor|caja|carro|20w50|15w40|hidr[aá]ulico))\b/.test(t)) return 'Limpieza Líquidos';
+      if (/\b(jab[oó]n|detergente|esponja|cepillo|escoba|coleto|paño|bolsa|fósforo|vel[aó]n|toalla|papel)\b/.test(t)) return 'Limpieza No líquidos';
+      if (/\b(chucher[ií]a|chucher[ií]as|galleta|galletas|pepito|dorito|caramelo|chocolate|chicle|chupeta|snack|mani|man[ií]|torta|catalinas|catalina|pudin|pud[ií]n|ponqu[eé])\b/.test(t)) return 'Chucherías';
+      return 'Víveres';
+    }
+
+    function renderCatalogoPvp() {
+      const tasaRed = parseFloat(tasaRedInput.value) || 0;
+      const tasaBcv = Math.max(0.01, parseFloat(tasaBcvInput.value) || 1);
+
+      const filtrados = productos
+        .map((p, idx) => ({ p, idx, cat: detectarCategoriaPvp(p.nombre) }))
+        .filter(({ p, cat }) => {
+          const matchCat = categoriaPvpActiva === 'Todos' || cat === categoriaPvpActiva;
+          const matchTxt = !busquedaPvpActiva || String(p.nombre || '').toLowerCase().includes(busquedaPvpActiva);
+          return matchCat && matchTxt;
+        });
+
+      if (!filtrados.length) {
+        pvpCardsGrid.innerHTML = `<div class="col-span-full bg-white rounded-xl p-4 border border-emerald-200 text-xs text-slate-500 text-center">No hay productos en esta categoría o búsqueda.</div>`;
+      } else {
+        pvpCardsGrid.innerHTML = filtrados.map(({ p, idx, cat }) => {
+          const c = calcularFila(p, tasaRed);
+          const pvpBsRed = c.pvpNeto;
+          const pvpUsd = c.pvpUsd;
+          const stock = obtenerStockActualProducto(p);
+          return `
+            <div class="bg-white rounded-xl p-3 border border-emerald-200 flex flex-col justify-between gap-2 shadow-sm">
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <span class="font-bold text-sm text-slate-900 leading-snug">${escaparHtml(p.nombre || `Producto #${idx + 1}`)}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[10px] font-bold shrink-0">${escaparHtml(cat)}</span>
+                </div>
+                <div class="text-[11px] text-slate-500 mt-0.5">Stock: <span class="font-mono font-semibold text-slate-700">${stock}</span></div>
+              </div>
+
+              <div class="flex items-end justify-between gap-2 pt-1.5 border-t border-slate-100">
+                <div>
+                  <div class="font-mono font-bold text-base text-sky-900">Bs. ${pvpBsRed.toFixed(2)}</div>
+                  <div class="font-mono text-xs font-bold text-emerald-700">$${pvpUsd.toFixed(2)}</div>
+                </div>
+                <button type="button" onclick="sumarProductoCuentaPvp(${idx})" class="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold shrink-0">
+                  + Sumar
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      if (!cuentaPvpItems.length) {
+        pvpCuentaLista.innerHTML = `<div class="text-slate-400">Sin artículos sumados aún.</div>`;
+        pvpCuentaTotalBs.textContent = 'Bs. 0.00';
+        pvpCuentaTotalUsd.textContent = '$0.00';
+        return;
+      }
+
+      let totalBs = 0;
+      pvpCuentaLista.innerHTML = cuentaPvpItems.map((item, k) => {
+        const p = productos[item.prodIdx];
+        const unitBs = p ? calcularFila(p, tasaRed).pvpNeto : (item.precioBsUnit || 0);
+        const subBs = unitBs * item.cant;
+        totalBs += subBs;
+        return `
+          <div class="flex items-center justify-between gap-1.5 bg-slate-50 rounded-lg px-2 py-1.5 border border-slate-200">
+            <div class="min-w-0 flex-1">
+              <div class="font-semibold text-slate-900 truncate">${escaparHtml(item.nombre)}</div>
+              <div class="font-mono text-[11px] text-slate-600">Bs. ${subBs.toFixed(2)} ($${(subBs / tasaBcv).toFixed(2)})</div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="ajustarCantCuentaPvp(${k}, -1)" title="Restar 1" class="w-6 h-6 rounded bg-rose-100 text-rose-800 font-bold text-xs flex items-center justify-center">-</button>
+              <span class="font-mono font-bold text-xs px-1">${item.cant}</span>
+              <button type="button" onclick="ajustarCantCuentaPvp(${k}, 1)" title="Sumar 1" class="w-6 h-6 rounded bg-emerald-100 text-emerald-900 font-bold text-xs flex items-center justify-center">+</button>
+              <button type="button" onclick="quitarItemCuentaPvp(${k})" title="Quitar artículo" class="w-6 h-6 rounded bg-slate-200 text-rose-700 font-bold text-xs flex items-center justify-center">×</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      pvpCuentaTotalBs.textContent = `Bs. ${totalBs.toFixed(2)}`;
+      pvpCuentaTotalUsd.textContent = `$${(totalBs / tasaBcv).toFixed(2)}`;
+    }
+
+    window.sumarProductoCuentaPvp = (prodIdx) => {
+      const p = productos[prodIdx];
+      if (!p) return;
+      const tasaRed = parseFloat(tasaRedInput.value) || 0;
+      const pvpBs = calcularFila(p, tasaRed).pvpNeto;
+      const existente = cuentaPvpItems.find(x => x.prodIdx === prodIdx);
+      if (existente) {
+        existente.cant += 1;
+        existente.precioBsUnit = pvpBs;
+      } else {
+        cuentaPvpItems.push({
+          prodIdx,
+          nombre: p.nombre || `Producto #${prodIdx + 1}`,
+          cant: 1,
+          precioBsUnit: pvpBs
+        });
+      }
+      renderCatalogoPvp();
+    };
+
+    window.ajustarCantCuentaPvp = (k, delta) => {
+      const item = cuentaPvpItems[k];
+      if (!item) return;
+      const nuevaCant = (Number(item.cant) || 0) + delta;
+      if (nuevaCant <= 0) {
+        cuentaPvpItems.splice(k, 1);
+      } else {
+        item.cant = nuevaCant;
+      }
+      renderCatalogoPvp();
+    };
+
+    window.quitarItemCuentaPvp = (k) => {
+      cuentaPvpItems.splice(k, 1);
+      renderCatalogoPvp();
+    };
+
+    document.getElementById('btnVaciarCuentaPvp').addEventListener('click', () => {
+      cuentaPvpItems = [];
+      renderCatalogoPvp();
+    });
+
+    document.getElementById('btnToggleCatalogoPvp').addEventListener('click', () => {
+      catalogoPvpBox.classList.toggle('hidden');
+      renderCatalogoPvp();
+      if (!catalogoPvpBox.classList.contains('hidden')) {
+        pvpBuscarInput.focus();
+      }
+    });
+    document.getElementById('btnCerrarCatalogoPvp').addEventListener('click', () => {
+      catalogoPvpBox.classList.add('hidden');
+    });
+
+    pvpBuscarInput.addEventListener('input', () => {
+      busquedaPvpActiva = pvpBuscarInput.value.trim().toLowerCase();
+      renderCatalogoPvp();
+    });
+    document.getElementById('btnLimpiarLupaPvp').addEventListener('click', () => {
+      pvpBuscarInput.value = '';
+      busquedaPvpActiva = '';
+      renderCatalogoPvp();
+      pvpBuscarInput.focus();
+    });
+
+    document.querySelectorAll('.cat-pvp-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        categoriaPvpActiva = btn.getAttribute('data-cat-pvp') || 'Todos';
+        document.querySelectorAll('.cat-pvp-btn').forEach(b => {
+          const activa = b.getAttribute('data-cat-pvp') === categoriaPvpActiva;
+          b.className = `cat-pvp-btn px-2.5 py-1 rounded-full text-xs font-bold ${activa ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-700'}`;
+        });
+        renderCatalogoPvp();
+      });
+    });
+    /* ---------- FIN VISTA RÁPIDA PVP ---------- */
+
+    /* ---------- CORRECTOR RÁPIDO DE INICIALES (Y / W / A) Y NOMBRES ---------- */
+    const inicialesBox = document.getElementById('inicialesBox');
+    const initBuscarInput = document.getElementById('initBuscarInput');
+    const initListaProductos = document.getElementById('initListaProductos');
+    let filtroInicialActual = 'ALL';
+    let busquedaInicialActual = '';
+
+    function renderCorrectorIniciales() {
+      const filtrados = productos
+        .map((p, idx) => ({ p, idx, inicial: obtenerResponsableProducto(p) }))
+        .filter(({ p, inicial }) => {
+          const matchFiltro =
+            filtroInicialActual === 'ALL' ||
+            (filtroInicialActual === 'YWA' && ['Y', 'W', 'A'].includes(inicial)) ||
+            inicial === filtroInicialActual;
+          const matchBusq =
+            !busquedaInicialActual ||
+            String(p.nombre || '').toLowerCase().includes(busquedaInicialActual);
+          return matchFiltro && matchBusq;
+        });
+
+      if (!filtrados.length) {
+        initListaProductos.innerHTML = `<div class="bg-white rounded-xl p-3 border border-purple-200 text-xs text-slate-500">No hay productos que coincidan con este filtro.</div>`;
+        return;
+      }
+
+      initListaProductos.innerHTML = filtrados.map(({ p, idx, inicial }) => {
+        const badgeColor =
+          inicial === 'W'
+            ? 'bg-amber-100 text-amber-950 border-amber-300'
+            : inicial === 'Y'
+              ? 'bg-sky-100 text-sky-950 border-sky-300'
+              : 'bg-purple-100 text-purple-950 border-purple-300';
+
+        return `
+          <div class="bg-white rounded-xl p-2.5 border border-purple-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2 min-w-0 flex-1">
+              <span class="w-7 h-7 rounded-lg border font-mono font-bold text-xs flex items-center justify-center shrink-0 ${badgeColor}">${inicial}</span>
+              <input type="text" value="${escaparHtml(p.nombre || '')}" placeholder="Nombre del producto"
+                onchange="renombrarProductoInicial(${idx}, this.value)"
+                class="flex-1 border rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-900 bg-slate-50 focus:bg-white" />
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="asignarInicialProducto(${idx}, 'Y')" class="px-2.5 py-1 rounded-lg font-mono font-bold text-xs ${inicial === 'Y' ? 'bg-sky-700 text-white' : 'bg-sky-50 text-sky-900 border border-sky-200'}">Y</button>
+              <button type="button" onclick="asignarInicialProducto(${idx}, 'W')" class="px-2.5 py-1 rounded-lg font-mono font-bold text-xs ${inicial === 'W' ? 'bg-amber-700 text-white' : 'bg-amber-50 text-amber-900 border border-amber-200'}">W</button>
+              <button type="button" onclick="asignarInicialProducto(${idx}, 'A')" class="px-2.5 py-1 rounded-lg font-mono font-bold text-xs ${inicial === 'A' ? 'bg-purple-700 text-white' : 'bg-purple-50 text-purple-900 border border-purple-200'}">A</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.asignarInicialProducto = (idx, letra) => {
+      const p = productos[idx];
+      if (!p || !['Y', 'W', 'A'].includes(letra)) return;
+      p.responsable = letra;
+      p.forzadoAndres = letra === 'A';
+      guardarEstado(false);
+      renderCorrectorIniciales();
+      renderInventario();
+      renderResultadosLupaCuaderno();
+      renderCuadernoDia();
+      actualizarResumenGeneral();
+      estadoMsg.textContent = `Inicial actualizada a "${letra}" para "${p.nombre || `Producto #${idx + 1}`}".`;
+    };
+
+    window.renombrarProductoInicial = (idx, nuevoNombre) => {
+      const p = productos[idx];
+      if (!p) return;
+      const limpio = String(nuevoNombre || '').trim();
+      if (!limpio) return;
+      p.nombre = limpio;
+      guardarEstado(false);
+      render();
+      renderCorrectorIniciales();
+      renderInventario();
+      renderResultadosLupaCuaderno();
+      estadoMsg.textContent = `Nombre actualizado a "${limpio}".`;
+    };
+
+    document.getElementById('btnToggleIniciales').addEventListener('click', () => {
+      inicialesBox.classList.toggle('hidden');
+      renderCorrectorIniciales();
+      if (!inicialesBox.classList.contains('hidden')) {
+        initBuscarInput.focus();
+      }
+    });
+    document.getElementById('btnCerrarIniciales').addEventListener('click', () => {
+      inicialesBox.classList.add('hidden');
+    });
+
+    initBuscarInput.addEventListener('input', () => {
+      busquedaInicialActual = initBuscarInput.value.trim().toLowerCase();
+      renderCorrectorIniciales();
+    });
+    document.getElementById('btnLimpiarLupaInit').addEventListener('click', () => {
+      initBuscarInput.value = '';
+      busquedaInicialActual = '';
+      renderCorrectorIniciales();
+      initBuscarInput.focus();
+    });
+
+    document.querySelectorAll('.init-filtro-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        filtroInicialActual = btn.getAttribute('data-init-filtro') || 'ALL';
+        document.querySelectorAll('.init-filtro-btn').forEach(b => {
+          const activa = b.getAttribute('data-init-filtro') === filtroInicialActual;
+          b.className = `init-filtro-btn px-2.5 py-1 rounded-full text-xs font-bold ${activa ? 'bg-purple-700 text-white' : 'bg-slate-100 text-slate-700'}`;
+        });
+        renderCorrectorIniciales();
+      });
+    });
+    /* ---------- FIN CORRECTOR RÁPIDO DE INICIALES ---------- */
 
     cargarEstado();
     renderPreview();
     render();
     renderInventario();
+    renderResultadosLupaFaltante();
     renderConsumoDia();
-    renderHistorial();
+    renderResultadosLupaConsumo();
+    actualizarVistaPreviaConsumo();
+    actualizarSelectorProductosDeuda();
     renderDeudas();
+    actualizarVisibilidadPanelesPagoCuaderno();
+    renderResultadosLupaCuaderno();
+    renderCuadernoDraft();
     renderCuadernoDia();
+    renderCatalogoPvp();
+    renderCorrectorIniciales();
     intentarRestaurarSesionAlCargar();
   </script>
 </body>
