@@ -652,7 +652,7 @@
         <div class="space-y-1.5">
           <label class="block font-bold text-slate-800">Claves API Gemini (1 o varias separadas por coma)</label>
           <input id="apiKeyInput" type="text" placeholder="Pega clave(s) Gemini aquí..." class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono bg-slate-50" />
-          <p class="text-[11px] text-slate-500">Respaldo automático: gemini-3.8-flash, 3.5-flash y 3.5-pro.</p>
+          <p class="text-[11px] text-slate-500">Respaldo automático: gemini-2.5-flash, 2.5-pro, 2.0-flash y respaldos configurados.</p>
         </div>
         <div class="border-t border-slate-100 pt-3 space-y-2">
           <label class="block font-bold text-slate-800">Google Drive Sync (OAuth Client ID)</label>
@@ -775,23 +775,44 @@
 
     const STORAGE_KEY = 'bodega_estado_v46', ARCHIVO_FOTOS_KEY = 'bodega_archivo_fotos_v1', CUADERNO_CONSULTA_KEY = 'cuaderno_diario_ventas_v2', DRIVE_SESSION_KEY = 'bodega_google_session_v1', DRIVE_FILE_NAME = 'bodega_sync_data.json', DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
     const MARGENES = [25, 30, 40, 50, 100, 150, 200], CIRCULOS_PUNTO = ['①','②','③','④','⑤','⑥','⑦','⑧','⑨','⑩','⑪','⑫','⑬','⑭','⑮','⑯','⑰','⑱','⑲','⑳'];
-    const GEMINI_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.5-pro"];
+    const GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash", "gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.5-pro"];
 
     async function leerFacturaConIA(base64Image, mimeType = "image/jpeg", apiKey, promptText, signal = null) {
-      let ultimoError = null;
+      const errores = [];
       for (const model of GEMINI_MODELS) {
         try {
           if (signal?.aborted) throw new DOMException('Cancelado por usuario', 'AbortError');
           const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-          const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, signal, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: promptText }, { inline_data: { mime_type: mimeType, data: base64Image } }] }], generationConfig: { responseMimeType: "application/json" } }) });
+          const response = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal,
+            body: JSON.stringify({
+              contents: [{
+                role: "user",
+                parts: [
+                  { text: promptText },
+                  { inline_data: { mime_type: mimeType, data: base64Image } }
+                ]
+              }],
+              generationConfig: {
+                responseMimeType: "application/json",
+                temperature: 0.1
+              }
+            })
+          });
           const data = await response.json();
           if (!response.ok) throw new Error(data?.error?.message || `Error HTTP ${response.status}`);
-          const textoRespuesta = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-          if (!textoRespuesta) throw new Error(`Respuesta vacía`);
+          const parts = data?.candidates?.[0]?.content?.parts || [];
+          const textoRespuesta = parts.map(pt => pt?.text || "").join("").trim();
+          if (!textoRespuesta) throw new Error("Respuesta vacía");
           return { texto: textoRespuesta, modeloUsado: model };
-        } catch (err) { if (err?.name === 'AbortError') throw err; ultimoError = err; }
+        } catch (err) {
+          if (err?.name === 'AbortError') throw err;
+          errores.push(`${model}: ${err?.message || 'error'}`);
+        }
       }
-      throw new Error(ultimoError?.message || "No se pudo leer con IA.");
+      throw new Error(errores.slice(-2).join(' | ') || "No se pudo leer con IA.");
     }
 
     const DATOS_EJEMPLO_CUADERNO = [{ id: 'v1', fecha: '2026-12-01', cliente: 'Carlos Mendoza', productos: ['Harina de maíz x3', 'Refresco 2L x2'], monto: 45.00, metodo: 'Punto de Venta', lote: '0192', numPunto: 'Punto #1', reparto: { waldo: 15.00, ynes: 15.00, andres: 15.00 } }];
@@ -1184,8 +1205,138 @@
     document.getElementById('btnCerrarCamara').addEventListener('click', () => { if (streamCamara) streamCamara.getTracks().forEach(t => t.stop()); camaraBox.classList.add('hidden'); });
     document.getElementById('btnCapturar').addEventListener('click', () => { const c = document.createElement('canvas'); c.width = videoCamara.videoWidth || 1280; c.height = videoCamara.videoHeight || 720; c.getContext('2d').drawImage(videoCamara, 0, 0, c.width, c.height); const dataUrl = c.toDataURL('image/jpeg', 0.82); const fac = { id: Date.now() + Math.random(), etiqueta: `Captura ${new Date().toLocaleTimeString()}`, fecha: fechaFacturaDefectoInput.value || fechaHoyIso(), dataUrl, base64: dataUrl.split(',')[1], mimeType: 'image/jpeg', leida: false }; facturas.push(fac); guardarFacturaEnArchivoPermanente(fac, []); renderPreviews(); guardarEstado(false); document.getElementById('btnCerrarCamara').click(); });
 
-    function extraerJsonSeguro(txt) { const l = String(txt || '').replace(/```json|```/gi, '').trim(), i = l.indexOf('{'), j = l.lastIndexOf('}'); return JSON.parse(i >= 0 && j > i ? l.slice(i, j + 1) : l); }
-    document.getElementById('btnLeerIa').addEventListener('click', async () => { const keys = (apiKeyInput.value || '').split(',').map(s => s.trim()).filter(Boolean); if (!keys.length) { abrirModalConfig(); return; } if (!facturas.length) return; abortControllerIa = new AbortController(); btnCancelarIa.classList.remove('hidden'); const prompt = `Extrae los productos de esta factura venezolana en JSON estricto: {"items":[{"codigo":"","nombre":"","cant":1,"costo":0,"empaque":1,"iva":false,"ivaIncluido":false,"margen":30}]}. Costos en bolívares.`; let total = 0; try { for (let i = 0; i < facturas.length; i++) { const fac = facturas[i]; if (fac.leida) continue; for (const k of keys) { try { const res = await leerFacturaConIA(fac.base64 || obtenerFotoDesdeAlmacenLocal(fac.id).split(',')[1], fac.mimeType || 'image/jpeg', k, prompt, abortControllerIa.signal); const items = Array.isArray(extraerJsonSeguro(res.texto).items) ? extraerJsonSeguro(res.texto).items : []; const mapped = items.map(it => ({ ...crearProductoBase({ codigo: it.codigo, nombre: it.nombre, cant: it.cant || 1, costo: it.costo || 0, empaque: it.empaque || 1, margen: it.margen || 30, iva: Boolean(it.iva), ivaIncluido: Boolean(it.ivaIncluido), fecha: fac.fecha || obtenerFechaFacturaActual() }), costoUsd: null })); integrarProductosSinDuplicar(mapped); guardarFacturaEnArchivoPermanente(fac, mapped); fac.leida = true; total += mapped.length; break; } catch (e) { if (e?.name === 'AbortError') throw e; } } } guardarEstado(false); render(); renderHistorial(); estadoMsg.textContent = `Factura leída: ${total} producto(s).`; } catch (e) { estadoMsg.textContent = e?.name === 'AbortError' ? 'Lectura cancelada.' : `Error IA: ${e.message}`; } finally { btnCancelarIa.classList.add('hidden'); } });
+    function extraerJsonSeguro(txt) {
+      const limpio = String(txt || '').replace(/```json|```/gi, '').trim();
+      const i = limpio.indexOf('{');
+      const j = limpio.lastIndexOf('}');
+      const jsonStr = i >= 0 && j > i ? limpio.slice(i, j + 1) : limpio;
+      const parsed = JSON.parse(jsonStr);
+      if (Array.isArray(parsed)) return { items: parsed };
+      if (parsed && typeof parsed === 'object') {
+        if (Array.isArray(parsed.items)) return parsed;
+        if (Array.isArray(parsed.productos)) return { items: parsed.productos };
+      }
+      return { items: [] };
+    }
+
+    function obtenerBase64Factura(fac) {
+      if (fac?.base64) return fac.base64;
+      const dataUrl = fac?.dataUrl || obtenerFotoDesdeAlmacenLocal(fac?.id) || '';
+      const partes = String(dataUrl).split(',');
+      return partes.length > 1 ? partes[1] : '';
+    }
+
+    document.getElementById('btnLeerIa').addEventListener('click', async () => {
+      const keys = (apiKeyInput.value || '').split(',').map(s => s.trim()).filter(Boolean);
+      if (!keys.length) { abrirModalConfig(); return; }
+      if (!facturas.length) {
+        estadoMsg.textContent = 'Sube o toma una foto de la factura antes de leer con IA.';
+        return;
+      }
+
+      canceladoPorUsuario = false;
+      abortControllerIa = new AbortController();
+      btnCancelarIa.classList.remove('hidden');
+
+      const prompt = [
+        'Eres un lector experto de facturas comerciales venezolanas.',
+        'Extrae TODOS los renglones/productos visibles de principio a fin sin omitir ninguno.',
+        'Responde ÚNICAMENTE con JSON estricto:',
+        '{"items":[{"codigo":"","nombre":"","cant":1,"costo":0,"empaque":1,"iva":false,"ivaIncluido":false,"margen":30}]}',
+        'Reglas estrictas:',
+        '- costos SIEMPRE en bolívares (nunca conviertas ni inventes USD).',
+        '- Si el renglón tiene marca E (exento): iva=false, ivaIncluido=false.',
+        '- Si dice "INCLUYE IVA" o ya trae IVA incluido: ivaIncluido=true, iva=false.',
+        '- Si tiene G o no tiene marca: iva=true, ivaIncluido=false.',
+        '- Si viene bulto/caja/empaque con unidades, respeta empaque; si no, usa 1.'
+      ].join(' ');
+
+      let total = 0;
+      let facturasLeidas = 0;
+      let ultimoError = '';
+
+      try {
+        for (let i = 0; i < facturas.length; i++) {
+          const fac = facturas[i];
+          if (fac.leida && (fac.totalItems || 0) > 0) continue;
+
+          const base64Img = obtenerBase64Factura(fac);
+          if (!base64Img) {
+            ultimoError = `Sin imagen base64 en "${fac.etiqueta || 'Factura'}".`;
+            continue;
+          }
+
+          let ok = false;
+          for (const k of keys) {
+            try {
+              const res = await leerFacturaConIA(
+                base64Img,
+                fac.mimeType || 'image/jpeg',
+                k,
+                prompt,
+                abortControllerIa.signal
+              );
+              const parsed = extraerJsonSeguro(res.texto);
+              const items = Array.isArray(parsed.items) ? parsed.items : [];
+              const mapped = items
+                .filter(it => it && String(it.nombre || '').trim())
+                .map(it => {
+                  const ivaIncl = Boolean(it.ivaIncluido);
+                  const ivaGrav = !ivaIncl && Boolean(it.iva);
+                  return {
+                    ...crearProductoBase({
+                      codigo: it.codigo,
+                      nombre: String(it.nombre).trim(),
+                      cant: Math.max(0.01, parseFloat(it.cant) || 1),
+                      costo: Math.max(0, parseFloat(it.costo) || 0),
+                      empaque: Math.max(1, parseFloat(it.empaque) || 1),
+                      margen: parseFloat(it.margen) || 30,
+                      iva: ivaGrav,
+                      ivaIncluido: ivaIncl,
+                      fecha: fac.fecha || obtenerFechaFacturaActual()
+                    }),
+                    costoUsd: null
+                  };
+                });
+
+              if (!mapped.length) {
+                ultimoError = `La IA (${res.modeloUsado}) no devolvió productos en "${fac.etiqueta || 'Factura'}".`;
+                continue;
+              }
+
+              integrarProductosSinDuplicar(mapped);
+              fac.leida = true;
+              fac.totalItems = mapped.length;
+              guardarFacturaEnArchivoPermanente(fac, mapped);
+              total += mapped.length;
+              facturasLeidas += 1;
+              ok = true;
+              break;
+            } catch (e) {
+              if (e?.name === 'AbortError') throw e;
+              ultimoError = e?.message || 'Error al consultar Gemini.';
+            }
+          }
+          if (!ok) fac.leida = false;
+        }
+
+        guardarEstado(false);
+        render();
+        renderHistorial();
+        if (total > 0) {
+          estadoMsg.textContent = `Factura leída: ${total} producto(s) en ${facturasLeidas} factura(s).`;
+        } else {
+          estadoMsg.textContent = `Factura leída: 0 producto(s). ${ultimoError || 'Verifica la clave API o la nitidez de la foto.'}`;
+        }
+      } catch (e) {
+        estadoMsg.textContent = canceladoPorUsuario || e?.name === 'AbortError'
+          ? 'Lectura cancelada.'
+          : `Error IA: ${e.message}`;
+      } finally {
+        btnCancelarIa.classList.add('hidden');
+        abortControllerIa = null;
+      }
+    });
     btnCancelarIa.addEventListener('click', () => { canceladoPorUsuario = true; abortControllerIa?.abort(); });
 
     btnDictar.addEventListener('click', () => { vozBox.classList.toggle('hidden'); const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR || escuchandoVoz) return; reconocimientoVoz = new SR(); reconocimientoVoz.lang = 'es-VE'; reconocimientoVoz.onresult = (ev) => { textoDictado.value = ev.results[0][0].transcript; }; reconocimientoVoz.onend = () => { escuchandoVoz = false; }; reconocimientoVoz.start(); escuchandoVoz = true; });
