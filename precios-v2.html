@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bodega La 8 · Lista de Precios (Solo PVP)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white !important; }
+      .card-item { break-inside: avoid; border: 1px solid #cbd5e1 !important; box-shadow: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- HEADER LIMPIO SOLO PARA CLIENTES -->
+  <header class="bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-700 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-white text-emerald-800 flex items-center justify-center font-black text-xl shadow-sm shrink-0">B8</div>
+        <div>
+          <h1 class="font-extrabold text-lg sm:text-xl leading-tight tracking-tight">Bodega La 8</h1>
+          <p class="text-[11px] sm:text-xs text-emerald-100 font-medium">Precios de Venta al Público · Actualizado al instante</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <div class="bg-white/15 backdrop-blur border border-white/20 rounded-xl px-3 py-1.5 flex items-center gap-2">
+          <span class="text-emerald-100 font-semibold">BCV:</span>
+          <span id="lblTasaBcv" class="font-mono font-extrabold text-sm text-white">Bs. 0.00</span>
+        </div>
+        <div class="bg-emerald-950/40 backdrop-blur border border-emerald-400/30 rounded-xl px-3 py-1.5 flex items-center gap-2">
+          <span class="text-emerald-200 font-semibold">Tasa Red.:</span>
+          <span id="lblTasaRed" class="font-mono font-extrabold text-sm text-emerald-300">Bs. 0.00</span>
+        </div>
+        <span id="lblFechaHoy" class="hidden sm:inline-block bg-white/10 rounded-xl px-3 py-1.5 font-mono font-semibold text-emerald-100"></span>
+      </div>
+    </div>
+  </header>
+
+  <!-- BARRA DE HERRAMIENTAS / FILTROS -->
+  <section class="bg-white border-b border-slate-200/80 sticky top-[68px] sm:top-[68px] z-20 shadow-sm no-print">
+    <div class="max-w-7xl mx-auto px-4 py-3 space-y-2.5">
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex-1 min-w-[200px] flex items-center gap-2 bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 focus-within:ring-2 focus-within:ring-emerald-600 focus-within:bg-white transition">
+          <span class="text-slate-400 text-base">🔍</span>
+          <input id="buscadorInput" type="search" placeholder="Buscar producto, código o código de barras..." class="flex-1 bg-transparent text-sm font-medium focus:outline-none" />
+          <button id="btnLimpiarBusqueda" type="button" class="text-xs font-bold text-slate-500 hover:text-slate-800 px-2 py-0.5 rounded-lg hover:bg-slate-200">✕</button>
+        </div>
+
+        <button id="btnEscanear" type="button" class="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition shrink-0">
+          <span>📷</span> <span>Escanear Precio</span>
+        </button>
+
+        <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 shrink-0">
+          <button id="btnVistaLista" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-emerald-800 shadow-sm transition">☰ Lista</button>
+          <button id="btnVistaTarjetas" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">⊞ Tarjetas</button>
+        </div>
+
+        <button id="btnRecargar" type="button" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition shrink-0" title="Sincronizar con el sistema original">
+          ↻ Actualizar
+        </button>
+
+        <label class="px-3 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 rounded-xl text-xs font-bold cursor-pointer transition shrink-0" title="Carga el respaldo JSON del sistema original (se queda guardado permanentemente en este navegador)">
+          📂 Cargar JSON
+          <input id="inputImportarJson" type="file" accept=".json,application/json" class="hidden" />
+        </label>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div id="categoriasBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+          <button type="button" data-cat="Todos" class="cat-btn shrink-0 px-3 py-1 rounded-full text-xs font-bold bg-emerald-700 text-white shadow-sm">Todos</button>
+          <button type="button" data-cat="Víveres" class="cat-btn shrink-0 px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Víveres</button>
+          <button type="button" data-cat="Peso (g)" class="cat-btn shrink-0 px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Peso (g)</button>
+          <button type="button" data-cat="Chucherías" class="cat-btn shrink-0 px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Chucherías</button>
+          <button type="button" data-cat="Refrescos" class="cat-btn shrink-0 px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Refrescos</button>
+          <button type="button" data-cat="Limpieza Líquidos" class="cat-btn shrink-0 px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Limpieza Líquidos</button>
+          <button type="button" data-cat="Limpieza No líquidos" class="cat-btn shrink-0 px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Limpieza No líquidos</button>
+          <button type="button" data-cat="Helados" class="cat-btn shrink-0 px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Helados</button>
+        </div>
+
+        <div class="flex items-center gap-3 text-xs shrink-0">
+          <label class="flex items-center gap-1.5 font-semibold text-slate-600 cursor-pointer">
+            <input id="chkSoloDisponibles" type="checkbox" class="accent-emerald-700" />
+            <span>Solo con stock</span>
+          </label>
+          <span id="lblConteo" class="font-mono font-bold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">0 productos</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-4">
+    <!-- AVISO DE ESTADO / SINCRONIZACIÓN -->
+    <div id="avisoOrigen" class="hidden mb-4 bg-amber-50 border border-amber-200 text-amber-950 rounded-2xl p-4 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="font-bold">No se encontraron datos guardados en este navegador.</div>
+        <div class="text-amber-800 mt-0.5">Abre este archivo en el mismo navegador donde usas <strong>index.html</strong> o pulsa <strong>📂 Cargar JSON</strong> para importar el respaldo de Bodega La 8 (quedará guardado automáticamente para la próxima vez).</div>
+      </div>
+    </div>
+
+    <!-- AVISO DE GUARDADO CONFIRMADO -->
+    <div id="avisoGuardado" class="hidden mb-4 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-2xl px-4 py-2.5 text-xs sm:text-sm font-semibold flex items-center justify-between gap-2">
+      <span id="avisoGuardadoTxt">✓ Datos guardados permanentemente en este navegador.</span>
+      <button type="button" onclick="document.getElementById('avisoGuardado').classList.add('hidden')" class="text-emerald-700 hover:text-emerald-950 font-bold text-xs px-2 py-0.5">✕</button>
+    </div>
+
+    <!-- VISTA LISTA COMPACTA (ESTILO CECOSESOLA) -->
+    <div id="vistaListaWrap" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-900 text-white text-xs sm:text-sm uppercase tracking-wide">
+              <th class="py-3 px-4 font-extrabold">Producto</th>
+              <th class="py-3 px-3 font-bold hidden sm:table-cell">Categoría</th>
+              <th class="py-3 px-4 font-extrabold text-right text-sky-300">$ BCV</th>
+              <th class="py-3 px-4 font-extrabold text-right text-emerald-300">Bs. (Tasa Red.)</th>
+            </tr>
+          </thead>
+          <tbody id="tablaPreciosBody" class="divide-y divide-slate-200 text-sm sm:text-base"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- VISTA TARJETAS -->
+    <div id="vistaTarjetasWrap" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5"></div>
+  </main>
+
+  <!-- FOOTER DISCRETO -->
+  <footer class="bg-white border-t border-slate-200 py-3 px-4 text-center text-[11px] text-slate-500 no-print">
+    Bodega La 8 · Catálogo Público de Precios (Solo PVP) · Los datos cargados por JSON o desde el sistema principal se guardan automáticamente en este navegador.
+  </footer>
+
+  <!-- MODAL ESCÁNER QR / BARRAS -->
+  <div id="modalEscaner" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm p-4 flex items-center justify-center no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-4 shadow-xl space-y-3 border border-slate-200">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">Verificador de Precio (QR / Barras)</h3>
+          <p class="text-[11px] text-slate-500">Apunta al código del producto para ver su precio grande.</p>
+        </div>
+        <button type="button" id="btnCerrarEscaner" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">✕</button>
+      </div>
+      <div id="barcodeReader" class="w-full rounded-xl overflow-hidden bg-slate-900 min-h-[200px]"></div>
+      <div class="flex gap-2">
+        <label class="flex-1 py-2.5 px-3 bg-indigo-700 hover:bg-indigo-800 text-white rounded-xl text-xs font-bold text-center cursor-pointer shadow-sm">
+          📸 Tomar Foto del Código
+          <input id="inputFotoBarcode" type="file" accept="image/*" capture="environment" class="hidden" />
+        </label>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <input id="inputManualBarcode" type="text" placeholder="O escribe/dispara el código aquí..." class="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono bg-slate-50" />
+        <button id="btnBuscarManualBarcode" type="button" class="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold">Buscar</button>
+      </div>
+      <p id="estadoEscanerMsg" class="text-[11px] text-slate-500 text-center">Listo para escanear.</p>
+    </div>
+  </div>
+
+  <!-- MODAL VERIFICADOR DE PRECIO GRANDE -->
+  <div id="modalPrecioGrande" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm p-4 flex items-center justify-center no-print">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-5 border-2 border-emerald-500 text-center">
+      <div>
+        <span id="pgCategoria" class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 mb-2">Categoría</span>
+        <h2 id="pgNombre" class="text-2xl sm:text-3xl font-black text-slate-900 leading-tight">—</h2>
+        <div id="pgCodigo" class="font-mono text-xs text-slate-500 mt-1">—</div>
+      </div>
+
+      <div class="space-y-3">
+        <div class="bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-4">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-800">Precio en Bolívares (Tasa Red.)</div>
+          <div id="pgBs" class="font-mono text-4xl sm:text-5xl font-black text-emerald-950 tabular-nums mt-1">Bs. 0.00</div>
+        </div>
+        <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3.5">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-sky-800">Precio en Dólares (BCV)</div>
+          <div id="pgUsd" class="font-mono text-3xl sm:text-4xl font-black text-sky-950 tabular-nums mt-0.5">$0.000</div>
+        </div>
+      </div>
+
+      <div class="flex gap-2 pt-1">
+        <button id="btnPgEscanearOtro" type="button" class="flex-1 py-3 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-sm font-bold shadow-sm">📷 Escanear otro</button>
+        <button id="btnPgCerrar" type="button" class="flex-1 py-3 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-sm font-bold">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Misma llave de localStorage que tu index.html original + llave propia para respaldo JSON
+    const STORAGE_KEY = 'bodega_estado_v46';
+    const BACKUP_KEY = 'bodega_pvp_respaldo_v1';
+
+    let estado = {
+      tasaBcv: 926.36,
+      tasaRedondeada: 930.00,
+      productos: []
+    };
+    let categoriaActiva = 'Todos';
+    let busquedaActiva = '';
+    let vistaActual = 'lista'; // 'lista' o 'tarjetas'
+    let soloDisponibles = false;
+
+    const lblTasaBcv = document.getElementById('lblTasaBcv');
+    const lblTasaRed = document.getElementById('lblTasaRed');
+    const lblFechaHoy = document.getElementById('lblFechaHoy');
+    const lblConteo = document.getElementById('lblConteo');
+    const avisoOrigen = document.getElementById('avisoOrigen');
+    const avisoGuardado = document.getElementById('avisoGuardado');
+    const avisoGuardadoTxt = document.getElementById('avisoGuardadoTxt');
+    const tablaPreciosBody = document.getElementById('tablaPreciosBody');
+    const vistaListaWrap = document.getElementById('vistaListaWrap');
+    const vistaTarjetasWrap = document.getElementById('vistaTarjetasWrap');
+    const buscadorInput = document.getElementById('buscadorInput');
+    const chkSoloDisponibles = document.getElementById('chkSoloDisponibles');
+
+    function mostrarAvisoGuardado(texto) {
+      avisoGuardadoTxt.textContent = texto;
+      avisoGuardado.classList.remove('hidden');
+      setTimeout(() => avisoGuardado.classList.add('hidden'), 4500);
+    }
+
+    function escaparHtml(str) {
+      return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function redondearPrecioArriba10(val) {
+      return Math.ceil((val - 1e-9) / 10) * 10;
+    }
+
+    function esProductoPorPeso(p) {
+      if (p && p.esPesoKg) return true;
+      return /\(\s*(kg|1000g|g)\s*\)| (kilo|kilos|gramo|gramos|pesaje|balanza) /i.test(String(p?.nombre || '').toLowerCase());
+    }
+
+    function clasificarCategoriaPvp(p) {
+      if (esProductoPorPeso(p)) return 'Peso (g)';
+      const t = ` ${String(p?.nombre || '').toLowerCase()} `;
+      if (/ (helado|helados|paleta|barquilla|chupi) /.test(t)) return 'Helados';
+      if (/ (refresco|cola|pepsi|frescolita|malta|jugo|agua|té|bebida) /.test(t)) return 'Refrescos';
+      if (/ (lavaplatos|jab[oó]n\s*l[ií]quido|cloro|desinfectante|suavizante|limpiador) /.test(t)) return 'Limpieza Líquidos';
+      if (/ (jab[oó]n|detergente|esponja|escoba|bolsa|papel|limpieza|aseo) /.test(t)) return 'Limpieza No líquidos';
+      if (/ (galleta|chuchería|caramelo|chocolate|pepito|dorito|snack|ponqu[eé]) /.test(t)) return 'Chucherías';
+      return 'Víveres';
+    }
+
+    function obtenerStockActual(p) {
+      if (typeof p.stockActual === 'number' && !Number.isNaN(p.stockActual)) return Math.max(0, p.stockActual);
+      const cant = Math.max(0.01, Number(p.cant) || 1);
+      const emp = Math.max(1, Number(p.empaque) || 1);
+      return Number((cant * emp).toFixed(4));
+    }
+
+    // Misma fórmula exacta de PVP que tu index.html original
+    function calcularPvp(p) {
+      const costoEmpaque = Math.max(0, parseFloat(p.costo) || 0);
+      const empaque = Math.max(1, parseFloat(p.empaque) || 1);
+      const margen = Math.max(0, parseFloat(p.margen) || 0);
+      const tasaBcv = Math.max(0.01, parseFloat(estado.tasaBcv) || 1);
+      const tasaRedVal = (parseFloat(estado.tasaRedondeada) || 0) > 0 ? parseFloat(estado.tasaRedondeada) : tasaBcv;
+
+      let costoBase = costoEmpaque;
+      if (p.ivaIncluido) costoBase = costoEmpaque / 1.16;
+      else if (p.iva) costoBase = costoEmpaque * 1.16;
+
+      const costoUnitarioBs = costoBase / empaque;
+      const tieneBs = p.pvpNetoManual !== null && p.pvpNetoManual !== undefined && p.pvpNetoManual !== '';
+      const tieneUsd = p.pvpUsdManual !== null && p.pvpUsdManual !== undefined && p.pvpUsdManual !== '';
+
+      let pvpUsdBcv, pvpNeto;
+      if (tieneUsd) {
+        pvpUsdBcv = Math.max(0, Number(p.pvpUsdManual));
+        pvpNeto = redondearPrecioArriba10(pvpUsdBcv * tasaRedVal);
+      } else if (tieneBs) {
+        pvpNeto = Math.max(0, Number(p.pvpNetoManual));
+        pvpUsdBcv = tasaBcv > 0 ? pvpNeto / tasaBcv : 0;
+      } else {
+        const pvpBaseBs = costoUnitarioBs * (1 + margen / 100);
+        pvpUsdBcv = tasaBcv > 0 ? pvpBaseBs / tasaBcv : 0;
+        pvpNeto = redondearPrecioArriba10(pvpUsdBcv * tasaRedVal);
+      }
+
+      return { pvpUsdBcv, pvpNeto };
+    }
+
+    function guardarEstadoEnLocalStorage(datosOriginales) {
+      const payload = {
+        tasaBcv: estado.tasaBcv,
+        tasaRedondeada: estado.tasaRedondeada,
+        productos: estado.productos,
+        guardadoEn: new Date().toISOString()
+      };
+      // Guardamos en la llave propia de PVP (siempre persiste al recargar o cerrar)
+      try {
+        localStorage.setItem(BACKUP_KEY, JSON.stringify(payload));
+      } catch (e) {
+        console.warn('No se pudo guardar en BACKUP_KEY:', e);
+      }
+      // Si el JSON traía estructura del sistema original, también lo guardamos en STORAGE_KEY
+      try {
+        const base = (datosOriginales && typeof datosOriginales === 'object') ? { ...datosOriginales } : {};
+        base.tasaBcv = String(estado.tasaBcv);
+        base.tasaRedondeada = String(estado.tasaRedondeada);
+        base.productos = estado.productos;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(base));
+      } catch (e) {
+        console.warn('No se pudo guardar en STORAGE_KEY:', e);
+      }
+    }
+
+    function cargarDesdeLocalStorage() {
+      try {
+        const rawMain = localStorage.getItem(STORAGE_KEY);
+        const rawBackup = localStorage.getItem(BACKUP_KEY);
+        const raw = rawMain || rawBackup;
+
+        if (!raw) {
+          avisoOrigen.classList.remove('hidden');
+          render();
+          return;
+        }
+        const d = JSON.parse(raw);
+        if (d && typeof d === 'object') {
+          estado.tasaBcv = parseFloat(d.tasaBcv) || 926.36;
+          estado.tasaRedondeada = parseFloat(d.tasaRedondeada) || 930.00;
+          estado.productos = Array.isArray(d.productos) ? d.productos : [];
+          avisoOrigen.classList.toggle('hidden', estado.productos.length > 0);
+        }
+      } catch (e) {
+        avisoOrigen.classList.remove('hidden');
+      }
+      render();
+    }
+
+    function render() {
+      const bcv = Math.max(0.01, parseFloat(estado.tasaBcv) || 1);
+      const red = (parseFloat(estado.tasaRedondeada) || 0) > 0 ? parseFloat(estado.tasaRedondeada) : bcv;
+      lblTasaBcv.textContent = `Bs. ${bcv.toFixed(2)}`;
+      lblTasaRed.textContent = `Bs. ${red.toFixed(2)}`;
+
+      const hoy = new Date();
+      lblFechaHoy.textContent = hoy.toLocaleDateString('es-VE', { day: '2-digit', month: 'short', year: 'numeric' });
+
+      const q = busquedaActiva.trim().toLowerCase();
+      const filtrados = estado.productos
+        .map((p, idx) => ({ p, idx, cat: clasificarCategoriaPvp(p), pvp: calcularPvp(p), stock: obtenerStockActual(p) }))
+        .filter(({ p, cat, stock }) => {
+          if (categoriaActiva !== 'Todos' && cat !== categoriaActiva) return false;
+          if (soloDisponibles && stock <= 0) return false;
+          if (!q) return true;
+          return String(p?.nombre || '').toLowerCase().includes(q)
+            || String(p?.codigo || '').toLowerCase().includes(q)
+            || String(p?.codigoBarras || '').toLowerCase().includes(q);
+        })
+        .sort((a, b) => String(a.p.nombre || '').localeCompare(String(b.p.nombre || ''), 'es'));
+
+      lblConteo.textContent = `${filtrados.length} producto${filtrados.length === 1 ? '' : 's'}`;
+
+      if (!filtrados.length) {
+        tablaPreciosBody.innerHTML = `<tr><td colspan="4" class="py-10 text-center text-slate-400 text-sm">No hay productos para mostrar con este filtro.</td></tr>`;
+        vistaTarjetasWrap.innerHTML = `<div class="col-span-full py-10 text-center text-slate-400 text-sm bg-white rounded-2xl border border-slate-200">No hay productos para mostrar con este filtro.</div>`;
+        return;
+      }
+
+      tablaPreciosBody.innerHTML = filtrados.map(({ p, idx, cat, pvp }, i) => `
+        <tr onclick="mostrarPrecioGrande(${idx})" class="${i % 2 === 0 ? 'bg-white' : 'bg-slate-50/80'} hover:bg-emerald-50/70 transition cursor-pointer">
+          <td class="py-3 px-4">
+            <div class="font-bold text-slate-900 leading-snug">${escaparHtml(p.nombre || 'Producto')}</div>
+            <div class="flex items-center gap-2 mt-0.5 sm:hidden">
+              <span class="text-[11px] font-semibold text-emerald-700">${escaparHtml(cat)}</span>
+              ${(p.codigo || p.codigoBarras) ? `<span class="font-mono text-[10px] text-slate-400">${escaparHtml(p.codigoBarras || p.codigo)}</span>` : ''}
+            </div>
+          </td>
+          <td class="py-3 px-3 hidden sm:table-cell">
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700">${escaparHtml(cat)}</span>
+          </td>
+          <td class="py-3 px-4 text-right font-mono font-extrabold text-sky-900 text-lg sm:text-xl tabular-nums whitespace-nowrap">
+            $${pvp.pvpUsdBcv.toFixed(3)}
+          </td>
+          <td class="py-3 px-4 text-right font-mono font-black text-emerald-800 text-lg sm:text-2xl tabular-nums whitespace-nowrap">
+            Bs. ${pvp.pvpNeto.toFixed(2)}
+          </td>
+        </tr>
+      `).join('');
+
+      vistaTarjetasWrap.innerHTML = filtrados.map(({ p, idx, cat, pvp }) => `
+        <article onclick="mostrarPrecioGrande(${idx})" class="card-item bg-white rounded-2xl p-4 border border-slate-200 hover:border-emerald-400 shadow-sm hover:shadow-md transition cursor-pointer flex flex-col justify-between gap-3">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800">${escaparHtml(cat)}</span>
+              ${(p.codigo || p.codigoBarras) ? `<span class="font-mono text-[10px] text-slate-400 font-semibold">${escaparHtml(p.codigoBarras || p.codigo)}</span>` : ''}
+            </div>
+            <h3 class="font-extrabold text-base text-slate-900 leading-snug">${escaparHtml(p.nombre || 'Producto')}</h3>
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
+            <div class="bg-sky-50 border border-sky-200 rounded-xl p-2 text-center">
+              <div class="text-[10px] font-extrabold uppercase text-sky-800">$ BCV</div>
+              <div class="font-mono font-black text-xl text-sky-950 tabular-nums">$${pvp.pvpUsdBcv.toFixed(3)}</div>
+            </div>
+            <div class="bg-emerald-50 border border-emerald-300 rounded-xl p-2 text-center">
+              <div class="text-[10px] font-extrabold uppercase text-emerald-800">Bs. Red.</div>
+              <div class="font-mono font-black text-xl text-emerald-950 tabular-nums">Bs. ${pvp.pvpNeto.toFixed(2)}</div>
+            </div>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function cambiarVista(v) {
+      vistaActual = v;
+      const esLista = v === 'lista';
+      vistaListaWrap.classList.toggle('hidden', !esLista);
+      vistaTarjetasWrap.classList.toggle('hidden', esLista);
+      document.getElementById('btnVistaLista').className = esLista
+        ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-emerald-800 shadow-sm transition'
+        : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+      document.getElementById('btnVistaTarjetas').className = !esLista
+        ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-emerald-800 shadow-sm transition'
+        : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+    }
+
+    document.getElementById('btnVistaLista').addEventListener('click', () => cambiarVista('lista'));
+    document.getElementById('btnVistaTarjetas').addEventListener('click', () => cambiarVista('tarjetas'));
+    document.getElementById('btnRecargar').addEventListener('click', cargarDesdeLocalStorage);
+    chkSoloDisponibles.addEventListener('change', () => { soloDisponibles = chkSoloDisponibles.checked; render(); });
+    buscadorInput.addEventListener('input', () => { busquedaActiva = buscadorInput.value; render(); });
+    document.getElementById('btnLimpiarBusqueda').addEventListener('click', () => { buscadorInput.value = ''; busquedaActiva = ''; render(); });
+
+    document.querySelectorAll('.cat-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        categoriaActiva = btn.getAttribute('data-cat');
+        document.querySelectorAll('.cat-btn').forEach(b => {
+          b.className = b === btn
+            ? 'cat-btn shrink-0 px-3 py-1 rounded-full text-xs font-bold bg-emerald-700 text-white shadow-sm'
+            : 'cat-btn shrink-0 px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200';
+        });
+        render();
+      });
+    });
+
+    // Sincronización automática en vivo cuando modificas algo en index.html en otra pestaña
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEY || e.key === BACKUP_KEY) cargarDesdeLocalStorage();
+    });
+
+    // Importar JSON y GUARDARLO permanentemente en localStorage
+    document.getElementById('inputImportarJson').addEventListener('change', (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const parsed = JSON.parse(r.result);
+          const d = parsed.datos || parsed;
+          estado.tasaBcv = parseFloat(d.tasaBcv) || estado.tasaBcv;
+          estado.tasaRedondeada = parseFloat(d.tasaRedondeada) || estado.tasaRedondeada;
+          estado.productos = Array.isArray(d.productos) ? d.productos : [];
+          guardarEstadoEnLocalStorage(d);
+          avisoOrigen.classList.add('hidden');
+          render();
+          mostrarAvisoGuardado(`✓ ${estado.productos.length} productos guardados. Ya puedes recargar o cerrar sin perderlos.`);
+        } catch {
+          alert('El archivo JSON no es válido.');
+        }
+      };
+      r.readAsText(f);
+      e.target.value = '';
+    });
+
+    // MODAL PRECIO GRANDE
+    window.mostrarPrecioGrande = (idx) => {
+      const p = estado.productos[idx];
+      if (!p) return;
+      const pvp = calcularPvp(p);
+      document.getElementById('pgCategoria').textContent = clasificarCategoriaPvp(p);
+      document.getElementById('pgNombre').textContent = p.nombre || 'Producto';
+      document.getElementById('pgCodigo').textContent = (p.codigoBarras || p.codigo) ? `Código: ${p.codigoBarras || p.codigo}` : '';
+      document.getElementById('pgUsd').textContent = `$${pvp.pvpUsdBcv.toFixed(3)}`;
+      document.getElementById('pgBs').textContent = `Bs. ${pvp.pvpNeto.toFixed(2)}`;
+      document.getElementById('modalPrecioGrande').classList.remove('hidden');
+    };
+    document.getElementById('btnPgCerrar').addEventListener('click', () => document.getElementById('modalPrecioGrande').classList.add('hidden'));
+    document.getElementById('btnPgEscanearOtro').addEventListener('click', () => {
+      document.getElementById('modalPrecioGrande').classList.add('hidden');
+      abrirEscaner();
+    });
+
+    // ESCÁNER QR / CÓDIGO DE BARRAS
+    let escanerQr = null, escaneoBloqueado = false;
+    function reproducirBeep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.connect(g); g.connect(ctx.destination);
+        o.frequency.value = 1046; g.gain.value = 0.08;
+        o.start(); setTimeout(() => { o.stop(); ctx.close(); }, 110);
+      } catch {}
+    }
+
+    function buscarPorCodigo(raw) {
+      const l = String(raw || '').trim().toLowerCase();
+      if (!l) return -1;
+      let idx = estado.productos.findIndex(p => String(p.codigoBarras || '').trim().toLowerCase() === l || String(p.codigo || '').trim().toLowerCase() === l);
+      if (idx >= 0) return idx;
+      const d = l.replace(/\D/g, '');
+      return d.length >= 6 ? estado.productos.findIndex(p => String(p.codigoBarras || '').replace(/\D/g, '') === d || String(p.codigo || '').replace(/\D/g, '') === d) : -1;
+    }
+
+    async function detenerEscaner() {
+      if (escanerQr) {
+        try { if (escanerQr.isScanning) await escanerQr.stop(); escanerQr.clear(); } catch {}
+        escanerQr = null;
+      }
+    }
+
+    async function abrirEscaner() {
+      escaneoBloqueado = false;
+      document.getElementById('inputManualBarcode').value = '';
+      document.getElementById('estadoEscanerMsg').textContent = 'Listo para escanear.';
+      document.getElementById('modalEscaner').classList.remove('hidden');
+      if (window.Html5Qrcode && location.protocol !== 'file:') {
+        try {
+          await detenerEscaner();
+          escanerQr = new Html5Qrcode('barcodeReader');
+          await escanerQr.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 250, height: 150 } }, (txt) => {
+            if (escaneoBloqueado) return;
+            escaneoBloqueado = true;
+            detenerEscaner();
+            document.getElementById('modalEscaner').classList.add('hidden');
+            procesarCodigo(txt);
+          }, () => {});
+        } catch {
+          document.getElementById('estadoEscanerMsg').textContent = 'Usa "Tomar Foto del Código" o escríbelo abajo.';
+        }
+      }
+    }
+
+    function procesarCodigo(codigoRaw) {
+      const idx = buscarPorCodigo(codigoRaw);
+      if (idx >= 0) {
+        reproducirBeep();
+        mostrarPrecioGrande(idx);
+      } else {
+        buscadorInput.value = String(codigoRaw || '').trim();
+        busquedaActiva = buscadorInput.value;
+        render();
+        alert(`No se encontró ningún producto con el código: ${codigoRaw}`);
+      }
+    }
+
+    document.getElementById('btnEscanear').addEventListener('click', abrirEscaner);
+    document.getElementById('btnCerrarEscaner').addEventListener('click', async () => { await detenerEscaner(); document.getElementById('modalEscaner').classList.add('hidden'); });
+    document.getElementById('btnBuscarManualBarcode').addEventListener('click', async () => {
+      const v = document.getElementById('inputManualBarcode').value.trim();
+      if (!v) return;
+      await detenerEscaner();
+      document.getElementById('modalEscaner').classList.add('hidden');
+      procesarCodigo(v);
+    });
+    document.getElementById('inputFotoBarcode').addEventListener('change', async (e) => {
+      const f = e.target.files?.[0];
+      e.target.value = '';
+      if (!f || !window.Html5Qrcode) return;
+      try {
+        await detenerEscaner();
+        const tmp = new Html5Qrcode('barcodeReader');
+        const txt = await tmp.scanFile(f, true);
+        document.getElementById('modalEscaner').classList.add('hidden');
+        procesarCodigo(txt);
+      } catch {
+        document.getElementById('estadoEscanerMsg').textContent = 'No se pudo leer el código en la foto.';
+      }
+    });
+
+    cargarDesdeLocalStorage();
+  </script>
+</body>
+</html>
