@@ -873,10 +873,12 @@
     function unidadesInicialesProducto(p) { return Number((Math.max(0.01, Number(p.cant) || 1) * Math.max(1, Number(p.empaque) || 1)).toFixed(4)); }
     function obtenerStockActualProducto(p) { return (typeof p.stockActual === 'number' && !Number.isNaN(p.stockActual)) ? Math.max(0, p.stockActual) : unidadesInicialesProducto(p); }
     function asegurarStockEnProductos() {
+      const bcvActual = obtenerTasaBcvActual();
       productos.forEach(p => {
         p.codigo = p.codigo ? String(p.codigo).trim() : ''; p.codigoBarras = p.codigoBarras ? String(p.codigoBarras).trim() : '';
         if (typeof p.stockActual !== 'number' || Number.isNaN(p.stockActual)) p.stockActual = unidadesInicialesProducto(p);
         if (!p.fecha) p.fecha = obtenerFechaFacturaActual();
+        if (!p.tasaBcvCompra || Number.isNaN(Number(p.tasaBcvCompra)) || Number(p.tasaBcvCompra) <= 0) p.tasaBcvCompra = bcvActual;
         p.esPesoKg = Boolean(p.esPesoKg || esProductoPorPeso(p)); p.gramosComprados = Math.max(1, Number(p.gramosComprados) || 1000);
         p.gramosCliente = Math.max(0, Number(p.gramosCliente) || 0); p.montoPesoBs = Math.max(0, Number(p.montoPesoBs) || 0);
         p.costoUsd = (p.costoUsd !== undefined && p.costoUsd !== null && p.costoUsd !== '' && Number.isFinite(Number(p.costoUsd))) ? Math.max(0, Number(p.costoUsd)) : null;
@@ -887,15 +889,16 @@
 
     function integrarProductosSinDuplicar(nuevosItems) {
       let agregados = 0, actualizados = 0;
+      const bcvCompraActual = obtenerTasaBcvActual();
       for (const item of nuevosItems) {
         const clave = normalizarClaveProducto(item.nombre), idx = clave ? productos.findIndex(p => normalizarClaveProducto(p.nombre) === clave) : -1;
         const cantN = Math.max(0.01, Number(item.cant) || 1), empN = Math.max(1, Number(item.empaque) || 1);
         if (idx >= 0) {
           const a = productos[idx], tieneM = Boolean(a.margenPersonalizado);
-          productos[idx] = { ...a, codigo: (item.codigo || a.codigo || '').trim(), codigoBarras: (item.codigoBarras || a.codigoBarras || '').trim(), nombre: item.nombre || a.nombre, cant: Number(((Number(a.cant) || 0) + cantN).toFixed(4)), costo: item.costo, costoUsd: item.costoUsd !== undefined ? item.costoUsd : (a.costoUsd ?? null), iva: item.iva, ivaIncluido: item.ivaIncluido, empaque: empN, margen: tieneM ? (Number(a.margen) || 30) : item.margen, fecha: item.fecha || obtenerFechaFacturaActual(), pvpNetoManual: null, pvpUsdManual: null, stockActual: Number((obtenerStockActualProducto(a) + cantN * empN).toFixed(4)) };
+          productos[idx] = { ...a, codigo: (item.codigo || a.codigo || '').trim(), codigoBarras: (item.codigoBarras || a.codigoBarras || '').trim(), nombre: item.nombre || a.nombre, cant: Number(((Number(a.cant) || 0) + cantN).toFixed(4)), costo: item.costo, costoUsd: item.costoUsd !== undefined ? item.costoUsd : (a.costoUsd ?? null), tasaBcvCompra: bcvCompraActual, iva: item.iva, ivaIncluido: item.ivaIncluido, empaque: empN, margen: tieneM ? (Number(a.margen) || 30) : item.margen, fecha: item.fecha || obtenerFechaFacturaActual(), pvpNetoManual: null, pvpUsdManual: null, stockActual: Number((obtenerStockActualProducto(a) + cantN * empN).toFixed(4)) };
           actualizados += 1;
         } else {
-          productos.push({ ...item, cant: cantN, empaque: empN, fecha: item.fecha || obtenerFechaFacturaActual(), pvpNetoManual: null, pvpUsdManual: null, stockActual: Number((cantN * empN).toFixed(4)) });
+          productos.push({ ...item, tasaBcvCompra: item.tasaBcvCompra || bcvCompraActual, cant: cantN, empaque: empN, fecha: item.fecha || obtenerFechaFacturaActual(), pvpNetoManual: null, pvpUsdManual: null, stockActual: Number((cantN * empN).toFixed(4)) });
           agregados += 1;
         }
       }
@@ -981,7 +984,7 @@
     window.fijarStockInventario = (idx, v) => { productos[idx].stockActual = Math.max(0, parseFloat(v) || 0); guardarEstado(false); renderInventario(); actualizarResumenGeneral(); };
     window.quitarProductoDeInventario = (idx) => { productos.splice(idx, 1); guardarEstado(false); render(); renderInventario(); };
     document.getElementById('btnToggleFaltanteAndres').addEventListener('click', () => formFaltanteAndres.classList.toggle('hidden'));
-    document.getElementById('btnGuardarFaltanteAndres').addEventListener('click', () => { const n = (faltanteNombre.value || '').trim(); if (!n) return; const bcv = obtenerTasaBcvActual(), u = faltanteCostoUsd.value !== '' ? Math.max(0, parseFloat(faltanteCostoUsd.value) || 0) : null, c = (u !== null && u > 0) ? Number((u * bcv).toFixed(2)) : Math.max(0, parseFloat(faltanteCosto.value) || 0); integrarProductosSinDuplicar([{ id: Date.now() + Math.random(), codigo: faltanteCodigo.value.trim(), nombre: n, cant: Math.max(0.01, parseFloat(faltanteCant.value) || 1), costo: c, costoUsd: u, empaque: Math.max(1, parseFloat(faltanteEmpaque.value) || 1), margen: parseFloat(faltanteMargen.value) || 25, fecha: faltanteFecha.value || obtenerFechaFacturaActual(), iva: !faltanteIvaIncl.checked && faltanteIva.checked, ivaIncluido: faltanteIvaIncl.checked, forzadoAndres: true, responsable: 'A' }]); faltanteCodigo.value = ''; faltanteNombre.value = ''; faltanteCostoUsd.value = ''; faltanteCosto.value = ''; guardarEstado(false); render(); renderInventario(); });
+    document.getElementById('btnGuardarFaltanteAndres').addEventListener('click', () => { const n = (faltanteNombre.value || '').trim(); if (!n) return; const bcv = obtenerTasaBcvActual(), u = faltanteCostoUsd.value !== '' ? Math.max(0, parseFloat(faltanteCostoUsd.value) || 0) : null, c = (u !== null && u > 0) ? Number((u * bcv).toFixed(2)) : Math.max(0, parseFloat(faltanteCosto.value) || 0); integrarProductosSinDuplicar([{ id: Date.now() + Math.random(), codigo: faltanteCodigo.value.trim(), nombre: n, cant: Math.max(0.01, parseFloat(faltanteCant.value) || 1), costo: c, costoUsd: u, tasaBcvCompra: bcv, empaque: Math.max(1, parseFloat(faltanteEmpaque.value) || 1), margen: parseFloat(faltanteMargen.value) || 25, fecha: faltanteFecha.value || obtenerFechaFacturaActual(), iva: !faltanteIvaIncl.checked && faltanteIva.checked, ivaIncluido: faltanteIvaIncl.checked, forzadoAndres: true, responsable: 'A' }]); faltanteCodigo.value = ''; faltanteNombre.value = ''; faltanteCostoUsd.value = ''; faltanteCosto.value = ''; guardarEstado(false); render(); renderInventario(); });
     document.getElementById('btnSincronizarStockDesdeLista').addEventListener('click', () => { productos.forEach(p => p.stockActual = unidadesInicialesProducto(p)); guardarEstado(false); renderInventario(); });
     invAutoDescuentoCuaderno.addEventListener('change', () => { invAutoDescuento = invAutoDescuentoCuaderno.checked; guardarEstado(false); });
     invBuscadorInput.addEventListener('input', () => { filtroInventario = invBuscadorInput.value.trim().toLowerCase(); renderInventario(); });
@@ -1044,7 +1047,7 @@
     window.ajustarCuentaPvp = (i, d) => { cuentaPvpItems[i].cant += d; if (cuentaPvpItems[i].cant <= 0) cuentaPvpItems.splice(i, 1); renderCuentaPvp(); };
     window.quitarCuentaPvp = (i) => { cuentaPvpItems.splice(i, 1); renderCuentaPvp(); };
     document.getElementById('btnVaciarCuentaPvp').addEventListener('click', () => { cuentaPvpItems = []; renderCuentaPvp(); });
-    function renderCatalogoPvp() { const tr = parseFloat(tasaRedInput.value) || 0, grid = document.getElementById('pvpCardsGrid'), items = productos.map((p, idx) => ({ p, idx, cat: clasificarCategoriaPvp(p) })).filter(({ p, cat }) => (categoriaPvpActiva === 'Todos' || cat === categoriaPvpActiva) && coincideBusquedaCodigoONombre(p, busquedaPvpActiva)); grid.innerHTML = items.length ? items.map(({ p, idx, cat }) => { const c = calcularFila(p, tr); return `<div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm flex flex-col justify-between gap-2.5"><div class="space-y-1"><div class="flex justify-between gap-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800">${escaparHtml(cat)}</span>${(p.codigoBarras || p.codigo) ? `<span class="font-mono text-[10px] text-indigo-700 font-bold">${escaparHtml(p.codigoBarras || p.codigo)}</span>` : ''}</div><div class="font-bold text-sm text-slate-900 leading-snug">${escaparHtml(p.nombre || '')}</div><div class="flex items-baseline justify-between gap-2 pt-1"><span class="font-mono text-2xl sm:text-3xl font-extrabold text-sky-900 tabular-nums">$${c.pvpUsdBcv.toFixed(3)}</span><span class="font-mono text-2xl sm:text-3xl font-extrabold text-emerald-700 tabular-nums">Bs. ${c.pvpNeto.toFixed(2)}</span></div></div><button type="button" onclick="sumarACuentaPvp(${idx})" class="w-full py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold">+ Sumar</button></div>`; }).join('') : `<div class="col-span-full text-xs text-slate-500 text-center py-6">Sin productos.</div>`; renderCuentaPvp(); }
+    function renderCatalogoPvp() { const tr = parseFloat(tasaRedInput.value) || 0, grid = document.getElementById('pvpCardsGrid'), items = productos.map((p, idx) => ({ p, idx, cat: clasificarCategoriaPvp(p) })).filter(({ p, cat }) => (categoriaPvpActiva === 'Todos' || cat === categoriaPvpActiva) && coincideBusquedaCodigoONombre(p, busquedaPvpActiva)); grid.innerHTML = items.length ? items.map(({ p, idx, cat }) => { const c = calcularFila(p, tr); return `<div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm flex flex-col justify-between gap-2.5"><div class="space-y-1"><div class="flex justify-between gap-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800">${escaparHtml(cat)}</span>${(p.codigoBarras || p.codigo) ? `<span class="font-mono text-[10px] text-indigo-700 font-bold">${escaparHtml(p.codigoBarras || p.codigo)}</span>` : ''}</div><div class="font-bold text-lg sm:text-xl text-slate-900 leading-snug">${escaparHtml(p.nombre || '')}</div><div class="flex items-baseline justify-between gap-2 pt-1"><span class="font-mono text-2xl sm:text-3xl font-extrabold text-sky-900 tabular-nums">$${c.pvpUsdBcv.toFixed(3)}</span><span class="font-mono text-2xl sm:text-3xl font-extrabold text-emerald-700 tabular-nums">Bs. ${c.pvpNeto.toFixed(2)}</span></div></div><button type="button" onclick="sumarACuentaPvp(${idx})" class="w-full py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold">+ Sumar</button></div>`; }).join('') : `<div class="col-span-full text-xs text-slate-500 text-center py-6">Sin productos.</div>`; renderCuentaPvp(); }
     document.querySelectorAll('.cat-pvp-btn').forEach(btn => btn.addEventListener('click', () => { categoriaPvpActiva = btn.getAttribute('data-cat-pvp'); document.querySelectorAll('.cat-pvp-btn').forEach(b => b.className = `cat-pvp-btn px-3 py-1.5 rounded-full text-xs font-bold ${b === btn ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-700'}`); renderCatalogoPvp(); }));
     document.getElementById('pvpBuscarInput').addEventListener('input', (e) => { busquedaPvpActiva = e.target.value.trim().toLowerCase(); renderCatalogoPvp(); }); document.getElementById('btnLimpiarLupaPvp').addEventListener('click', () => { document.getElementById('pvpBuscarInput').value = ''; busquedaPvpActiva = ''; renderCatalogoPvp(); });
 
@@ -1085,18 +1088,18 @@
     function aplicarRedondeoTasa() { const b = parseFloat(tasaBcvInput.value) || 0; if (b > 0) tasaRedInput.value = redondearPrecioArriba10(b).toFixed(2); }
 
     function calcularFila(p, tasaRed) {
-      const cant = Math.max(0.01, parseFloat(p.cant) || 1), costoEmpaque = Math.max(0, parseFloat(p.costo) || 0), empaque = Math.max(1, parseFloat(p.empaque) || 1), margen = Math.max(0, parseFloat(p.margen) || 0), tasaBcv = obtenerTasaBcvActual(), tasaRedVal = (parseFloat(tasaRed) || 0) > 0 ? parseFloat(tasaRed) : tasaBcv;
+      const cant = Math.max(0.01, parseFloat(p.cant) || 1), costoEmpaque = Math.max(0, parseFloat(p.costo) || 0), empaque = Math.max(1, parseFloat(p.empaque) || 1), margen = Math.max(0, parseFloat(p.margen) || 0), tasaBcvGlobal = obtenerTasaBcvActual(), tasaBcvProd = (Number(p.tasaBcvCompra) > 0) ? Number(p.tasaBcvCompra) : tasaBcvGlobal, tasaRedVal = (parseFloat(tasaRed) || 0) > 0 ? parseFloat(tasaRed) : tasaBcvGlobal;
       let costoBase = costoEmpaque; if (p.ivaIncluido) costoBase = costoEmpaque / 1.16; else if (p.iva) costoBase = costoEmpaque * 1.16;
       const costoUnitarioBs = costoBase / empaque, costoTotalBs = costoBase * cant;
       const tieneBs = p.pvpNetoManual !== null && p.pvpNetoManual !== undefined && p.pvpNetoManual !== '', tieneUsd = p.pvpUsdManual !== null && p.pvpUsdManual !== undefined && p.pvpUsdManual !== '';
       let pvpUsdBcv, pvpNeto;
       if (tieneUsd) { pvpUsdBcv = Math.max(0, Number(p.pvpUsdManual)); pvpNeto = redondearPrecioArriba10(pvpUsdBcv * tasaRedVal); }
-      else if (tieneBs) { pvpNeto = Math.max(0, Number(p.pvpNetoManual)); pvpUsdBcv = tasaBcv > 0 ? pvpNeto / tasaBcv : 0; }
-      else { const pvpBaseBs = costoUnitarioBs * (1 + margen / 100); pvpUsdBcv = tasaBcv > 0 ? pvpBaseBs / tasaBcv : 0; pvpNeto = redondearPrecioArriba10(pvpUsdBcv * tasaRedVal); }
+      else if (tieneBs) { pvpNeto = Math.max(0, Number(p.pvpNetoManual)); pvpUsdBcv = tasaBcvProd > 0 ? pvpNeto / tasaBcvProd : 0; }
+      else { const pvpBaseBs = costoUnitarioBs * (1 + margen / 100); pvpUsdBcv = tasaBcvProd > 0 ? pvpBaseBs / tasaBcvProd : 0; pvpNeto = redondearPrecioArriba10(pvpUsdBcv * tasaRedVal); }
       return { cant, empaque, esPeso: esProductoPorPeso(p), costoUnitarioBs, costoTotalBs, pvpNeto, pvpUsdBcv, gananciaTotalBs: (pvpNeto - costoUnitarioBs) * cant * empaque };
     }
 
-    function crearProductoBase(d = {}) { const esPeso = Boolean(d.esPesoKg || esProductoPorPeso(d.nombre || '')), cant = Math.max(0.01, parseFloat(d.cant) || 1), empaque = Math.max(1, parseFloat(d.empaque) || 1), resp = d.responsable || (d.forzadoAndres ? 'A' : detectarPersonaPorProducto(d.nombre || '')); return { id: d.id || (Date.now() + Math.random()), codigo: d.codigo ? String(d.codigo).trim() : '', codigoBarras: d.codigoBarras ? String(d.codigoBarras).trim() : '', nombre: d.nombre || '', cant, costo: parseFloat(d.costo) || 0, costoUsd: null, iva: Boolean(d.iva), ivaIncluido: Boolean(d.ivaIncluido), empaque, margen: parseFloat(d.margen) || 30, margenPersonalizado: false, esPesoKg: esPeso, gramosComprados: 1000, gramosCliente: 0, montoPesoBs: 0, fecha: d.fecha || obtenerFechaFacturaActual(), responsable: resp, forzadoAndres: resp === 'A', vendidoHoy: 0, pvpNetoManual: null, pvpUsdManual: null, stockActual: Number((cant * empaque).toFixed(4)) }; }
+    function crearProductoBase(d = {}) { const esPeso = Boolean(d.esPesoKg || esProductoPorPeso(d.nombre || '')), cant = Math.max(0.01, parseFloat(d.cant) || 1), empaque = Math.max(1, parseFloat(d.empaque) || 1), resp = d.responsable || (d.forzadoAndres ? 'A' : detectarPersonaPorProducto(d.nombre || '')); return { id: d.id || (Date.now() + Math.random()), codigo: d.codigo ? String(d.codigo).trim() : '', codigoBarras: d.codigoBarras ? String(d.codigoBarras).trim() : '', nombre: d.nombre || '', cant, costo: parseFloat(d.costo) || 0, costoUsd: null, tasaBcvCompra: Number(d.tasaBcvCompra) > 0 ? Number(d.tasaBcvCompra) : obtenerTasaBcvActual(), iva: Boolean(d.iva), ivaIncluido: Boolean(d.ivaIncluido), empaque, margen: parseFloat(d.margen) || 30, margenPersonalizado: false, esPesoKg: esPeso, gramosComprados: 1000, gramosCliente: 0, montoPesoBs: 0, fecha: d.fecha || obtenerFechaFacturaActual(), responsable: resp, forzadoAndres: resp === 'A', vendidoHoy: 0, pvpNetoManual: null, pvpUsdManual: null, stockActual: Number((cant * empaque).toFixed(4)) }; }
 
     function actualizarResumenGeneral() {
       const tr = parseFloat(tasaRedInput.value) || 0; let cT = 0, gT = 0; productos.forEach(p => { const c = calcularFila(p, tr); cT += c.costoTotalBs; gT += c.gananciaTotalBs; });
@@ -1123,7 +1126,7 @@
               <div class="flex items-center gap-2 flex-1 min-w-[210px]">
                 <span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-800 font-mono font-bold text-xs shrink-0">${obtenerResponsableProducto(p)}</span>
                 <input type="text" value="${escaparHtml(p.codigo || '')}" onchange="updCodigo(${idx}, this.value)" placeholder="Cód." class="w-16 border border-slate-200 rounded-lg px-2 py-1 text-xs font-mono font-bold bg-slate-50 shrink-0" />
-                <input type="text" value="${escaparHtml(p.nombre || '')}" onchange="updNombre(${idx}, this.value)" placeholder="Nombre del producto" class="flex-1 min-w-0 border border-slate-200 rounded-lg px-2.5 py-1 text-sm font-semibold bg-slate-50" />
+                <input type="text" value="${escaparHtml(p.nombre || '')}" onchange="updNombre(${idx}, this.value)" placeholder="Nombre del producto" class="flex-1 min-w-0 border border-slate-200 rounded-lg px-2.5 py-1 text-lg sm:text-xl font-extrabold text-slate-900 bg-slate-50" />
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 <button type="button" onclick="abrirEscanerProducto(${idx})" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold">📷 QR/Barras</button>
@@ -1134,6 +1137,7 @@
             <div class="flex flex-wrap items-center gap-2 text-xs">
               <span class="text-[11px] font-semibold text-indigo-900">QR / Código barras:</span>
               <input type="text" value="${escaparHtml(qrTag)}" onchange="updCodigoBarrasProducto(${idx}, this.value)" placeholder="Escanear o escribir código QR/barras..." class="flex-1 min-w-[160px] border border-indigo-200 rounded-lg px-2.5 py-1 font-mono text-xs bg-indigo-50/40 text-indigo-950" />
+              <button type="button" onclick="abrirEscanerProducto(${idx})" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold shrink-0">Escanear código</button>
             </div>
 
             <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
@@ -1153,21 +1157,21 @@
               <div class="bg-sky-50/80 border border-sky-200 rounded-xl p-3 flex items-center justify-between gap-2">
                 <div>
                   <div class="text-[10px] font-extrabold uppercase tracking-wide text-sky-800">PVP $ BCV</div>
-                  <div class="font-mono text-2xl sm:text-3xl font-extrabold text-sky-950 tabular-nums leading-none mt-0.5">$${c.pvpUsdBcv.toFixed(3)}</div>
+                  <div class="font-mono text-3xl sm:text-4xl font-extrabold text-sky-950 tabular-nums leading-none mt-0.5">$${c.pvpUsdBcv.toFixed(3)}</div>
                 </div>
                 <input type="number" step="0.001" value="${c.pvpUsdBcv.toFixed(3)}" onchange="updPvpUsd(${idx}, this.value)" aria-label="Editar PVP en dólares BCV" class="w-24 border border-sky-300 bg-white rounded-lg px-2 py-1.5 font-mono font-bold text-sm text-sky-950 text-right" />
               </div>
               <div class="bg-emerald-50/90 border border-emerald-300 rounded-xl p-3 flex items-center justify-between gap-2">
                 <div>
                   <div class="text-[10px] font-extrabold uppercase tracking-wide text-emerald-800">PVP Bs. (Red.)</div>
-                  <div class="font-mono text-2xl sm:text-3xl font-extrabold text-emerald-950 tabular-nums leading-none mt-0.5">Bs. ${c.pvpNeto.toFixed(2)}</div>
+                  <div class="font-mono text-3xl sm:text-4xl font-extrabold text-emerald-950 tabular-nums leading-none mt-0.5">Bs. ${c.pvpNeto.toFixed(2)}</div>
                 </div>
                 <input type="number" step="0.01" value="${c.pvpNeto.toFixed(2)}" onchange="updPvpBs(${idx}, this.value)" aria-label="Editar PVP en bolívares" class="w-28 border border-emerald-400 bg-white rounded-lg px-2 py-1.5 font-mono font-extrabold text-sm text-emerald-950 text-right" />
               </div>
             </div>
 
             <div class="font-mono text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
-              <span>Unit: <strong>Bs. ${c.costoUnitarioBs.toFixed(2)}</strong> · Gan: <strong class="text-emerald-700">Bs. ${c.gananciaTotalBs.toFixed(2)}</strong></span>
+              <span>Unit: <strong>Bs. ${c.costoUnitarioBs.toFixed(2)}</strong> · Gan: <strong class="text-emerald-700">Bs. ${c.gananciaTotalBs.toFixed(2)}</strong> · BCV compra: <strong>${(Number(p.tasaBcvCompra) || obtenerTasaBcvActual()).toFixed(2)}</strong></span>
               <span class="text-[11px] text-slate-500">Stock: ${obtenerStockActualProducto(p)} uds.</span>
             </div>
           </article>
@@ -1176,7 +1180,7 @@
       actualizarResumenGeneral(); actualizarTotalesDia(); actualizarTextoWhatsapp();
     }
 
-    window.upd = (idx, k, v) => { productos[idx][k] = Math.max(0, parseFloat(v) || 0); if (k === 'costo') productos[idx].costoUsd = null; productos[idx].pvpNetoManual = null; productos[idx].pvpUsdManual = null; guardarEstado(false); render(); };
+    window.upd = (idx, k, v) => { productos[idx][k] = Math.max(0, parseFloat(v) || 0); if (k === 'costo') { productos[idx].costoUsd = null; productos[idx].tasaBcvCompra = obtenerTasaBcvActual(); } productos[idx].pvpNetoManual = null; productos[idx].pvpUsdManual = null; guardarEstado(false); render(); };
     window.updCodigo = (idx, v) => { productos[idx].codigo = String(v || '').trim(); guardarEstado(false); render(); };
     window.updCodigoBarrasProducto = (idx, v) => { const limpio = String(v || '').trim(); productos[idx].codigoBarras = limpio; if (!productos[idx].codigo) productos[idx].codigo = limpio; guardarEstado(false); render(); };
     window.updNombre = (idx, v) => { productos[idx].nombre = v; if (!productos[idx].forzadoAndres) productos[idx].responsable = detectarPersonaPorProducto(v); guardarEstado(false); render(); };
@@ -1406,22 +1410,22 @@
 
     buscadorInput.addEventListener('input', () => { filtroBusqueda = buscadorInput.value.trim().toLowerCase(); render(); });
     document.getElementById('btnLimpiarBusqueda').addEventListener('click', () => { buscadorInput.value = ''; filtroBusqueda = ''; render(); });
-    tasaBcvInput.addEventListener('input', () => { aplicarRedondeoTasa(); guardarEstado(false); render(); renderCatalogoPvp(); renderDeudas(); });
-    tasaRedInput.addEventListener('input', () => { guardarEstado(false); render(); renderCatalogoPvp(); renderDeudas(); });
-    document.getElementById('btnSubirTasa').addEventListener('click', () => { tasaRedInput.value = ((parseFloat(tasaRedInput.value) || 0) + 5).toFixed(2); guardarEstado(false); render(); renderCatalogoPvp(); renderDeudas(); });
-    filtroPeriodoAndresSelect.addEventListener('change', () => { actualizarResumenGeneral(); renderInventario(); renderConsumoDia(); });
-    mesResumenInput.addEventListener('change', () => { actualizarResumenGeneral(); renderInventario(); renderConsumoDia(); });
-    fechaFacturaDefectoInput.addEventListener('change', () => { guardarEstado(false); renderPreviews(); });
+    document.getElementById('btnLimpiarTodo').addEventListener('click', () => { facturas = []; renderPreviews(); respaldoWhatsapp.classList.add('hidden'); });
+    window.limpiarTodoACero = () => { if (!confirm('¿Borrar catálogo, deudas, cuaderno y consumos?')) return; productos = []; facturas = []; facturasArchivo = []; historial = []; deudas = []; cuadernoEntradas = []; consumosInternos = []; localStorage.removeItem(ARCHIVO_FOTOS_KEY); guardarEstado(false); render(); renderInventario(); renderDeudas(); renderCuadernoDia(); renderConsumoDia(); renderHistorial(); };
+
+    tasaBcvInput.addEventListener('input', () => { aplicarRedondeoTasa(); guardarEstado(false); render(); renderDeudas(); renderCuadernoDia(); renderInventario(); renderConsumoDia(); });
+    tasaRedInput.addEventListener('input', () => { guardarEstado(false); render(); renderDeudas(); renderCuadernoDia(); renderInventario(); renderConsumoDia(); });
+    document.getElementById('btnSubirTasa').addEventListener('click', () => { tasaRedInput.value = ((parseFloat(tasaRedInput.value) || 0) + 5).toFixed(2); guardarEstado(false); render(); });
     apiKeyInput.addEventListener('input', () => guardarEstadoLocalSolo(false));
-    document.getElementById('btnLimpiarTodo').addEventListener('click', () => { facturas = []; renderPreviews(); filtroBusqueda = ''; buscadorInput.value = ''; render(); });
-    window.limpiarTodoACero = () => { if (!confirm('¿Borrar todo a cero?')) return; productos = []; facturas = []; facturasArchivo = []; historial = []; deudas = []; cuadernoEntradas = []; consumosInternos = []; cuentaPvpItems = []; cuadernoDraft = []; localStorage.removeItem(ARCHIVO_FOTOS_KEY); guardarEstado(true); render(); };
+    mesResumenInput.addEventListener('change', () => { guardarEstado(false); actualizarResumenGeneral(); renderInventario(); renderConsumoDia(); });
+    filtroPeriodoAndresSelect.addEventListener('change', () => { guardarEstado(false); actualizarResumenGeneral(); renderInventario(); renderConsumoDia(); });
 
-    function aplicarEstadoDesdeObjeto(d) { if (!d || typeof d !== 'object') return; if (d.tasaBcv) tasaBcvInput.value = d.tasaBcv; if (d.tasaRedondeada) tasaRedInput.value = d.tasaRedondeada; if (d.fechaFacturaDefecto) { fechaFacturaDefectoInput.value = d.fechaFacturaDefecto; facturaActivaFechaInput.value = d.fechaFacturaDefecto; } if (typeof d.apiKey === 'string') apiKeyInput.value = d.apiKey; if (typeof d.adornosNavidadActivos === 'boolean') adornosNavidadActivos = d.adornosNavidadActivos; if (typeof d.invAutoDescuento === 'boolean') invAutoDescuento = d.invAutoDescuento; productos = Array.isArray(d.productos) ? d.productos : []; facturasArchivo = Array.isArray(d.facturasArchivo) ? d.facturasArchivo : []; historial = Array.isArray(d.historial) ? d.historial : []; deudas = Array.isArray(d.deudas) ? d.deudas : []; cuadernoEntradas = Array.isArray(d.cuadernoEntradas) ? d.cuadernoEntradas : []; consumosInternos = Array.isArray(d.consumosInternos) ? d.consumosInternos : []; if (Array.isArray(d.ventasConsulta)) { ventasConsulta = d.ventasConsulta; guardarVentasConsulta(ventasConsulta); } invAutoDescuentoCuaderno.checked = invAutoDescuento; aplicarEstadoNavidad(); asegurarStockEnProductos(); }
-    function guardarEstadoLocalSolo(m = true) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(construirPaqueteSincronizacion())); if (m) estadoMsg.textContent = 'Guardado local OK.'; } catch {} }
-    function guardarEstado(m = true) { guardarEstadoLocalSolo(m); programarAutoSyncDrive(); }
-    function cargarEstado() { ventasConsulta = cargarVentasConsulta(); try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) aplicarEstadoDesdeObjeto(JSON.parse(raw)); } catch {} aplicarEstadoNavidad(); invAutoDescuentoCuaderno.checked = invAutoDescuento; render(); renderPreviews(); renderCatalogoPvp(); renderCuadernoDia(); renderConsultaFechaCuaderno(); renderDeudas(); renderInventario(); renderConsumoDia(); renderHistorial(); }
+    function guardarEstadoLocalSolo(s = false) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ tasaBcv: tasaBcvInput.value, tasaRedondeada: tasaRedInput.value, fechaFacturaDefecto: fechaFacturaDefectoInput.value, apiKey: apiKeyInput.value, mesResumen: mesResumenInput.value, filtroPeriodoAndres: filtroPeriodoAndresSelect.value, adornosNavidadActivos, invAutoDescuento, productos, facturasArchivo, historial, deudas, cuadernoEntradas, consumosInternos })); if (s) estadoMsg.textContent = 'Guardado localmente.'; } catch {} }
+    function guardarEstado(s = false) { guardarEstadoLocalSolo(s); programarAutoSyncDrive(); }
+    function aplicarEstadoDesdeObjeto(d) { if (!d) return; if (d.tasaBcv) tasaBcvInput.value = d.tasaBcv; if (d.tasaRedondeada) tasaRedInput.value = d.tasaRedondeada; if (d.fechaFacturaDefecto) fechaFacturaDefectoInput.value = d.fechaFacturaDefecto; if (d.apiKey) apiKeyInput.value = d.apiKey; if (d.mesResumen) mesResumenInput.value = d.mesResumen; if (d.filtroPeriodoAndres) filtroPeriodoAndresSelect.value = d.filtroPeriodoAndres; adornosNavidadActivos = Boolean(d.adornosNavidadActivos); aplicarEstadoNavidad(); invAutoDescuento = d.invAutoDescuento !== false; invAutoDescuentoCuaderno.checked = invAutoDescuento; productos = Array.isArray(d.productos) ? d.productos : []; facturasArchivo = Array.isArray(d.facturasArchivo) ? d.facturasArchivo : []; historial = Array.isArray(d.historial) ? d.historial : []; deudas = Array.isArray(d.deudas) ? d.deudas : []; cuadernoEntradas = Array.isArray(d.cuadernoEntradas) ? d.cuadernoEntradas : []; consumosInternos = Array.isArray(d.consumosInternos) ? d.consumosInternos : []; if (Array.isArray(d.ventasConsulta)) { ventasConsulta = d.ventasConsulta; guardarVentasConsulta(ventasConsulta); } asegurarStockEnProductos(); }
 
-    cargarEstado(); cargarSesionDriveLocal(); if (googleAccessToken) descargarDatosDesdeDrive();
+    function cargarEstado() { ventasConsulta = cargarVentasConsulta(); try { const d = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); if (d) aplicarEstadoDesdeObjeto(d); else aplicarRedondeoTasa(); } catch { aplicarRedondeoTasa(); } asegurarStockEnProductos(); render(); renderPreviews(); renderDeudas(); renderCuadernoDia(); renderInventario(); renderConsumoDia(); renderHistorial(); }
+    cargarSesionDriveLocal(); cargarEstado(); cambiarTab('catalogo');
   </script>
 </body>
 </html>
